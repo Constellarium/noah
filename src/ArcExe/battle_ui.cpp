@@ -625,7 +625,7 @@ void BICaptionDeskTop::Pump()
 // (9 magic, 10 skill, 3 or 8 item) and `b` its index in the list.
 // Spells and skills also show their costs against the acting member's
 // points; for magic the pools depend on the caster (Sizz or Ai).
-void BICaptionDeskTop::Notify(BICaption* sender, int code, int a, int b, int c)
+void BICaptionDeskTop::Notify(BICaption* sender, int code, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (code) {
     case 10:
@@ -1102,7 +1102,7 @@ void BIMenu::RefreshRows()
 // Codes: 2 = a child was activated, 3 = refresh, 5 = the tab bar
 // (sender) changed tab, 6 = an action was chosen (a = its id; the
 // desktop gets code 8 queued for this menu), 8 = rebuild with that id.
-void BIMenu::Notify(BICaption* sender, int code, int a, int b, int c)
+void BIMenu::Notify(BICaption* sender, int code, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (code) {
     case 2:
@@ -1435,7 +1435,7 @@ void BIMenuList::Draw(CRC* rc)
     }
 }
 
-void BIMenuList::Notify(BICaption* sender, int code, int a, int b, int c)
+void BIMenuList::Notify(BICaption* sender, int code, intptr_t a, intptr_t b, intptr_t c)
 {
     BIMenu* menu = (BIMenu*)m_parent;
     switch (code)
@@ -1697,7 +1697,7 @@ void BIMenuScrollBar::Draw(CRC* rc)
     }
 }
 
-void BIMenuScrollBar::Notify(BICaption* sender, int code, int a, int b, int c)
+void BIMenuScrollBar::Notify(BICaption* sender, int code, intptr_t a, intptr_t b, intptr_t c)
 {
 }
 
@@ -1832,7 +1832,7 @@ void BIMenuTab::Draw(CRC* rc)
     }
 }
 
-void BIMenuTab::Notify(BICaption* sender, int code, int a, int b, int c)
+void BIMenuTab::Notify(BICaption* sender, int code, intptr_t a, intptr_t b, intptr_t c)
 {
 }
 
@@ -1897,7 +1897,7 @@ void BIScroller::Draw(CRC* rc)
 {
 }
 
-void BIScroller::Notify(BICaption* sender, int code, int a, int b, int c)
+void BIScroller::Notify(BICaption* sender, int code, intptr_t a, intptr_t b, intptr_t c)
 {
 }
 
@@ -2104,7 +2104,7 @@ void BIEquipStatusBox::Draw(CRC* rc)
     }
 }
 
-void BIEquipStatusBox::Notify(BICaption* sender, int code, int a, int b, int c)
+void BIEquipStatusBox::Notify(BICaption* sender, int code, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (code) {
     case 4:
@@ -2329,16 +2329,16 @@ void BIStatusBox::Draw(CRC* rc)
     }
 }
 
-void BIStatusBox::Notify(BICaption* sender, int code, int a, int b, int c)
+void BIStatusBox::Notify(BICaption* sender, int code, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (code) {
     case 10:
-        m_line1 = (const char*)a;
+        m_line1 = a ? (const char*)a : "";
         if (m_line1.size() != 0)
             m_timer = 340;
         else
             m_timer = 0;
-        m_line2 = (const char*)b;
+        m_line2 = b ? (const char*)b : "";
         break;
     }
 }

@@ -1,3 +1,4 @@
+#define NOAH_NO_STDIO_WRAP
 #include "Common.h"
 #include "App.h"
 #include "DataFile.h"

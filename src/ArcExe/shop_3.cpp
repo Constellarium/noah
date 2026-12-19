@@ -849,7 +849,10 @@ void UIStatusPanel::Fill()
             itm++;
         }
 
-        int itemx = g_shopView.m_itemIds[m_list->GetSel()];
+        int sel = m_list->GetSel();
+        int itemx = (sel >= 0 && sel < static_cast<int>(g_shopView.m_itemIds.size()))
+                        ? g_shopView.m_itemIds[sel]
+                        : -1;
         m_now[iv][0] = g_session.m_chars[idn].GetMaxBp();
         m_now[iv][1] = g_session.m_chars[idn].GetAttack();
         m_now[iv][2] = g_session.m_chars[idn].GetDefense();
@@ -857,7 +860,7 @@ void UIStatusPanel::Fill()
         m_now[iv][4] = g_session.m_chars[idn].GetMagicPower();
         m_now[iv][5] = g_session.m_chars[idn].GetCritical();
 
-        if (m_list->GetSel() != -1) {
+        if (itemx != -1) {
             CCharRecord tmp(g_session.m_chars[idn]);
             g_session.EquipByType(iv, itemx, &tmp);
             m_after[iv][0] = tmp.GetMaxBp();
@@ -871,7 +874,7 @@ void UIStatusPanel::Fill()
                 m_after[iv][k] = m_now[iv][k];
         }
 
-        if (m_list->HasSel() && g_session.CanEquip(idn, itemx))
+        if (itemx != -1 && m_list->HasSel() && g_session.CanEquip(idn, itemx))
             iconm->Select();
     }
 }

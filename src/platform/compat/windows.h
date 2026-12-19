@@ -431,3 +431,11 @@ typedef BITMAPV4HEADER* LPBITMAPV4HEADER;
 typedef int64_t __int64;
 typedef uint64_t ULONGLONG;
 typedef int64_t LONGLONG;
+
+#ifndef NOAH_NO_STDIO_WRAP
+#include <cstdio>
+extern "C" FILE* noah_fopen(const char* path, const char* mode);
+extern "C" int   noah_remove(const char* path);
+#define fopen  noah_fopen
+#define remove noah_remove
+#endif

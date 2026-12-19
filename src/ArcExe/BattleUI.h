@@ -32,7 +32,7 @@ public:
 
     virtual void Draw(CRC* rc) {}                   // slot 0
     virtual void Notify(BICaption* sender, int code,
-                        int a, int b, int c) {}     // slot 1
+                        intptr_t a, intptr_t b, intptr_t c) {}     // slot 1
     virtual void OnHotkey() {}                      // slot 2
     virtual void OnConfirm() {}                     // slot 3: button 4
     virtual void OnSlot4() {}                       // slot 4
@@ -86,7 +86,7 @@ public:
 
     virtual void Draw(CRC* rc);                     // 0057029A
     virtual void Notify(BICaption* sender, int code,
-                        int a, int b, int c);       // 00570ED6
+                        intptr_t a, intptr_t b, intptr_t c);       // 00570ED6
     virtual void Layout();                          // 0056FFEB
     virtual void Pump();                            // 005702A7
 
@@ -111,7 +111,7 @@ public:
 
     virtual void Draw(CRC* rc);                     // 00571E3F
     virtual void Notify(BICaption* sender, int code,
-                        int a, int b, int c);       // 00571F5E
+                        intptr_t a, intptr_t b, intptr_t c);       // 00571F5E
     virtual void OnHotkey();                        // 00571673
     virtual void OnConfirm();                       // 005715F5
     virtual void OnBack();                          // 005716F0
@@ -146,7 +146,7 @@ public:
 
     virtual void Draw(CRC* rc);                     // 00572BE9
     virtual void Notify(BICaption* sender, int code,
-                        int a, int b, int c);       // 00572F35
+                        intptr_t a, intptr_t b, intptr_t c);       // 00572F35
     virtual void OnHotkey();                        // 00572178
     virtual void OnConfirm();                       // 00572444
     virtual void OnBack();                          // 005724BE
@@ -180,7 +180,7 @@ public:
 
     virtual void Draw(CRC* rc);                     // 00573748
     virtual void Notify(BICaption* sender, int code,
-                        int a, int b, int c);       // 0057396C
+                        intptr_t a, intptr_t b, intptr_t c);       // 0057396C
     virtual void OnUp();                            // 005732B8
     virtual void OnDown();                          // 00573333
     virtual void OnClick();                         // 005735ED
@@ -205,7 +205,7 @@ public:
 
     virtual void Draw(CRC* rc);                     // 00573B6A
     virtual void Notify(BICaption* sender, int code,
-                        int a, int b, int c);       // 00573E77
+                        intptr_t a, intptr_t b, intptr_t c);       // 00573E77
     virtual void OnClick();                         // 00573A06
     virtual void Deactivate();                      // 005739F1
     virtual void Layout();                          // 005739E6
@@ -224,7 +224,7 @@ public:
 
     virtual void Draw(CRC* rc);                     // 0057406A
     virtual void Notify(BICaption* sender, int code,
-                        int a, int b, int c);       // 00574077
+                        intptr_t a, intptr_t b, intptr_t c);       // 00574077
     virtual void OnClick();                         // 00573EE8
     virtual void OnDrag();                          // 00573F8A
     virtual void Deactivate();                      // 00573ED3
@@ -242,7 +242,7 @@ public:
 
     virtual void Draw(CRC* rc);                     // 00574314
     virtual void Notify(BICaption* sender, int code,
-                        int a, int b, int c);       // 00574B96
+                        intptr_t a, intptr_t b, intptr_t c);       // 00574B96
     virtual void OnClick();                         // 005740C9
     virtual void OnSlot10() {}
     virtual void OnSlot11() {}
@@ -281,7 +281,7 @@ public:
 
     virtual void Draw(CRC* rc);                     // 0057570C
     virtual void Notify(BICaption* sender, int code,
-                        int a, int b, int c);       // 00575898
+                        intptr_t a, intptr_t b, intptr_t c);       // 00575898
     virtual void OnClick();                         // 0057563E
 
     std::string m_line1;                // +0x2C

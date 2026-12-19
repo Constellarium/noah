@@ -9,6 +9,9 @@
 #include "DispBmp.h"
 #include "BitmapRes.h"
 #include "RC.h"
+#include "Actor3d.h"
+#include "render3d_gl.h"
+#include <map>
 #include <GL/gl.h>
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -24,7 +27,7 @@ CDispBmp       g_dispBmp;
 
 namespace noah::gl {
 
-GLuint uploadRGBA(const uint8_t* rgba, int w, int h, bool linear = true) {
+GLuint uploadRGBA(const uint8_t* rgba, int w, int h, bool linear = true, bool repeat = false) {
     if (!rgba || w <= 0 || h <= 0) return 0;
     GLuint tex = 0;
     glGenTextures(1, &tex);
@@ -32,8 +35,9 @@ GLuint uploadRGBA(const uint8_t* rgba, int w, int h, bool linear = true) {
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, linear ? GL_LINEAR : GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, linear ? GL_LINEAR : GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    GLint wrap = repeat ? GL_REPEAT : GL_CLAMP_TO_EDGE;
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
     glBindTexture(GL_TEXTURE_2D, 0);
     return tex;
@@ -96,6 +100,7 @@ HRESULT CTexture::CreateAlphaSurfaces() { return S_OK; }
 HRESULT CTexture::FromRGBA(DWORD* pixels, DWORD w, DWORD h) {
     if (!pixels || w == 0 || h == 0) return E_FAIL;
     noah::gl::deleteTexture(ptrToGL(m_texture));
+    m_texture = nullptr;
 
     // Input DWORDs are laid out as R, G, B, A from high byte down (0xRRGGBBAA).
     std::vector<uint8_t> rgba(static_cast<size_t>(w) * h * 4);
@@ -112,7 +117,7 @@ HRESULT CTexture::FromRGBA(DWORD* pixels, DWORD w, DWORD h) {
     m_bpp = 32;
     m_alpha = 1;
     m_transparent = 0;
-    m_texture = glToPtr(noah::gl::uploadRGBA(rgba.data(), static_cast<int>(w), static_cast<int>(h), true));
+    m_texture = glToPtr(noah::gl::uploadRGBA(rgba.data(), static_cast<int>(w), static_cast<int>(h), true, true));
     return m_texture ? S_OK : E_FAIL;
 }
 
@@ -152,7 +157,7 @@ HRESULT CTexture::LoadTexture(const char* name) {
                 rgba[dst + 0] = r;
                 rgba[dst + 1] = g;
                 rgba[dst + 2] = b;
-                if (r == 255 && g == 0 && b == 255) {
+                if (r >= 254 && g <= 3 && b >= 254) {
                     rgba[dst + 3] = 0;
                     hasKey = 1;
                 } else {
@@ -178,7 +183,7 @@ HRESULT CTexture::LoadTexture(const char* name) {
                 rgba[dst + 0] = r;
                 rgba[dst + 1] = g;
                 rgba[dst + 2] = b;
-                if (r == 255 && g == 0 && b == 255) {
+                if (r >= 254 && g <= 3 && b >= 254) {
                     rgba[dst + 3] = 0;
                     hasKey = 1;
                 } else {
@@ -191,13 +196,14 @@ HRESULT CTexture::LoadTexture(const char* name) {
     }
 
     noah::gl::deleteTexture(ptrToGL(m_texture));
+    m_texture = nullptr;
     m_name = name ? name : "";
     m_width = static_cast<DWORD>(w);
     m_height = static_cast<DWORD>(absH);
     m_bpp = 32;
     m_transparent = hasKey;
     m_alpha = 0;
-    m_texture = glToPtr(noah::gl::uploadRGBA(rgba.data(), w, absH, true));
+    m_texture = glToPtr(noah::gl::uploadRGBA(rgba.data(), w, absH, true, true));
     return m_texture ? S_OK : E_FAIL;
 }
 
@@ -262,13 +268,14 @@ HRESULT CTexture::LoadTGA(const char* name) {
     // and CRC::DrawTexture maps v=1 to rect->top and v=0 to rect->bottom.
     (void)desc;
     noah::gl::deleteTexture(ptrToGL(m_texture));
+    m_texture = nullptr;
     m_name = name ? name : "";
     m_width = w;
     m_height = h;
     m_bpp = 32;
     m_alpha = (bpp == 32) ? 1 : 0;
     m_transparent = 0;
-    m_texture = glToPtr(noah::gl::uploadRGBA(raw.data(), w, h, true));
+    m_texture = glToPtr(noah::gl::uploadRGBA(raw.data(), w, h, true, true));
     return m_texture ? S_OK : E_FAIL;
 }
 
@@ -370,9 +377,110 @@ void CTextureMgr::DeleteAll() {
     m_bytes = 0;
 }
 
-void CTextureMgr::ClearQueues() {}
-void CTextureMgr::FlushQueues(CRC*, int) {}
-void CTextureMgr::FlushQueuesAlpha(CRC*) {}
+extern int g_facesDrawn;
+extern float g_brightness;
+int g_noahAlphaZWrite = 1;
+
+static inline DWORD scaleBrightnessARGB(DWORD c, float br) {
+    if (br == 1.0f) return c;
+    int r = static_cast<int>(((c >> 16) & 0xFF) * br);
+    int g = static_cast<int>(((c >> 8)  & 0xFF) * br);
+    int b = static_cast<int>(( c        & 0xFF) * br);
+    if (r > 255) r = 255; else if (r < 0) r = 0;
+    if (g > 255) g = 255; else if (g < 0) g = 0;
+    if (b > 255) b = 255; else if (b < 0) b = 0;
+    return (c & 0xFF000000u) | (static_cast<DWORD>(r) << 16) | (static_cast<DWORD>(g) << 8) | static_cast<DWORD>(b);
+}
+
+static void flushTextureQueue(CTexture* tex, const noah::gl::State3D& st, bool applyBrightness) {
+    if (!tex || !tex->m_queue) return;
+    GLuint glTex = ptrToGL(tex->m_texture);
+    std::vector<CScreenVertex> batch;
+    for (CTriRecord* rec = tex->m_queue; rec; rec = rec->next) {
+        for (int k = 0; k < 3; ++k) {
+            CScreenVertex v = rec->v[k];
+            if (applyBrightness && g_brightness != 1.0f) {
+                v.color = scaleBrightnessARGB(v.color, g_brightness);
+            }
+            batch.push_back(v);
+        }
+        g_facesDrawn++;
+    }
+    tex->m_queue = nullptr;
+    if (!batch.empty()) {
+        noah::gl::draw3DTriangles(glTex, batch.data(), batch.size(), st);
+    }
+}
+
+void CTextureMgr::ClearQueues() {
+    for (auto& e : m_list0) if (e.texture) e.texture->m_queue = nullptr;
+    for (auto& e : m_list1) if (e.texture) e.texture->m_queue = nullptr;
+}
+
+void CTextureMgr::FlushQueues(CRC* rc, int pass) {
+    noah::gl::State3D st;
+    st.depthTest  = true;
+    st.depthWrite = true;
+    st.depthFunc  = GL_LEQUAL;
+    st.alphaRef   = 240.0f / 255.0f;
+    st.blend      = noah::gl::BlendMode3D::Alpha;
+    st.fog        = true;
+    st.screenW    = rc ? rc->m_width : 640;
+    st.screenH    = rc ? rc->m_height : 480;
+
+    if (g_zBufferSort) {
+        std::multimap<float, CTexture*> idx;
+        for (auto& e : m_list0) {
+            CTexture* tex = e.texture;
+            if (tex && tex->m_queue) {
+                idx.insert({tex->m_queue->v[0].rhw, tex});
+            }
+        }
+        for (auto& kv : idx) {
+            CTexture* t = kv.second;
+            if ((t->m_transparent && pass) || (!t->m_transparent && !pass)) {
+                flushTextureQueue(t, st, true);
+            }
+        }
+    } else {
+        for (auto& e : m_list0) {
+            CTexture* tx = e.texture;
+            if (!tx) continue;
+            if ((tx->m_transparent && pass) || (!tx->m_transparent && !pass)) {
+                flushTextureQueue(tx, st, true);
+            }
+        }
+    }
+}
+
+void CTextureMgr::FlushQueuesAlpha(CRC* rc) {
+    noah::gl::State3D st;
+    st.depthTest  = true;
+    st.depthWrite = (g_noahAlphaZWrite != 0);
+    st.depthFunc  = GL_LEQUAL;
+    st.alphaRef   = -1.0f;
+    st.blend      = noah::gl::BlendMode3D::Alpha;
+    st.fog        = true;
+    st.screenW    = rc ? rc->m_width : 640;
+    st.screenH    = rc ? rc->m_height : 480;
+
+    if (g_zBufferSort) {
+        std::multimap<float, CTexture*> idx;
+        for (auto& e : m_list1) {
+            CTexture* tex = e.texture;
+            if (tex && tex->m_queue) {
+                idx.insert({tex->m_queue->v[0].rhw, tex});
+            }
+        }
+        for (auto& kv : idx) {
+            flushTextureQueue(kv.second, st, true);
+        }
+    } else {
+        for (auto& e : m_list1) {
+            flushTextureQueue(e.texture, st, false);
+        }
+    }
+}
 
 // --- CTgaTextureMgr ---
 CTgaTextureMgr::CTgaTextureMgr() : m_bytes(0) {}

@@ -1,3 +1,4 @@
+#define NOAH_NO_STDIO_WRAP
 #if !defined(_WIN32)
 
 #include "Common.h"
@@ -127,4 +128,80 @@ bool __fastcall AssertFailed(const char* expr, const char* msg, const char* file
 
 DWORD timeGetTime() {
     return static_cast<DWORD>(SDL_GetTicks());
+}
+
+#include <filesystem>
+
+static std::string resolveCaseInsensitivePosix(const char* rawPath, bool forWrite) {
+    if (!rawPath || !*rawPath) return {};
+    std::string norm(rawPath);
+    for (char& ch : norm) {
+        if (ch == '\\') ch = '/';
+    }
+    namespace fs = std::filesystem;
+    fs::path p = fs::path(norm).lexically_normal();
+
+    std::error_code ec;
+    if (fs::exists(p, ec)) {
+        return p.string();
+    }
+
+    fs::path cur = p.is_absolute() ? p.root_path() : fs::path(".");
+    auto it = p.begin();
+    if (p.is_absolute() && it != p.end()) ++it; // skip root
+
+    std::vector<fs::path> parts;
+    for (; it != p.end(); ++it) {
+        if (*it == ".") continue;
+        parts.push_back(*it);
+    }
+
+    for (size_t i = 0; i < parts.size(); ++i) {
+        const std::string want = parts[i].string();
+        fs::path direct = cur / want;
+        if (fs::exists(direct, ec)) {
+            cur = direct;
+            continue;
+        }
+        bool matched = false;
+        if (fs::is_directory(cur, ec)) {
+            for (const auto& entry : fs::directory_iterator(cur, ec)) {
+                std::string name = entry.path().filename().string();
+                if (name.size() == want.size() &&
+                    std::equal(name.begin(), name.end(), want.begin(), [](char a, char b) {
+                        return std::tolower(static_cast<unsigned char>(a)) ==
+                               std::tolower(static_cast<unsigned char>(b));
+                    })) {
+                    cur = entry.path();
+                    matched = true;
+                    break;
+                }
+            }
+        }
+        if (!matched) {
+            // Append remaining components verbatim.
+            for (size_t j = i; j < parts.size(); ++j) {
+                cur /= parts[j];
+            }
+            break;
+        }
+    }
+
+    if (forWrite && cur.has_parent_path()) {
+        fs::create_directories(cur.parent_path(), ec);
+    }
+    return cur.string();
+}
+
+extern "C" FILE* noah_fopen(const char* path, const char* mode) {
+    bool forWrite = mode && (std::strchr(mode, 'w') || std::strchr(mode, 'a') || std::strchr(mode, '+'));
+    std::string resolved = resolveCaseInsensitivePosix(path, forWrite);
+    if (resolved.empty()) return nullptr;
+    return std::fopen(resolved.c_str(), mode);
+}
+
+extern "C" int noah_remove(const char* path) {
+    std::string resolved = resolveCaseInsensitivePosix(path, false);
+    if (resolved.empty()) return -1;
+    return std::remove(resolved.c_str());
 }

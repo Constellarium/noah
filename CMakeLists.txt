@@ -32,6 +32,7 @@ add_library(noah_render STATIC
     src/render/renderer_gl.cpp
     src/render/textures_gl.cpp
     src/render/display_gl.cpp
+    src/render/render3d_gl.cpp
 )
 target_include_directories(noah_render PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src

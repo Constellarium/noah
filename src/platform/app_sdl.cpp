@@ -38,7 +38,7 @@ char g_dataPath[80]    = "data\\";
 float g_frameDelta    = 1.0f;
 int   g_framesDrawn   = 0;
 int   g_framesSkipped = 0;
-int   g_brightness    = 0;
+float g_brightness    = 1.0f;
 
 // Setup & text globals (originally in winmain.cpp)
 CTextRes g_shopText;

@@ -10,6 +10,7 @@
 #include "BitmapRes.h"
 #include "GameData.h"
 #include "platform/platform.h"
+#include "render/render3d_gl.h"
 #include <GL/gl.h>
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -17,6 +18,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <unordered_map>
 #include <vector>
 
 // --- Globals required by core game modules ---
@@ -43,102 +45,13 @@ DWORD g_fogColor   = 0xFFFFFFFF;
 float g_fogDensity = 0.33f;
 float g_fogStart   = 0.0f;
 float g_fogEnd     = 1.0f;
+extern int g_noahSpriteFilter;
 
 // --- OpenGL 3.3 Core 2D quad/line/font pipeline ---
 namespace noah::gl {
 
-GLuint uploadRGBA(const uint8_t* rgba, int w, int h, bool linear);
+GLuint uploadRGBA(const uint8_t* rgba, int w, int h, bool linear = true, bool repeat = false);
 void   deleteTexture(GLuint tex);
-
-struct Vertex2D {
-    float x, y;
-    float u, v;
-    float r, g, b, a;
-};
-
-static GLuint s_prog = 0;
-static GLuint s_vao  = 0;
-static GLuint s_vbo  = 0;
-static GLuint s_whiteTex = 0;
-static GLint  s_uScreen = -1;
-static GLint  s_uTex    = -1;
-static bool   s_glReady = false;
-
-static GLuint compileShader(GLenum type, const char* src) {
-    GLuint sh = glCreateShader(type);
-    glShaderSource(sh, 1, &src, nullptr);
-    glCompileShader(sh);
-    GLint ok = 0;
-    glGetShaderiv(sh, GL_COMPILE_STATUS, &ok);
-    if (!ok) {
-        char log[512];
-        glGetShaderInfoLog(sh, sizeof(log), nullptr, log);
-        std::fprintf(stderr, "[NOAH GL] Shader compile error: %s\n", log);
-    }
-    return sh;
-}
-
-static void ensureGL() {
-    if (s_glReady) return;
-    static const char* kVS = R"GLSL(
-        #version 330 core
-        layout(location = 0) in vec2 aPos;
-        layout(location = 1) in vec2 aUV;
-        layout(location = 2) in vec4 aCol;
-        uniform vec2 uScreen;
-        out vec2 vUV;
-        out vec4 vCol;
-        void main() {
-            vec2 ndc = vec2((aPos.x / uScreen.x) * 2.0 - 1.0,
-                            1.0 - (aPos.y / uScreen.y) * 2.0);
-            gl_Position = vec4(ndc, 0.0, 1.0);
-            vUV = aUV;
-            vCol = aCol;
-        }
-    )GLSL";
-
-    static const char* kFS = R"GLSL(
-        #version 330 core
-        in vec2 vUV;
-        in vec4 vCol;
-        uniform sampler2D uTex;
-        out vec4 oColor;
-        void main() {
-            vec4 tex = texture(uTex, vUV);
-            oColor = tex * vCol;
-            if (oColor.a < 0.004) discard;
-        }
-    )GLSL";
-
-    GLuint vs = compileShader(GL_VERTEX_SHADER, kVS);
-    GLuint fs = compileShader(GL_FRAGMENT_SHADER, kFS);
-    s_prog = glCreateProgram();
-    glAttachShader(s_prog, vs);
-    glAttachShader(s_prog, fs);
-    glLinkProgram(s_prog);
-    glDeleteShader(vs);
-    glDeleteShader(fs);
-
-    s_uScreen = glGetUniformLocation(s_prog, "uScreen");
-    s_uTex    = glGetUniformLocation(s_prog, "uTex");
-
-    glGenVertexArrays(1, &s_vao);
-    glGenBuffers(1, &s_vbo);
-    glBindVertexArray(s_vao);
-    glBindBuffer(GL_ARRAY_BUFFER, s_vbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(Vertex2D) * 6, nullptr, GL_STREAM_DRAW);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex2D), (void*)0);
-    glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex2D), (void*)(2 * sizeof(float)));
-    glEnableVertexAttribArray(2);
-    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex2D), (void*)(4 * sizeof(float)));
-    glBindVertexArray(0);
-
-    uint8_t white[4] = {255, 255, 255, 255};
-    s_whiteTex = uploadRGBA(white, 1, 1, false);
-    s_glReady = true;
-}
 
 static void unpackARGB(DWORD argb, float& r, float& g, float& b, float& a) {
     a = static_cast<float>((argb >> 24) & 0xFF) / 255.0f;
@@ -152,7 +65,6 @@ static void drawQuad4(GLuint tex,
                       float x2, float y2, float x3, float y3,
                       float u0, float v0, float u1, float v1,
                       float r, float g, float b, float a, bool additive = false) {
-    ensureGL();
     Vertex2D verts[6] = {
         {x0, y0, u0, v0, r, g, b, a},
         {x1, y1, u1, v0, r, g, b, a},
@@ -161,22 +73,7 @@ static void drawQuad4(GLuint tex,
         {x2, y2, u1, v1, r, g, b, a},
         {x3, y3, u0, v1, r, g, b, a},
     };
-
-    glDisable(GL_DEPTH_TEST);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, additive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
-
-    glUseProgram(s_prog);
-    glUniform2f(s_uScreen, 640.0f, 480.0f);
-    glUniform1i(s_uTex, 0);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, tex ? tex : s_whiteTex);
-
-    glBindVertexArray(s_vao);
-    glBindBuffer(GL_ARRAY_BUFFER, s_vbo);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(verts), verts);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
-    glBindVertexArray(0);
+    draw2DPrimitives(GL_TRIANGLES, tex, verts, 6, additive, g_noahSpriteFilter != 0);
 }
 
 static void drawQuad(GLuint tex, float x0, float y0, float x1, float y1,
@@ -186,26 +83,13 @@ static void drawQuad(GLuint tex, float x0, float y0, float x1, float y1,
 }
 
 static void drawTriangle2D(const CScreenVertex* v) {
-    ensureGL();
     Vertex2D verts[3];
     for (int i = 0; i < 3; ++i) {
         float r, g, b, a;
         unpackARGB(v[i].color, r, g, b, a);
         verts[i] = {v[i].sx, v[i].sy, 0.0f, 0.0f, r, g, b, a};
     }
-    glDisable(GL_DEPTH_TEST);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glUseProgram(s_prog);
-    glUniform2f(s_uScreen, 640.0f, 480.0f);
-    glUniform1i(s_uTex, 0);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, s_whiteTex);
-    glBindVertexArray(s_vao);
-    glBindBuffer(GL_ARRAY_BUFFER, s_vbo);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(verts), verts);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
-    glBindVertexArray(0);
+    draw2DPrimitives(GL_TRIANGLES, 0, verts, 3, false, false);
 }
 
 void drawFullscreenTexture(GLuint tex, int /*texW*/, int /*texH*/) {
@@ -213,7 +97,6 @@ void drawFullscreenTexture(GLuint tex, int /*texW*/, int /*texH*/) {
 }
 
 static void drawLine2D(float x0, float y0, float x1, float y1, DWORD color) {
-    ensureGL();
     float r, g, b, a;
     unpackARGB(color, r, g, b, a);
     if (a == 0.0f) a = 1.0f;
@@ -221,54 +104,50 @@ static void drawLine2D(float x0, float y0, float x1, float y1, DWORD color) {
         {x0, y0, 0.0f, 0.0f, r, g, b, a},
         {x1, y1, 0.0f, 0.0f, r, g, b, a},
     };
-    glDisable(GL_DEPTH_TEST);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glUseProgram(s_prog);
-    glUniform2f(s_uScreen, 640.0f, 480.0f);
-    glUniform1i(s_uTex, 0);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, s_whiteTex);
-    glBindVertexArray(s_vao);
-    glBindBuffer(GL_ARRAY_BUFFER, s_vbo);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(verts), verts);
-    glDrawArrays(GL_LINES, 0, 2);
-    glBindVertexArray(0);
+    draw2DPrimitives(GL_LINES, 0, verts, 2, false, false);
 }
 
-// Glyph texture scratch for native bitmap font rendering
-static GLuint s_glyphTex = 0;
+// Per-glyph texture cache for native bitmap font rendering
+static std::unordered_map<uint32_t, GLuint> s_glyphCache;
 
-static void drawGlyphBitmap(int x, int y, int w, int h, const uint8_t* alphaBuf,
+static void drawGlyphBitmap(uint32_t cacheKey, int x, int y, int w, int h,
+                            const uint8_t* alphaBuf,
                             int r, int g, int b, int clip, int screenH) {
     if (w <= 0 || h <= 0) return;
-    ensureGL();
-    std::vector<uint8_t> rgba(static_cast<size_t>(w) * h * 4, 0);
-    for (int yy = 0; yy < h; ++yy) {
-        if (clip && (y + yy) < (screenH - 0x75)) continue;
-        for (int xx = 0; xx < w; ++xx) {
-            uint8_t aa = alphaBuf[yy * w + xx];
-            size_t idx = (static_cast<size_t>(yy) * w + xx) * 4;
-            rgba[idx + 0] = 255;
-            rgba[idx + 1] = 255;
-            rgba[idx + 2] = 255;
-            rgba[idx + 3] = aa;
+
+    int clipTop = 0;
+    if (clip) {
+        clipTop = (screenH - 0x75) - y;
+        if (clipTop >= h) return;
+        if (clipTop < 0) clipTop = 0;
+    }
+
+    GLuint tex = 0;
+    auto it = s_glyphCache.find(cacheKey);
+    if (it != s_glyphCache.end() && glIsTexture(it->second)) {
+        tex = it->second;
+    } else {
+        std::vector<uint8_t> rgba(static_cast<size_t>(w) * h * 4, 0);
+        for (int yy = 0; yy < h; ++yy) {
+            for (int xx = 0; xx < w; ++xx) {
+                uint8_t aa = alphaBuf[yy * w + xx];
+                size_t idx = (static_cast<size_t>(yy) * w + xx) * 4;
+                rgba[idx + 0] = 255;
+                rgba[idx + 1] = 255;
+                rgba[idx + 2] = 255;
+                rgba[idx + 3] = aa;
+            }
         }
+        tex = uploadRGBA(rgba.data(), w, h, false, false);
+        if (!tex) return;
+        s_glyphCache[cacheKey] = tex;
     }
-    if (!s_glyphTex) {
-        glGenTextures(1, &s_glyphTex);
-    }
-    glBindTexture(GL_TEXTURE_2D, s_glyphTex);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
-    drawQuad(s_glyphTex,
-             static_cast<float>(x), static_cast<float>(y),
+
+    float v0 = static_cast<float>(clipTop) / static_cast<float>(h);
+    drawQuad(tex,
+             static_cast<float>(x), static_cast<float>(y + clipTop),
              static_cast<float>(x + w), static_cast<float>(y + h),
-             0.0f, 0.0f, 1.0f, 1.0f,
+             0.0f, v0, 1.0f, 1.0f,
              static_cast<float>(r) / 255.0f,
              static_cast<float>(g) / 255.0f,
              static_cast<float>(b) / 255.0f,
@@ -367,12 +246,14 @@ HRESULT C3dDevice::FlipToGDISurface(BOOL) { return S_OK; }
 HRESULT C3dDevice::ChangeRenderTarget(IDirectDrawSurface4*) { return S_OK; }
 
 HRESULT C3dDevice::ClearViewport() {
+    glDepthMask(GL_TRUE);
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     return S_OK;
 }
 
 HRESULT C3dDevice::ClearZBuffer() {
+    glDepthMask(GL_TRUE);
     glClear(GL_DEPTH_BUFFER_BIT);
     return S_OK;
 }
@@ -405,20 +286,21 @@ int CRC::BeginScene() {
 void CRC::EndScene() {}
 
 void CRC::Clear(int clearColor) {
+    glDepthMask(GL_TRUE);
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     if (clearColor) glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     else glClear(GL_DEPTH_BUFFER_BIT);
 }
 
 void CRC::Present() {
+    m_frame++;
+    g_facesDrawn = 0;
     g_h.ShowFrame();
 }
 
 int  CRC::Lock()   { g_backBufferLocked = 1; return 1; }
 void CRC::Unlock() { g_backBufferLocked = 0; }
 
-void CRC::SetFog(int enable) { g_fogEnabled = enable; }
-void CRC::ApplyFog() {}
 
 void CRC::Dim(float amount) {
     float alpha = std::clamp(amount, 0.0f, 1.0f);
@@ -427,15 +309,25 @@ void CRC::Dim(float amount) {
                        0.0f, 0.0f, 0.0f, alpha, false);
 }
 
-void CRC::FillRect(RECT* rect, DWORD color, DWORD /*colourBottom*/) {
+void CRC::FillRect(RECT* rect, DWORD color, DWORD colourBottom) {
     if (!rect) return;
-    float r, g, b, a;
-    noah::gl::unpackARGB(color, r, g, b, a);
-    noah::gl::drawQuad(0,
-                       static_cast<float>(rect->left), static_cast<float>(rect->top),
-                       static_cast<float>(rect->right), static_cast<float>(rect->bottom),
-                       0.0f, 0.0f, 1.0f, 1.0f,
-                       r, g, b, a, false);
+    float r0, g0, b0, a0;
+    float r1, g1, b1, a1;
+    noah::gl::unpackARGB(color, r0, g0, b0, a0);
+    noah::gl::unpackARGB(colourBottom, r1, g1, b1, a1);
+    float x0 = static_cast<float>(rect->left);
+    float y0 = static_cast<float>(rect->top);
+    float x1 = static_cast<float>(rect->right);
+    float y1 = static_cast<float>(rect->bottom);
+    noah::gl::Vertex2D verts[6] = {
+        {x0, y0, 0.0f, 0.0f, r0, g0, b0, a0},
+        {x1, y0, 1.0f, 0.0f, r1, g1, b1, a1},
+        {x1, y1, 1.0f, 1.0f, r1, g1, b1, a1},
+        {x0, y0, 0.0f, 0.0f, r0, g0, b0, a0},
+        {x1, y1, 1.0f, 1.0f, r1, g1, b1, a1},
+        {x0, y1, 0.0f, 1.0f, r0, g0, b0, a0},
+    };
+    noah::gl::draw2DPrimitives(GL_TRIANGLES, 0, verts, 6, false, false);
 }
 
 void CRC::DrawFrame(RECT* rect, DWORD color) {
@@ -460,11 +352,22 @@ void CRC::FillTriangle(CScreenVertex* verts) {
     noah::gl::drawTriangle2D(verts);
 }
 
-void CRC::DrawPicture(CTexture* tex, int /*alpha*/) {
+void CRC::DrawPicture(CTexture* tex, int part) {
     if (!tex) return;
     GLuint glTex = ptrToGL(tex->GetTexture());
     if (!glTex) return;
-    noah::gl::drawQuad(glTex, 0.0f, 0.0f, 640.0f, 480.0f,
+    if (part < 0 || part > 4) part = 0;
+    float x0 = 0.0f, y0 = 0.0f, x1 = static_cast<float>(m_width), y1 = static_cast<float>(m_height);
+    float hw = static_cast<float>(m_halfWidth);
+    float hh = static_cast<float>(m_halfHeight);
+    switch (part) {
+        case 0: x0 = 0.0f; y0 = 0.0f; x1 = hw;   y1 = hh;   break;
+        case 1: x0 = hw;   y0 = 0.0f; x1 = static_cast<float>(m_width);  y1 = hh;   break;
+        case 2: x0 = 0.0f; y0 = hh;   x1 = hw;   y1 = static_cast<float>(m_height); break;
+        case 3: x0 = hw;   y0 = hh;   x1 = static_cast<float>(m_width);  y1 = static_cast<float>(m_height); break;
+        case 4: default: break;
+    }
+    noah::gl::drawQuad(glTex, x0, y0, x1, y1,
                        0.0f, 0.0f, 1.0f, 1.0f,
                        1.0f, 1.0f, 1.0f, 1.0f, false);
 }
@@ -667,30 +570,168 @@ void CRC::DrawStringRight0(int x, int y, const char* text, int clip, int r, int 
 }
 
 void CRC::DrawMovie(RECT*, IDirect3DTexture2*, IDirect3DTexture2*, float, DWORD) {}
-int  CRC::SaveRect(int, int, int, int, int) { return 1; }
-int  CRC::RestoreRect(int, int, int, int, int) { return 1; }
-HRESULT CRC::MakeThumbnail() { return S_OK; }
+static GLuint s_savedRectTex[4] = {0, 0, 0, 0};
 
-// 3D scene bucket flushes (Step 4: OpenGL 3D shaders)
-void CRC::DrawSky(float, float, CTexture*) {}
-void CRC::Flush() { FreeBuckets(); }
-void CRC::FlushPass0() {}
-void CRC::FlushPass1() {}
-void CRC::FlushQueued(int) {}
-void CRC::FreeBuckets() {}
-void CRC::DrawBlended() {}
-void CRC::DrawCutoutFaces() {}
-void CRC::DrawDepthSprites() {}
-void CRC::DrawHighlights() {}
-void CRC::DrawOverlay() {}
-void CRC::DrawRotatedQuads() {}
-void CRC::DrawRotatedQuads2() {}
-void CRC::DrawRotatedSprites() {}
-void CRC::DrawShadows() {}
-void CRC::DrawSortedEffects() {}
-void CRC::DrawSortedParticles() {}
-void CRC::DrawTranslucentFaces() {}
-void CRC::DrawWhiteModels() {}
+static void freeSavedRectTextures() {
+    for (int i = 0; i < 4; ++i) {
+        if (s_savedRectTex[i]) {
+            if (glIsTexture(s_savedRectTex[i])) glDeleteTextures(1, &s_savedRectTex[i]);
+            s_savedRectTex[i] = 0;
+        }
+    }
+}
+
+int CRC::SaveRect(int slot, int left, int top, int right, int bottom) {
+    if (slot < 0 || slot >= 4) return 0;
+    if (right <= left || bottom <= top) return 1;
+
+    int vw = m_width > 0 ? m_width : 640;
+    int vh = m_height > 0 ? m_height : 480;
+    int fbW = vw, fbH = vh;
+    if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
+        SDL_GetWindowSizeInPixels(win, &fbW, &fbH);
+    }
+    if (fbW <= 0 || fbH <= 0) return 0;
+
+    int px0 = std::clamp(left * fbW / vw, 0, fbW);
+    int px1 = std::clamp(right * fbW / vw, 0, fbW);
+    int pyTop = std::clamp(top * fbH / vh, 0, fbH);
+    int pyBot = std::clamp(bottom * fbH / vh, 0, fbH);
+    int pw = px1 - px0;
+    int ph = pyBot - pyTop;
+    if (pw <= 0 || ph <= 0) return 1;
+
+    std::vector<uint8_t> pixels(static_cast<size_t>(pw) * ph * 4);
+    glReadBuffer(GL_BACK);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(px0, fbH - pyBot, pw, ph, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+
+    glActiveTexture(GL_TEXTURE0);
+    if (!s_savedRectTex[slot] || !glIsTexture(s_savedRectTex[slot])) {
+        s_savedRectTex[slot] = 0;
+        glGenTextures(1, &s_savedRectTex[slot]);
+    }
+    glBindTexture(GL_TEXTURE_2D, s_savedRectTex[slot]);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, pw, ph, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+    return 1;
+}
+
+int CRC::RestoreRect(int slot, int left, int top, int right, int bottom) {
+    if (slot < 0 || slot >= 4) return 0;
+    if (right <= left || bottom <= top) return 1;
+    if (!s_savedRectTex[slot] || !glIsTexture(s_savedRectTex[slot])) return 0;
+
+    // glReadPixels stored rows bottom-to-top, so flip V (1 -> 0) when blitting back.
+    noah::gl::drawQuad(s_savedRectTex[slot],
+                       static_cast<float>(left), static_cast<float>(top),
+                       static_cast<float>(right), static_cast<float>(bottom),
+                       0.0f, 1.0f, 1.0f, 0.0f,
+                       1.0f, 1.0f, 1.0f, 1.0f, false);
+    return 1;
+}
+static constexpr int kThumbW = 220;
+static constexpr int kThumbH = 180;
+static std::vector<uint8_t> s_thumbBgr; // bottom-up 220x180 24-bit BGR (.srs format)
+static GLuint s_thumbTex = 0;
+static std::string s_thumbCachedPath;
+
+static void uploadThumbFromBgr(const uint8_t* bgr) {
+    std::vector<uint8_t> rgba(static_cast<size_t>(kThumbW) * kThumbH * 4);
+    for (int row = 0; row < kThumbH; ++row) {
+        const uint8_t* srcRow = bgr + static_cast<size_t>(kThumbH - 1 - row) * kThumbW * 3;
+        uint8_t* dstRow = rgba.data() + static_cast<size_t>(row) * kThumbW * 4;
+        for (int x = 0; x < kThumbW; ++x) {
+            dstRow[x * 4 + 0] = srcRow[x * 3 + 2]; // R
+            dstRow[x * 4 + 1] = srcRow[x * 3 + 1]; // G
+            dstRow[x * 4 + 2] = srcRow[x * 3 + 0]; // B
+            dstRow[x * 4 + 3] = 255;
+        }
+    }
+    glActiveTexture(GL_TEXTURE0);
+    if (!s_thumbTex || !glIsTexture(s_thumbTex)) {
+        s_thumbTex = 0;
+        glGenTextures(1, &s_thumbTex);
+    }
+    glBindTexture(GL_TEXTURE_2D, s_thumbTex);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, kThumbW, kThumbH, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+static int saveThumbnailCommon(const char* path) {
+    if (!path || s_thumbBgr.size() != static_cast<size_t>(kThumbW) * kThumbH * 3) return 0;
+    FILE* fp = fopen(path, "wb");
+    if (!fp) return 0;
+    fwrite(s_thumbBgr.data(), 1, s_thumbBgr.size(), fp);
+    fclose(fp);
+    s_thumbCachedPath.clear();
+    return 1;
+}
+
+static void drawThumbnailCommon(int x, int y, const char* path) {
+    if (!path) {
+        if (s_thumbBgr.size() != static_cast<size_t>(kThumbW) * kThumbH * 3) return;
+        if (s_thumbCachedPath != "__mem__" || !s_thumbTex) {
+            uploadThumbFromBgr(s_thumbBgr.data());
+            s_thumbCachedPath = "__mem__";
+        }
+    } else {
+        if (s_thumbCachedPath != path || !s_thumbTex) {
+            FILE* fp = fopen(path, "rb");
+            if (!fp) return;
+            std::vector<uint8_t> bgr(static_cast<size_t>(kThumbW) * kThumbH * 3);
+            size_t got = fread(bgr.data(), 1, bgr.size(), fp);
+            fclose(fp);
+            if (got != bgr.size()) return;
+            uploadThumbFromBgr(bgr.data());
+            s_thumbCachedPath = path;
+        }
+    }
+    if (!s_thumbTex) return;
+    noah::gl::drawQuad(s_thumbTex,
+                       static_cast<float>(x), static_cast<float>(y),
+                       static_cast<float>(x + kThumbW), static_cast<float>(y + kThumbH),
+                       0.0f, 0.0f, 1.0f, 1.0f,
+                       1.0f, 1.0f, 1.0f, 1.0f, false);
+}
+
+HRESULT CRC::MakeThumbnail() {
+    int fbW = 640, fbH = 480;
+    if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
+        SDL_GetWindowSizeInPixels(win, &fbW, &fbH);
+    }
+    if (fbW <= 0 || fbH <= 0) return 0;
+    std::vector<uint8_t> fb(static_cast<size_t>(fbW) * fbH * 3);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, fbW, fbH, GL_RGB, GL_UNSIGNED_BYTE, fb.data());
+    // glReadPixels is already bottom-up; downsample to 220x180 bottom-up BGR
+    s_thumbBgr.resize(static_cast<size_t>(kThumbW) * kThumbH * 3);
+    for (int y = 0; y < kThumbH; ++y) {
+        int sy = y * fbH / kThumbH;
+        const uint8_t* srcRow = fb.data() + static_cast<size_t>(sy) * fbW * 3;
+        uint8_t* dstRow = s_thumbBgr.data() + static_cast<size_t>(y) * kThumbW * 3;
+        for (int x = 0; x < kThumbW; ++x) {
+            int sx = x * fbW / kThumbW;
+            dstRow[x * 3 + 0] = srcRow[sx * 3 + 2]; // B
+            dstRow[x * 3 + 1] = srcRow[sx * 3 + 1]; // G
+            dstRow[x * 3 + 2] = srcRow[sx * 3 + 0]; // R
+        }
+    }
+    s_thumbCachedPath.clear();
+    return 1;
+}
+
+// 3D scene bucket flushes implemented in render3d_gl.cpp
 
 // --- CRC565 / CRC555 concrete virtuals ---
 static void drawBitmapCommon(int x, int y, CBitmapRes* bmp, int /*scale*/, float r, float g, float b, float a) {
@@ -759,7 +800,8 @@ static void drawGlyph2Common(int x, int y, int glyph, int r, int g, int b, int c
             alpha[yy * 16 + cx] = g_glyphs2[base + cx * 0x12 + yy];
         }
     }
-    noah::gl::drawGlyphBitmap(x, y, 16, 18, alpha, r, g, b, clip, screenH);
+    uint32_t key = 0x80000000u | static_cast<uint32_t>(glyph);
+    noah::gl::drawGlyphBitmap(key, x, y, 16, 18, alpha, r, g, b, clip, screenH);
 }
 
 static void drawGlyph1Common(int x, int y, int ch, int r, int g, int b, int clip, int screenH) {
@@ -774,7 +816,8 @@ static void drawGlyph1Common(int x, int y, int ch, int r, int g, int b, int clip
             alpha[static_cast<size_t>(yy) * adv + cx] = g_glyphs1[base + cx * 0x12 + yy];
         }
     }
-    noah::gl::drawGlyphBitmap(x, y, adv, 18, alpha.data(), r, g, b, clip, screenH);
+    uint32_t key = static_cast<uint32_t>(c) | (static_cast<uint32_t>(adv) << 8);
+    noah::gl::drawGlyphBitmap(key, x, y, adv, 18, alpha.data(), r, g, b, clip, screenH);
 }
 
 int  CRC565::SaveScreenshot(const char*) { return 1; }
@@ -787,8 +830,8 @@ void CRC565::DrawOpacityBitmap(int x, int y, CBitmapRes* bmp, DWORD rgb, int sca
     if (a == 0.0f) a = 1.0f;
     drawBitmapCommon(x, y, bmp, scale, r, g, b, a);
 }
-int  CRC565::SaveThumbnail(const char*) { return 1; }
-void CRC565::DrawThumbnail(int, int, const char*) {}
+int  CRC565::SaveThumbnail(const char* path) { return saveThumbnailCommon(path); }
+void CRC565::DrawThumbnail(int x, int y, const char* path) { drawThumbnailCommon(x, y, path); }
 void CRC565::DrawGlyph2(int x, int y, int glyph, int r, int g, int b, int clip) {
     drawGlyph2Common(x, y, glyph, r, g, b, clip, m_height);
 }
@@ -809,8 +852,8 @@ void CRC555::DrawOpacityBitmap(int x, int y, CBitmapRes* bmp, DWORD rgb, int sca
     if (a == 0.0f) a = 1.0f;
     drawBitmapCommon(x, y, bmp, scale, r, g, b, a);
 }
-int  CRC555::SaveThumbnail(const char*) { return 1; }
-void CRC555::DrawThumbnail(int, int, const char*) {}
+int  CRC555::SaveThumbnail(const char* path) { return saveThumbnailCommon(path); }
+void CRC555::DrawThumbnail(int x, int y, const char* path) { drawThumbnailCommon(x, y, path); }
 void CRC555::DrawGlyph2(int x, int y, int glyph, int r, int g, int b, int clip) {
     drawGlyph2Common(x, y, glyph, r, g, b, clip, m_height);
 }
@@ -821,8 +864,8 @@ void CRC555::DrawGlyph1Inv(int x, int y, int ch, int r, int g, int b, int clip) 
     drawGlyph1Common(x, y, ch, r, g, b, clip, m_height);
 }
 
-CRC::CRC() { ResetClip(); }
-CRC::~CRC() { FreeBuckets(); }
+CRC::CRC() { m_frame = 0; ResetClip(); }
+CRC::~CRC() { FreeBuckets(); freeSavedRectTextures(); }
 
 void CRC::DrawSprQuad(int x0, int y0, int x1, int y1, int x2, int y2,
                       int x3, int y3, CSprFrame* frame, DWORD argb, int /*zWrite*/) {
