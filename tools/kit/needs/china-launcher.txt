@@ -1,9 +1,0 @@
-china-launcher (China launcher) needs:
-  1. Your Arcturus.exe from the China release
-       SHA-1 2f2d45a6de5ca6d6abb30175744ee93af1fb9105
-  2. Visual Studio 6.0 CD1: the whole VC98 folder
-       (RTM 12.00.8168 compiler, headers, libraries, LINK, CVTRES, NMAKE)
-  3. Visual Studio 6.0 CD3: the whole folder
-       "Visual Studio 6.0 Service Pack 5" (SP5 LIBC.LIB, MSPDB60.DLL)
-       LINK.EXE 6.00.8447 and MSDIS110.DLL are also on the SP3 and SP4 discs.
-  4. DirectX 7.0 or 7.0a SDK: the whole DXF folder

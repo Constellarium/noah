@@ -1,7 +1,0 @@
-# Compile flags for the E3 2001 English demo ArcExe.exe, matching
-# tools/ArcExe/build.sh with CL_OPT from toolset.env (as limited).
-/O2 /Gr /GX /GR /ML /W3 /TP
-/D WIN32 /D _WINDOWS /D NDEBUG /D _MBCS /D DIRECTINPUT_VERSION=0x0700
-# Empty stand-in PCH (/FI + /Yu) as in jp-dvd.
-# Release-source macros, from toolset.env CL_DEFS (see releases/README.md).
-# /D ARC_RELEASE_E3 /D ARC_FAMILY_2001

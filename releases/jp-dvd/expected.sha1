@@ -1,7 +1,0 @@
-# Matching-target SHA1s for the Japan DVD (jp-dvd).
-# These are the original retail images. See README.md.
-264716237b3734e687dfab67a06a15cb3df50c25  ArcExe.exe
-b8a8c08c0deba9bd43e4a226c66de90e75af16eb  Arcturus.exe
-# lan_dvd.exe is the PE of Arcturus.exe (the first 94,208 bytes),
-# measured from the retail Arcturus.exe (SHA1 b8a8c08c…, 588,698 bytes).
-5aa84e6d6dda451837b1554a44b5de84ceee8f49  lan_dvd.exe

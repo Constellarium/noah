@@ -1,24 +1,25 @@
-# Build kit output: work files and the Wine prefix (build/), the finished
-# executables (output/), and the reports written to the repository root.
+# CMake / build output
 /build/
-/output/
-/RESULTS.txt
-/BUILD-LOG.txt
+/build-*/
+/out/
+CMakeUserPresets.json
 
-# prerequisites/ holds your own game executables and Microsoft toolchain
-# files, which must never be committed. Only its README files are tracked.
-/prerequisites/**
-!/prerequisites/**/
-!/prerequisites/**/README.md
-
-# Compiler and linker leftovers, in case anything is built outside build/.
+# Compiled artifacts
+*.o
 *.obj
-*.pch
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
 *.pdb
-*.ilk
-*.exp
+*.pch
 
-# Editor and OS clutter
+# Editor & OS clutter
+.vscode/
+.idea/
+compile_commands.json
 *~
 .*.swp
 Thumbs.db

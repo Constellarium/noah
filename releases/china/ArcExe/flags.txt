@@ -1,9 +1,0 @@
-# Compile flags for the China (Dec 2002) ArcExe.exe, matching
-# tools/ArcExe/build.sh. Same flag set as jp-dvd; only the compiler
-# is different (RTM 12.00.8168 vs SP5 12.00.8966). Confirmed /Od by
-# the "this in a local" prologue count (4 385) in notes/releases/binaries.md.
-# Compiler, CRT and import libraries come from toolset.env (VC98,
-# CRT_LIB_DIR, SDK_LIB_DIR).
-/Od /Gr /GX /GR /ML /W3 /TP
-/D WIN32 /D _WINDOWS /D NDEBUG /D _MBCS /D DIRECTINPUT_VERSION=0x0700
-# /D ARC_RELEASE_CHINA

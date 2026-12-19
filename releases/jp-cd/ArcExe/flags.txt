@@ -1,6 +1,0 @@
-# Compile flags for the Japan CD ArcExe.exe, matching tools/ArcExe/build.sh.
-# Same flag set and same SP5 8966 compiler as jp-dvd. The only addition
-# is the release-source macro, from toolset.env CL_DEFS.
-/Od /Gr /GX /GR /ML /W3 /TP
-/D WIN32 /D _WINDOWS /D NDEBUG /D _MBCS /D DIRECTINPUT_VERSION=0x0700
-# /D ARC_RELEASE_JPCD

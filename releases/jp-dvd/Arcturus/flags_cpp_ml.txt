@@ -1,7 +1,0 @@
-path_dx /O2 /ML /W3 /TP /GX
-winmain /O2 /ML /W3 /TP /GX
-ini_ui /O2 /ML /W3 /TP /GX
-bmp /O2 /ML /W3 /TP /GX
-settings /O2 /ML /W3 /TP /GX
-hwconfig /O2 /ML /W3 /TP /GX
-stream /O2 /ML /W3 /TP /GX

@@ -1,4 +1,0 @@
-Copy these into prerequisites\ (any sub-folder, any layout; the build finds
-each file by its SHA-1). Copy the whole folder named; extra files do not hurt.
-The full reference, with every file, is prerequisites\README.md and the README.md
-files in its folders.
