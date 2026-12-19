@@ -19,7 +19,6 @@ void onMouseWheel(float y);
 }
 
 // App & window globals
-LPDIRECTSOUND g_directSound = nullptr;
 HINSTANCE     g_hInstance = nullptr;
 HWND          g_hWnd = nullptr;
 int           g_active = 1;
@@ -48,14 +47,6 @@ DWORD g_setupWizard = 0;
 int   g_o = 0; // SingleDecal mode off (each sprite frame keeps its own GL texture)
 
 // Audio & music globals
-int  g_useSound = 1;
-int  g_musicTrack = -1;
-int  g_musicGroup = -1;
-bool g_stopMusic = false;
-char g_discDrive = 0;
-bool g_discFound = true;
-int  g_musicPlaying = 0;
-CAdpcm g_adpcm;
 IAMMultiMediaStream* g_mmStream = nullptr;
 
 // Frame pacer state
@@ -149,106 +140,6 @@ void __fastcall ShowErrorF(const char* format, int value) {
 
 void __fastcall Trace(int /*value*/) {}
 
-// --- Audio stubs (to be replaced with SDL3 audio in Step 4) ---
-int InitDirectSound() { return 1; }
-void ReleaseDirectSound() {}
+// Audio backend (SDL3 SFX + IMA ADPCM music) lives in src/platform/audio_sdl.cpp.
 
-CVoiceSet::CVoiceSet() {
-    for (int i = 0; i < 5; ++i) m_buffers[i] = nullptr;
-}
-CVoiceSet::CVoiceSet(IDirectSoundBuffer*) : CVoiceSet() {}
-CVoiceSet::~CVoiceSet() { Release(); }
-int CVoiceSet::Create(int, void*, void*) { return 1; }
-void CVoiceSet::Release() {
-    for (int i = 0; i < 5; ++i) m_buffers[i] = nullptr;
-}
-void CVoiceSet::Play(int) {}
-void CVoiceSet::PlayLooped() {}
-void CVoiceSet::StopAll() {}
-
-CMixer::CMixer(DWORD componentType) : m_max(65535), m_min(0), m_type(componentType), m_hMixer(nullptr) {
-    std::memset(&m_control, 0, sizeof(m_control));
-    m_control.Bounds.dwMaximum = 65535;
-}
-CMixer::~CMixer() = default;
-DWORD CMixer::GetValue(int) { return 65535; }
-void CMixer::SetValue(DWORD, DWORD) {}
-
-CAdpcm::CAdpcm() {
-    m_buffer = nullptr;
-    m_created = 0;
-    m_loopStart = m_end = m_lastPlay = m_wrapBase = m_write = m_loop = m_length = 0;
-    m_channels = m_bytesPerSec = m_bufferSize = 0;
-}
-CAdpcm::~CAdpcm() { Close(); }
-void CAdpcm::Close() {}
-int CAdpcm::IsPlaying() { return 0; }
-void CAdpcm::Play(int) {}
-int CAdpcm::Load(const char*, int) { return 0; }
-void CAdpcm::Stop() {}
-void CAdpcm::Refill() {}
-void CAdpcm::SetVolume(int) {}
-
-bool __fastcall CheckMusicDisc(int) { return true; }
-bool __fastcall CheckDvd(int) { return true; }
-int __fastcall FindMusicFile(int, int) { return 0; }
-void __fastcall PlayMusic(int group, int track) {
-    g_musicGroup = group;
-    g_musicTrack = track;
-}
-bool MusicWatchdog() { return true; }
-void StopMusic() {
-    g_musicPlaying = 0;
-}
-
-// --- Video / Movie stubs (to be replaced with LGPL FFmpeg in Step 5) ---
-CAviDecal::CAviDecal() : m_width(0), m_height(0), m_texSurface(nullptr), m_sysSurface(nullptr), m_texture(nullptr) {
-    std::memset(&m_desc, 0, sizeof(m_desc));
-}
-CAviDecal::~CAviDecal() = default;
-
-CAviPlayer::CAviPlayer() {
-    m_fps = 15;
-    m_timer = 0;
-    m_msPerFrame = 66;
-    m_stream = nullptr;
-    std::memset(&m_info, 0, sizeof(m_info));
-    m_inBuf = nullptr;
-    m_outBuf = nullptr;
-    m_inSize = 0;
-    m_stride = 0;
-    m_hic = nullptr;
-    m_inFormat = nullptr;
-    m_outFormat = nullptr;
-    m_playing = 0;
-    m_frame = 0;
-    m_length = 0;
-}
-CAviPlayer::~CAviPlayer() { Stop(); }
-bool CAviPlayer::Open(const char*) { return false; }
-void CAviPlayer::SetIndeoOptions() {}
-void CALLBACK CAviPlayer::TimerProc(UINT, UINT, DWORD, DWORD, DWORD) {}
-void CAviPlayer::Start() { m_playing = 0; m_frame = m_length; }
-void CAviPlayer::Tick() {}
-HRESULT CAviPlayer::DecodeFrame() { return S_OK; }
-void CAviPlayer::Stop() { m_playing = 0; }
-
-IMPLEMENT_FACTORY(CMovieFrame)
-
-CMovieFrame::CMovieFrame()
-    : m_videoStream(nullptr), m_ddStream(nullptr), m_sample(nullptr),
-      m_40(0), m_surface(nullptr), m_surface4(nullptr) {}
-
-CMovieFrame::~CMovieFrame() { Close(); }
-
-void CMovieFrame::Begin() {
-    C3dFrame::Begin();
-}
-
-void CMovieFrame::Run() {
-    // Movie playback is not wired up yet; advance straight to the title screen.
-    g_sceneManager.ChangeScene(std::string("title"));
-}
-
-void CMovieFrame::Play(const char*) {}
-void CMovieFrame::Close() {}
+// Video / Movie playback (CAviDecal, CAviPlayer, CMovieFrame) lives in src/render/video_ffmpeg.cpp.

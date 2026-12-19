@@ -6,5 +6,10 @@ NOAH links against the following third-party libraries (none are vendored direct
 | --- | --- | --- | --- |
 | **SDL3** (Simple DirectMedia Layer) | zlib License | Windowing, input, audio, timing, and OpenGL context creation | https://libsdl.org/ |
 | **OpenGL** | System / Khronos headers | 3D/2D hardware rendering backend (OpenGL 3.3 Core / OpenGL ES 3) | https://www.opengl.org/ |
+| **FFmpeg** (`libavformat`, `libavcodec`, `libswscale`, `libswresample`, `libavutil`) | LGPL v2.1 or later | Optional dynamically linked AVI movie and cutscene decoding | https://ffmpeg.org/ |
 
-Any additional libraries added in future milestones (for example, audio/video decoders) will be documented here with their license and attribution.
+## FFmpeg Notice
+
+When built with FFmpeg support enabled, NOAH dynamically links against libraries from the [FFmpeg](https://ffmpeg.org/) project under the [GNU Lesser General Public License (LGPL) version 2.1 or later](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html). NOAH does not vendor FFmpeg source code or binaries, and does not use GPL-only FFmpeg components. FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project.
+
+Any additional libraries added in future milestones will be documented here with their license and attribution.

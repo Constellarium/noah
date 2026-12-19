@@ -205,3 +205,27 @@ extern "C" int noah_remove(const char* path) {
     if (resolved.empty()) return -1;
     return std::remove(resolved.c_str());
 }
+
+namespace noah {
+static std::string s_dataDir;
+
+void setDataDir(const std::string& dir) {
+    s_dataDir = dir;
+}
+
+std::string resolvePath(const char* rawPath, bool forWrite) {
+    std::string p = resolveCaseInsensitivePosix(rawPath, forWrite);
+    std::error_code ec;
+    if (!p.empty() && std::filesystem::exists(p, ec)) {
+        return p;
+    }
+    if (!forWrite && !s_dataDir.empty() && rawPath && rawPath[0] != '/' && rawPath[0] != '\\') {
+        std::string combined = s_dataDir + rawPath;
+        std::string alt = resolveCaseInsensitivePosix(combined.c_str(), false);
+        if (!alt.empty() && std::filesystem::exists(alt, ec)) {
+            return alt;
+        }
+    }
+    return p;
+}
+} // namespace noah

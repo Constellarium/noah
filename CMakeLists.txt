@@ -14,6 +14,7 @@ add_library(noah_platform STATIC
     src/platform/compat_win32.cpp
     src/platform/input_sdl.cpp
     src/platform/app_sdl.cpp
+    src/platform/audio_sdl.cpp
 )
 target_include_directories(noah_platform PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -28,11 +29,17 @@ target_link_libraries(noah_platform PUBLIC
     SDL3::SDL3
 )
 
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+    pkg_check_modules(FFMPEG QUIET IMPORTED_TARGET libavformat libavcodec libswscale libswresample libavutil)
+endif()
+
 add_library(noah_render STATIC
     src/render/renderer_gl.cpp
     src/render/textures_gl.cpp
     src/render/display_gl.cpp
     src/render/render3d_gl.cpp
+    src/render/video_ffmpeg.cpp
 )
 target_include_directories(noah_render PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -41,6 +48,13 @@ target_link_libraries(noah_render PUBLIC
     noah_platform
     OpenGL::GL
 )
+if(FFMPEG_FOUND)
+    message(STATUS "NOAH: FFmpeg found - movie and AVI playback enabled")
+    target_compile_definitions(noah_render PRIVATE NOAH_HAVE_FFMPEG=1)
+    target_link_libraries(noah_render PRIVATE PkgConfig::FFMPEG)
+else()
+    message(STATUS "NOAH: FFmpeg dev libraries not found - movie and AVI playback disabled")
+endif()
 
 # Core gameplay, battle, field, script, resource, save, shop, and UI modules
 # ported from src/ArcExe/ to compile natively under C++20 on 64-bit platforms.

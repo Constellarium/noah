@@ -21,6 +21,7 @@
 #include "Texture.h"
 #include "TgaTexture.h"
 #include "TitleFrame.h"
+#include "Wave.h"
 #include "ArcturusFrame.h"
 #include "ArcturusView.h"
 #include "3dContext.h"
@@ -90,6 +91,7 @@ static void MountGamePaks(const std::string& baseDir) {
 }
 
 void LoadMessages(const char* src, const char* dst);
+namespace noah { void setDataDir(const std::string& dir); }
 
 int main(int argc, char** argv) {
     bool smokeTest = false;
@@ -141,6 +143,7 @@ int main(int argc, char** argv) {
         }
     }
 
+    noah::setDataDir(dataDir);
     MountGamePaks(dataDir);
 
     // Load Japan DVD message table & original bitmap fonts.
@@ -157,10 +160,12 @@ int main(int argc, char** argv) {
     SetCurrentDir(g_basePath);
     SetFrameRate(60);
     g_mouse.Create();
+    InitDirectSound();
 
     RunGame();
 
     StopMusic();
+    ReleaseDirectSound();
     g_dispBmp.Release();
     GetResMgr()->FreeAll();
     g_textures.DeleteAll();

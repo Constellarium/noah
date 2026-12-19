@@ -569,7 +569,38 @@ void CRC::DrawStringRight0(int x, int y, const char* text, int clip, int r, int 
     DrawString(x - w, y, text, clip, r, g, b);
 }
 
-void CRC::DrawMovie(RECT*, IDirect3DTexture2*, IDirect3DTexture2*, float, DWORD) {}
+void CRC::DrawMovie(RECT* rc, IDirect3DTexture2* left, IDirect3DTexture2* right, float alpha, DWORD rgb) {
+    if (!rc) return;
+    GLuint leftTex = static_cast<GLuint>(reinterpret_cast<uintptr_t>(left));
+    GLuint rightTex = static_cast<GLuint>(reinterpret_cast<uintptr_t>(right));
+    if (!leftTex) return;
+
+    float r = static_cast<float>((rgb >> 16) & 0xFF) / 255.0f;
+    float g = static_cast<float>((rgb >> 8) & 0xFF) / 255.0f;
+    float b = static_cast<float>(rgb & 0xFF) / 255.0f;
+    float a = std::clamp(alpha, 0.0f, 1.0f);
+    bool blend = (a < 0.999f);
+
+    if (!rightTex) {
+        noah::gl::drawQuad(leftTex,
+                           static_cast<float>(rc->left), static_cast<float>(rc->top),
+                           static_cast<float>(rc->right), static_cast<float>(rc->bottom),
+                           0.0f, 0.0f, 1.0f, 1.0f,
+                           r, g, b, a, blend);
+    } else {
+        float midX = static_cast<float>((rc->left + rc->right) / 2);
+        noah::gl::drawQuad(leftTex,
+                           static_cast<float>(rc->left), static_cast<float>(rc->top),
+                           midX, static_cast<float>(rc->bottom),
+                           0.0f, 0.9375f, 0.625f, 0.0f,
+                           r, g, b, a, blend);
+        noah::gl::drawQuad(rightTex,
+                           midX, static_cast<float>(rc->top),
+                           static_cast<float>(rc->right), static_cast<float>(rc->bottom),
+                           0.0f, 0.9375f, 0.625f, 0.0f,
+                           r, g, b, a, blend);
+    }
+}
 static GLuint s_savedRectTex[4] = {0, 0, 0, 0};
 
 static void freeSavedRectTextures() {
