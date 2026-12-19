@@ -206,6 +206,20 @@ extern "C" int noah_remove(const char* path) {
     return std::remove(resolved.c_str());
 }
 
+extern "C" int noah_access(const char* path, int mode) {
+    std::string resolved = resolveCaseInsensitivePosix(path, false);
+    if (resolved.empty()) return -1;
+    return ::access(resolved.c_str(), mode);
+}
+
+extern "C" int noah_mkdir(const char* path) {
+    std::string resolved = resolveCaseInsensitivePosix(path, false);
+    if (resolved.empty()) return -1;
+    std::error_code ec;
+    if (std::filesystem::is_directory(resolved, ec)) return 0;
+    return std::filesystem::create_directories(resolved, ec) ? 0 : -1;
+}
+
 namespace noah {
 static std::string s_dataDir;
 

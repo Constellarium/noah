@@ -2277,9 +2277,11 @@ void CArcturusFrame::SetWeather(int mode)
 // with every name tried, so it keeps counting from the last shot.
 void CRC::CheckScreenshotKey()
 {
-    mkdir("screenshot");
-    if (IsKeyDown(VK_F9))
+    static bool s_wasDown = false;
+    bool down = IsKeyDown(VK_F9) != 0;
+    if (down && !s_wasDown)
     {
+        mkdir("screenshot");
         while (1)
         {
             char path[MAX_PATH];
@@ -2291,6 +2293,7 @@ void CRC::CheckScreenshotKey()
             }
         }
     }
+    s_wasDown = down;
 }
 
 // The screenshot key of the frame.

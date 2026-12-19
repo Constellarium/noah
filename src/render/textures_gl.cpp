@@ -22,6 +22,7 @@
 #include <vector>
 
 CTextureMgr    g_textures;
+extern DWORD g_staleTime;
 CTgaTextureMgr g_tgaTextures;
 CDispBmp       g_dispBmp;
 
@@ -339,12 +340,14 @@ void CTextureMgr::PurgeNew() {
 
 void CTextureMgr::PurgeStale() {
     DWORD now = timeGetTime();
-    for (auto it = m_list0.begin(); it != m_list0.end(); ) {
-        if (it->texture && it->texture->m_lockCount == 0 && (now - it->texture->m_lastUse) > 60000) {
-            delete it->texture;
-            it = m_list0.erase(it);
-        } else {
-            ++it;
+    for (auto* lst : {&m_list0, &m_list1}) {
+        for (auto it = lst->begin(); it != lst->end(); ) {
+            if (it->texture && it->texture->m_lockCount == 0 && (now - it->texture->m_lastUse) > g_staleTime) {
+                delete it->texture;
+                it = lst->erase(it);
+            } else {
+                ++it;
+            }
         }
     }
 }
@@ -521,6 +524,8 @@ CTexture* CTgaTextureMgr::Get(const char* name) {
 void CTgaTextureMgr::Destroy(CTexture* tex) {
     for (auto it = m_map.begin(); it != m_map.end(); ++it) {
         if (it->second == tex) {
+            DWORD bytes = tex ? static_cast<DWORD>(tex->m_width * tex->m_height * 4) : 0u;
+            m_bytes = (m_bytes > bytes) ? (m_bytes - bytes) : 0u;
             delete it->second;
             m_map.erase(it);
             return;
@@ -540,12 +545,27 @@ void CTgaTextureMgr::MarkAllKept() { for (auto& kv : m_map) if (kv.second) kv.se
 void CTgaTextureMgr::PurgeNew() {
     for (auto it = m_map.begin(); it != m_map.end(); ) {
         if (it->second && !it->second->m_keep && it->second->m_lockCount == 0) {
+            DWORD bytes = static_cast<DWORD>(it->second->m_width * it->second->m_height * 4);
+            m_bytes = (m_bytes > bytes) ? (m_bytes - bytes) : 0u;
             delete it->second;
             it = m_map.erase(it);
         } else ++it;
     }
 }
-void CTgaTextureMgr::PurgeStale() {}
+void CTgaTextureMgr::PurgeStale() {
+    DWORD now = timeGetTime();
+    for (auto it = m_map.begin(); it != m_map.end(); ) {
+        CTexture* tex = it->second;
+        if (tex && tex->m_lockCount == 0 && (now - tex->m_lastUse) > g_staleTime) {
+            DWORD bytes = static_cast<DWORD>(tex->m_width * tex->m_height * 4);
+            m_bytes = (m_bytes > bytes) ? (m_bytes - bytes) : 0u;
+            delete tex;
+            it = m_map.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
 int CTgaTextureMgr::IsLoaded(CTexture* tex) {
     for (auto& kv : m_map) if (kv.second == tex) return 1;
     return 0;

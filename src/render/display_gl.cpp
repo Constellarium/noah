@@ -851,7 +851,70 @@ static void drawGlyph1Common(int x, int y, int ch, int r, int g, int b, int clip
     noah::gl::drawGlyphBitmap(key, x, y, adv, 18, alpha.data(), r, g, b, clip, screenH);
 }
 
-int  CRC565::SaveScreenshot(const char*) { return 1; }
+static int saveScreenshotCommon(const char* path) {
+    if (!path || !*path) return 0;
+
+    int fbW = 640, fbH = 480;
+    if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
+        SDL_GetWindowSizeInPixels(win, &fbW, &fbH);
+    }
+    if (fbW <= 0 || fbH <= 0) return 0;
+
+    std::vector<uint8_t> rgba(static_cast<size_t>(fbW) * fbH * 4);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, fbW, fbH, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+
+    const int rowStride = (fbW * 3 + 3) & ~3;
+    const uint32_t imageSize = static_cast<uint32_t>(rowStride * fbH);
+    const uint32_t fileSize = 54u + imageSize;
+
+    uint8_t header[54] = {};
+    header[0] = 'B'; header[1] = 'M';
+    header[2] = static_cast<uint8_t>(fileSize & 0xFF);
+    header[3] = static_cast<uint8_t>((fileSize >> 8) & 0xFF);
+    header[4] = static_cast<uint8_t>((fileSize >> 16) & 0xFF);
+    header[5] = static_cast<uint8_t>((fileSize >> 24) & 0xFF);
+    header[10] = 54;
+    header[14] = 40;
+    header[18] = static_cast<uint8_t>(fbW & 0xFF);
+    header[19] = static_cast<uint8_t>((fbW >> 8) & 0xFF);
+    header[20] = static_cast<uint8_t>((fbW >> 16) & 0xFF);
+    header[21] = static_cast<uint8_t>((fbW >> 24) & 0xFF);
+    header[22] = static_cast<uint8_t>(fbH & 0xFF);
+    header[23] = static_cast<uint8_t>((fbH >> 8) & 0xFF);
+    header[24] = static_cast<uint8_t>((fbH >> 16) & 0xFF);
+    header[25] = static_cast<uint8_t>((fbH >> 24) & 0xFF);
+    header[26] = 1;
+    header[28] = 24;
+    header[34] = static_cast<uint8_t>(imageSize & 0xFF);
+    header[35] = static_cast<uint8_t>((imageSize >> 8) & 0xFF);
+    header[36] = static_cast<uint8_t>((imageSize >> 16) & 0xFF);
+    header[37] = static_cast<uint8_t>((imageSize >> 24) & 0xFF);
+
+    FILE* fp = fopen(path, "wb");
+    if (!fp) {
+        std::fprintf(stderr, "[NOAH] Failed to write screenshot '%s'\n", path);
+        return 0;
+    }
+
+    std::fwrite(header, 1, sizeof(header), fp);
+    std::vector<uint8_t> row(static_cast<size_t>(rowStride), 0);
+    // OpenGL glReadPixels is already bottom-up, matching positive-height BMP rows.
+    for (int y = 0; y < fbH; ++y) {
+        const uint8_t* src = rgba.data() + static_cast<size_t>(y) * fbW * 4;
+        for (int x = 0; x < fbW; ++x) {
+            row[static_cast<size_t>(x) * 3 + 0] = src[static_cast<size_t>(x) * 4 + 2]; // B
+            row[static_cast<size_t>(x) * 3 + 1] = src[static_cast<size_t>(x) * 4 + 1]; // G
+            row[static_cast<size_t>(x) * 3 + 2] = src[static_cast<size_t>(x) * 4 + 0]; // R
+        }
+        std::fwrite(row.data(), 1, row.size(), fp);
+    }
+    std::fclose(fp);
+    std::fprintf(stderr, "[NOAH] Saved screenshot: %s (%dx%d)\n", path, fbW, fbH);
+    return 1;
+}
+
+int  CRC565::SaveScreenshot(const char* path) { return saveScreenshotCommon(path); }
 void CRC565::DrawBitmap(int x, int y, CBitmapRes* bmp, int scale) {
     drawBitmapCommon(x, y, bmp, scale, 1.0f, 1.0f, 1.0f, 1.0f);
 }
@@ -873,7 +936,7 @@ void CRC565::DrawGlyph1Inv(int x, int y, int ch, int r, int g, int b, int clip) 
     drawGlyph1Common(x, y, ch, r, g, b, clip, m_height);
 }
 
-int  CRC555::SaveScreenshot(const char*) { return 1; }
+int  CRC555::SaveScreenshot(const char* path) { return saveScreenshotCommon(path); }
 void CRC555::DrawBitmap(int x, int y, CBitmapRes* bmp, int scale) {
     drawBitmapCommon(x, y, bmp, scale, 1.0f, 1.0f, 1.0f, 1.0f);
 }

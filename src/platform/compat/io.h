@@ -2,8 +2,14 @@
 #define NOAH_COMPAT_IO_H
 #include <unistd.h>
 #include <fcntl.h>
+#ifndef NOAH_NO_STDIO_WRAP
+extern "C" int noah_access(const char* path, int mode);
+#define access  noah_access
+#define _access noah_access
+#else
 #ifndef _access
 #define _access access
+#endif
 #endif
 inline long tell(int fd) { return static_cast<long>(lseek(fd, 0, SEEK_CUR)); }
 inline int _open(const char* p, int f, int m = 0644) { return open(p, f, m); }
