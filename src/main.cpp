@@ -29,12 +29,59 @@
 #include "render/renderer.h"
 
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <typeinfo>
+#include <vector>
 
-static void RunGame() {
+void LoadMessages(const char* src, const char* dst);
+namespace noah {
+void setDataDir(const std::string& dir);
+namespace audio {
+void setMusicEnabled(bool en);
+void setSfxVolume(float v);
+void setMusicVolume(float v);
+} // namespace audio
+} // namespace noah
+
+static void PrintUsage(const char* prog) {
+    std::printf(
+        "Usage: %s [options]\n"
+        "\n"
+        "Paths & Mods:\n"
+        "  --data-dir <dir>       Directory containing data.pak, music.pak, movie/\n"
+        "  --mod <pak>            Mount an extra .pak override (repeatable)\n"
+        "\n"
+        "Display:\n"
+        "  --fullscreen, -f       Start in fullscreen mode (Alt+Enter or F11 toggles)\n"
+        "  --windowed             Start in windowed mode (default)\n"
+        "  --width <px>           Initial window width (default: 640)\n"
+        "  --height <px>          Initial window height (default: 480)\n"
+        "  --scale <n>            Multiply 640x480 by n (e.g. --scale 2 -> 1280x960)\n"
+        "  --vsync / --no-vsync   Enable or disable VSync (default: on)\n"
+        "  --fps <n>              Target frame rate cap (default: 60)\n"
+        "\n"
+        "Audio:\n"
+        "  --no-sound             Disable sound effects\n"
+        "  --no-music             Disable background music\n"
+        "  --mute                 Disable both sound effects and music\n"
+        "  --sfx-volume <0-100>   Sound effects volume percent (default: 100)\n"
+        "  --music-volume <0-100> Music volume percent (default: 100)\n"
+        "\n"
+        "Startup & Edition:\n"
+        "  --skip-intro           Skip logo and intro movie, jump to title screen\n"
+        "  --skip-logo            Skip logo screen, start at intro movie\n"
+        "  --edition <name>       Runtime font/message set: jp-dvd (default), jp-cd,\n"
+        "                         rotp, kr-limited, kr-jewel, cn\n"
+        "  --smoke-test           Verify build/link and exit\n"
+        "  --help, -h             Show this help message\n",
+        prog ? prog : "noah");
+}
+
+static void RunGame(const std::string& startScene) {
     g_keyPad = g_pads.AddKeyPad();
     GetResMgr()->RunGlobalScript(std::string("global.ini"));
 
@@ -70,7 +117,7 @@ static void RunGame() {
     LoadWorldMap("worldmap.txt");
     ClearWorldMapPoints();
 
-    g_sceneManager.Run(std::string("logo"));
+    g_sceneManager.Run(startScene);
 
     g_itemTable.Clear();
     g_magicTable.Free();
@@ -80,7 +127,7 @@ static void RunGame() {
     g_sceneManager.Clear();
 }
 
-static void MountGamePaks(const std::string& baseDir) {
+static void MountGamePaks(const std::string& baseDir, const std::vector<std::string>& mods) {
     MountPak((baseDir + "data.pak").c_str());
     MountPak((baseDir + "music.pak").c_str());
     for (int i = 20; i <= 99; ++i) {
@@ -88,21 +135,98 @@ static void MountGamePaks(const std::string& baseDir) {
         std::snprintf(buf, sizeof(buf), "data%02d.pak", i);
         MountPak((baseDir + buf).c_str());
     }
+    for (const auto& mod : mods) {
+        MountPak(mod.c_str());
+    }
 }
 
-void LoadMessages(const char* src, const char* dst);
-namespace noah { void setDataDir(const std::string& dir); }
+static void LoadEditionResources(const std::string& edition) {
+    if (edition == "rotp" || edition == "kr-limited" || edition == "kr-jewel" || edition == "kr") {
+        LoadDoubleByteFont("font\\arcfont1.dat");
+        LoadSingleByteFont("arcfonte.dat");
+    } else if (edition == "cn" || edition == "china") {
+        LoadMessages("message_kr.txt", "message_ch.txt");
+        LoadDoubleByteFont("font\\arcchinaSM1.dat");
+        LoadSingleByteFont("arcfonte.dat");
+    } else {
+        // Default: Japan DVD / Japan CD
+        LoadMessages("message_kr.txt", "message_jp.txt");
+        LoadDoubleByteFont("font\\arcjapan1.dat");
+        LoadSingleByteFont("arcfonte.dat");
+    }
+}
 
 int main(int argc, char** argv) {
     bool smokeTest = false;
     std::string dataDir;
+    std::vector<std::string> mods;
+    std::string startScene = "logo";
+    std::string edition = "jp-dvd";
+
+    noah::WindowConfig cfg;
+    cfg.title = "NOAH - Arcturus";
+    cfg.width = 640;
+    cfg.height = 480;
+    cfg.fullscreen = false;
+    cfg.vsync = true;
+
+    int targetFps = 60;
+    bool enableSound = true;
+    bool enableMusic = true;
+    float sfxVolume = 1.0f;
+    float musicVolume = 1.0f;
+
     for (int i = 1; i < argc; ++i) {
-        if (std::strcmp(argv[i], "--smoke-test") == 0) {
+        const char* arg = argv[i];
+        if (std::strcmp(arg, "--help") == 0 || std::strcmp(arg, "-h") == 0) {
+            PrintUsage(argv[0]);
+            return 0;
+        } else if (std::strcmp(arg, "--smoke-test") == 0) {
             smokeTest = true;
-        } else if (std::strcmp(argv[i], "--data-dir") == 0 && i + 1 < argc) {
+        } else if (std::strcmp(arg, "--data-dir") == 0 && i + 1 < argc) {
             dataDir = argv[++i];
             if (!dataDir.empty() && dataDir.back() != '/' && dataDir.back() != '\\')
                 dataDir.push_back('/');
+        } else if (std::strcmp(arg, "--mod") == 0 && i + 1 < argc) {
+            mods.emplace_back(argv[++i]);
+        } else if (std::strcmp(arg, "--fullscreen") == 0 || std::strcmp(arg, "-f") == 0) {
+            cfg.fullscreen = true;
+        } else if (std::strcmp(arg, "--windowed") == 0) {
+            cfg.fullscreen = false;
+        } else if (std::strcmp(arg, "--width") == 0 && i + 1 < argc) {
+            cfg.width = std::max(320, std::atoi(argv[++i]));
+        } else if (std::strcmp(arg, "--height") == 0 && i + 1 < argc) {
+            cfg.height = std::max(240, std::atoi(argv[++i]));
+        } else if (std::strcmp(arg, "--scale") == 0 && i + 1 < argc) {
+            int s = std::clamp(std::atoi(argv[++i]), 1, 8);
+            cfg.width = 640 * s;
+            cfg.height = 480 * s;
+        } else if (std::strcmp(arg, "--vsync") == 0) {
+            cfg.vsync = true;
+        } else if (std::strcmp(arg, "--no-vsync") == 0) {
+            cfg.vsync = false;
+        } else if (std::strcmp(arg, "--fps") == 0 && i + 1 < argc) {
+            targetFps = std::clamp(std::atoi(argv[++i]), 15, 240);
+        } else if (std::strcmp(arg, "--no-sound") == 0) {
+            enableSound = false;
+        } else if (std::strcmp(arg, "--no-music") == 0) {
+            enableMusic = false;
+        } else if (std::strcmp(arg, "--mute") == 0) {
+            enableSound = false;
+            enableMusic = false;
+        } else if (std::strcmp(arg, "--sfx-volume") == 0 && i + 1 < argc) {
+            sfxVolume = std::clamp(std::atoi(argv[++i]), 0, 100) / 100.0f;
+        } else if (std::strcmp(arg, "--music-volume") == 0 && i + 1 < argc) {
+            musicVolume = std::clamp(std::atoi(argv[++i]), 0, 100) / 100.0f;
+        } else if (std::strcmp(arg, "--skip-intro") == 0) {
+            startScene = "title";
+        } else if (std::strcmp(arg, "--skip-logo") == 0) {
+            startScene = "movie";
+        } else if (std::strcmp(arg, "--edition") == 0 && i + 1 < argc) {
+            edition = argv[++i];
+        } else {
+            std::fprintf(stderr, "Unknown option: %s (use --help for usage)\n", arg);
+            return 1;
         }
     }
 
@@ -110,12 +234,6 @@ int main(int argc, char** argv) {
         std::printf("NOAH smoke test OK\n");
         return 0;
     }
-
-    noah::WindowConfig cfg;
-    cfg.title = "NOAH - Arcturus";
-    cfg.width = 640;
-    cfg.height = 480;
-    cfg.vsync = true;
 
     noah::Platform platform;
     if (!platform.Init(cfg)) {
@@ -133,7 +251,6 @@ int main(int argc, char** argv) {
     // Look for data.pak in --data-dir, current working directory, or executable directory.
     if (dataDir.empty()) {
         if (const char* base = SDL_GetBasePath()) {
-            // Check CWD first; if no data.pak in CWD, fall back to executable directory.
             FILE* f = std::fopen("data.pak", "rb");
             if (f) {
                 std::fclose(f);
@@ -144,25 +261,28 @@ int main(int argc, char** argv) {
     }
 
     noah::setDataDir(dataDir);
-    MountGamePaks(dataDir);
-
-    // Load Japan DVD message table & original bitmap fonts.
-    LoadMessages("message_kr.txt", "message_jp.txt");
-    LoadDoubleByteFont("font\\arcjapan1.dat");
-    LoadSingleByteFont("arcfonte.dat");
+    MountGamePaks(dataDir, mods);
+    LoadEditionResources(edition);
 
     DDSURFACEDESC2 sd{};
-    sd.dwWidth = static_cast<DWORD>(cfg.width);
-    sd.dwHeight = static_cast<DWORD>(cfg.height);
+    sd.dwWidth = 640;
+    sd.dwHeight = 480;
     sd.ddpfPixelFormat.dwRGBBitCount = 16;
     g_h.Init(nullptr, nullptr, nullptr, &sd, D3DFW_BACKBUFFER | D3DFW_ZBUFFER);
 
     SetCurrentDir(g_basePath);
-    SetFrameRate(60);
+    SetFrameRate(targetFps);
     g_mouse.Create();
-    InitDirectSound();
 
-    RunGame();
+    g_useSound = enableSound ? 1 : 0;
+    noah::audio::setMusicEnabled(enableMusic);
+    noah::audio::setSfxVolume(sfxVolume);
+    noah::audio::setMusicVolume(musicVolume);
+    if (enableSound || enableMusic) {
+        InitDirectSound();
+    }
+
+    RunGame(startScene);
 
     StopMusic();
     ReleaseDirectSound();
@@ -173,6 +293,6 @@ int main(int argc, char** argv) {
     g_h.Release();
     g_mouse.Release();
 
-        platform.Shutdown();
+    platform.Shutdown();
     return 0;
 }

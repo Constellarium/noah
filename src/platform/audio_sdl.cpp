@@ -43,6 +43,7 @@ namespace noah::audio {
 static SDL_AudioDeviceID s_device = 0;
 static std::atomic<float> s_sfxGain{1.0f};
 static std::atomic<float> s_musicGain{1.0f};
+static std::atomic<bool> s_musicEnabled{true};
 static std::mutex s_audioMutex;
 
 SDL_AudioDeviceID getDevice() {
@@ -61,8 +62,11 @@ SDL_AudioDeviceID getDevice() {
     return s_device;
 }
 
-float getMusicGain() { return s_musicGain.load(std::memory_order_relaxed); }
+float getMusicGain() { return s_musicEnabled.load(std::memory_order_relaxed) ? s_musicGain.load(std::memory_order_relaxed) : 0.0f; }
 float getSfxGain()   { return s_sfxGain.load(std::memory_order_relaxed); }
+void setMusicEnabled(bool en) { s_musicEnabled.store(en, std::memory_order_relaxed); }
+void setSfxVolume(float v)    { s_sfxGain.store(std::clamp(v, 0.0f, 1.0f), std::memory_order_relaxed); }
+void setMusicVolume(float v)  { s_musicGain.store(std::clamp(v, 0.0f, 1.0f), std::memory_order_relaxed); }
 
 } // namespace noah::audio
 
@@ -538,6 +542,7 @@ int __fastcall FindMusicFile(int group, int track) {
 }
 
 void __fastcall PlayMusic(int group, int track) {
+    if (!noah::audio::s_musicEnabled.load(std::memory_order_relaxed)) return;
     if (g_musicTrack == track && g_musicGroup == group) return;
     int fileNo = FindMusicFile(group, track);
     g_adpcm.Close();

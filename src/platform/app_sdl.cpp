@@ -65,6 +65,14 @@ void PumpMessages() {
             g_quit = 1;
         } else if (ev.type == SDL_EVENT_MOUSE_WHEEL) {
             noah::input::onMouseWheel(ev.wheel.y);
+        } else if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat) {
+            bool altEnter = (ev.key.key == SDLK_RETURN && (ev.key.mod & SDL_KMOD_ALT) != 0);
+            if (altEnter || ev.key.key == SDLK_F11) {
+                if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
+                    bool isFs = (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) != 0;
+                    SDL_SetWindowFullscreen(win, !isFs);
+                }
+            }
         }
     }
 }
