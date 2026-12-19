@@ -114,51 +114,9 @@ void DrawGradientBox(CRC* rc, int width, int height, int x, int y,
         break;
     }
 
-    fill[0] = 0xDF0000CF;
-    fill[1] = 0xBF0000AF;
-    fill[2] = 0x9F00008F;
-    fill[3] = 0x7F20006F;
-
-    dev->SetRenderState(D3DRENDERSTATE_ZENABLE, FALSE);
-    dev->SetRenderState(D3DRENDERSTATE_ALPHAREF, 1);
-    dev->SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, FALSE);
-    hr = dev->SetTexture(0, NULL);
-
-    SET_VERTEX(v[0], x1, y1, fill[0]);
-    SET_VERTEX(v[1], x2, y1, fill[1]);
-    SET_VERTEX(v[2], x1, y2, fill[2]);
-    SET_VERTEX(v[3], x2, y2, fill[3]);
-    hr = dev->DrawPrimitive(D3DPT_TRIANGLESTRIP, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1, v, 4, 0);
-
-    x2--;
-    y2--;
-
-    lineCol = 0xFF444444;
-    SET_VERTEX(v[0], x1 + 1, y1 - 1, lineCol);
-    SET_VERTEX(v[1], x2 - 1, y1 - 1, lineCol);
-    SET_VERTEX(v[2], x2 + 1, y1 + 1, lineCol);
-    SET_VERTEX(v[3], x2 + 1, y2 - 1, lineCol);
-    SET_VERTEX(v[4], x2 - 1, y2 + 1, lineCol);
-    SET_VERTEX(v[5], x1 + 1, y2 + 1, lineCol);
-    SET_VERTEX(v[6], x1 - 1, y2 - 1, lineCol);
-    SET_VERTEX(v[7], x1 - 1, y1 + 1, lineCol);
-    SET_VERTEX(v[8], x1 + 1, y1 - 1, lineCol);
-    hr = dev->DrawPrimitive(D3DPT_LINESTRIP, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1, v, 9, 0);
-
-    lineCol = 0xFFFFFFFF;
-    SET_VERTEX(v[0], x1 + 1, y1 - 2, lineCol);
-    SET_VERTEX(v[1], x2 - 1, y1 - 2, lineCol);
-    SET_VERTEX(v[2], x2 + 2, y1 + 1, lineCol);
-    SET_VERTEX(v[3], x2 + 2, y2 - 1, lineCol);
-    SET_VERTEX(v[4], x2 - 1, y2 + 2, lineCol);
-    SET_VERTEX(v[5], x1 + 1, y2 + 2, lineCol);
-    SET_VERTEX(v[6], x1 - 2, y2 - 1, lineCol);
-    SET_VERTEX(v[7], x1 - 2, y1 + 1, lineCol);
-    SET_VERTEX(v[8], x1 + 1, y1 - 2, lineCol);
-    hr = dev->DrawPrimitive(D3DPT_LINESTRIP, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1, v, 9, 0);
-
-    dev->SetRenderState(D3DRENDERSTATE_ZENABLE, g_zBufferEnabled);
-    dev->SetRenderState(D3DRENDERSTATE_ALPHAREF, 0xF0);
+    RECT box = { x1, y1, x2, y2 };
+    rc->FillRect(&box, 0xDF0000CF, 1);
+    rc->DrawFrame(&box, 0xFFFFFFFF);
 }
 
 // draw `text` with system/font.spr, the baseline 11 pixels

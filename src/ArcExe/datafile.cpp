@@ -11,6 +11,7 @@
 #include "Common.h"
 #include "App.h"
 #include "DataFile.h"
+#include <stdio.h>
 
 // The current resource folder, relative to g_basePath. The next data
 // item starts 40 bytes later, so the size is 40.
@@ -70,12 +71,21 @@ int CDataFile::Open(const char* name, int mode)
             return 1;
         return 0;
     } else {
+#if defined(_WIN32)
         if (mode & 1)
             m_handle = CreateFileA(name, GENERIC_READ | GENERIC_WRITE,
                                    FILE_SHARE_READ, NULL, CREATE_ALWAYS,
                                    FILE_ATTRIBUTE_NORMAL, NULL);
-        // A non-zero mode without bit 0 tests the handle the constructor
-        // never set. No caller passes such a mode.
+#else
+        if (mode & 1) {
+            char fixed[260];
+            strncpy(fixed, name, sizeof(fixed) - 1);
+            fixed[sizeof(fixed) - 1] = 0;
+            for (char* q = fixed; *q; ++q) if (*q == '\\') *q = '/';
+            FILE* fp = fopen(fixed, "wb+");
+            m_handle = fp ? (HANDLE)fp : INVALID_HANDLE_VALUE;
+        }
+#endif
         if (m_handle != INVALID_HANDLE_VALUE)
             return 1;
         ShowError(m_path.c_str());
@@ -92,8 +102,13 @@ int CDataFile::Read(void* buffer, int count)
 
 void CDataFile::Write(const void* buffer, DWORD count)
 {
+#if defined(_WIN32)
     DWORD written;
     WriteFile(m_handle, buffer, count, &written, NULL);
+#else
+    if (m_handle != INVALID_HANDLE_VALUE && buffer && count)
+        fwrite(buffer, 1, count, (FILE*)m_handle);
+#endif
 }
 
 // BUG-RES-010: close the Windows write handle when closing the file.
@@ -104,7 +119,11 @@ void CDataFile::Close()
         m_packed = 0;
     }
     if (m_handle != INVALID_HANDLE_VALUE) {
+#if defined(_WIN32)
         CloseHandle(m_handle);
+#else
+        fclose((FILE*)m_handle);
+#endif
         m_handle = INVALID_HANDLE_VALUE;
     }
 }
@@ -122,8 +141,18 @@ int CDataFile::Size()
 {
     if (m_packed)
         return m_packed->GetSize();
-    else if (m_handle != INVALID_HANDLE_VALUE)
+    else if (m_handle != INVALID_HANDLE_VALUE) {
+#if defined(_WIN32)
         return GetFileSize(m_handle, NULL);
+#else
+        FILE* fp = (FILE*)m_handle;
+        long cur = ftell(fp);
+        fseek(fp, 0, SEEK_END);
+        long sz = ftell(fp);
+        fseek(fp, cur, SEEK_SET);
+        return (int)sz;
+#endif
+    }
     else
         return 0;
 }

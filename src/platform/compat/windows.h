@@ -188,6 +188,7 @@ struct RGBQUAD {
 };
 
 #pragma pack(push, 1)
+#pragma pack(push, 2)
 struct BITMAPFILEHEADER {
     WORD bfType;
     DWORD bfSize;
@@ -195,6 +196,8 @@ struct BITMAPFILEHEADER {
     WORD bfReserved2;
     DWORD bfOffBits;
 };
+#pragma pack(pop)
+static_assert(sizeof(BITMAPFILEHEADER) == 14, "BITMAPFILEHEADER must be 14 bytes");
 
 struct BITMAPINFOHEADER {
     DWORD biSize;
@@ -307,6 +310,18 @@ inline char* _strupr(char* s) {
 #define VK_SNAPSHOT 0x2C
 #define VK_INSERT  0x2D
 #define VK_DELETE  0x2E
+#define VK_NUMPAD0  0x60
+#define VK_NUMPAD1  0x61
+#define VK_NUMPAD2  0x62
+#define VK_NUMPAD3  0x63
+#define VK_NUMPAD4  0x64
+#define VK_NUMPAD5  0x65
+#define VK_NUMPAD6  0x66
+#define VK_NUMPAD7  0x67
+#define VK_NUMPAD8  0x68
+#define VK_NUMPAD9  0x69
+#define VK_ADD      0x6B
+#define VK_SUBTRACT 0x6D
 #define VK_F1      0x70
 #define VK_F2      0x71
 #define VK_F3      0x72

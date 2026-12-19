@@ -57,6 +57,7 @@ typedef IDirectDrawClipper* LPDIRECTDRAWCLIPPER;
 
 // DirectDraw 6 types
 struct IDirectDraw4;
+struct IDirectDrawSurface;
 struct IDirectDrawSurface4;
 typedef IDirectDraw4* LPDIRECTDRAW4;
 typedef IDirectDrawSurface4* LPDIRECTDRAWSURFACE4;

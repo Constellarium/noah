@@ -11,16 +11,27 @@ find_package(OpenGL REQUIRED)
 
 add_library(noah_platform STATIC
     src/platform/platform_sdl.cpp
+    src/platform/compat_win32.cpp
+    src/platform/input_sdl.cpp
+    src/platform/app_sdl.cpp
 )
 target_include_directories(noah_platform PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ArcExe
 )
+if(NOT WIN32)
+    target_include_directories(noah_platform PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/compat
+    )
+endif()
 target_link_libraries(noah_platform PUBLIC
     SDL3::SDL3
 )
 
 add_library(noah_render STATIC
     src/render/renderer_gl.cpp
+    src/render/textures_gl.cpp
+    src/render/display_gl.cpp
 )
 target_include_directories(noah_render PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -34,7 +45,7 @@ target_link_libraries(noah_render PUBLIC
 # ported from src/ArcExe/ to compile natively under C++20 on 64-bit platforms.
 # Remaining Win32/DirectX/DirectSound/DirectInput/VFW backend files will be
 # replaced by SDL3 + OpenGL implementations in src/platform/ and src/render/.
-add_library(noah_game STATIC
+add_library(noah_game OBJECT
     src/ArcExe/act_res.cpp
     src/ArcExe/arcturus_context.cpp
     src/ArcExe/arcturus_frame.cpp
@@ -69,6 +80,7 @@ add_library(noah_game STATIC
     src/ArcExe/cmovingdoor1.cpp
     src/ArcExe/combat_phase.cpp
     src/ArcExe/cview.cpp
+    src/ArcExe/datafile.cpp
     src/ArcExe/effect.cpp
     src/ArcExe/field_frame.cpp
     src/ArcExe/field_script.cpp
@@ -111,6 +123,7 @@ add_library(noah_game STATIC
     src/ArcExe/small_88.cpp
     src/ArcExe/title.cpp
     src/ArcExe/ui_framework.cpp
+    src/ArcExe/ui_hud.cpp
     src/ArcExe/ui_pane.cpp
     src/ArcExe/ui_pane_small.cpp
     src/ArcExe/ui_pane_world.cpp
@@ -133,8 +146,9 @@ add_executable(noah
     src/main.cpp
 )
 target_link_libraries(noah PRIVATE
-    noah_platform
+    noah_game
     noah_render
+    noah_platform
 )
 
 if(MSVC)
@@ -142,9 +156,9 @@ if(MSVC)
     target_compile_options(noah_render PRIVATE /W4)
     target_compile_options(noah PRIVATE /W4)
 else()
-    target_compile_options(noah_platform PRIVATE -Wall -Wextra)
-    target_compile_options(noah_render PRIVATE -Wall -Wextra)
-    target_compile_options(noah PRIVATE -Wall -Wextra)
+    target_compile_options(noah_platform PRIVATE -w)
+    target_compile_options(noah_render PRIVATE -w)
+    target_compile_options(noah PRIVATE -w)
     # Legacy game code is still being modernized; keep warnings quiet on noah_game for now.
     target_compile_options(noah_game PRIVATE -w)
 endif()

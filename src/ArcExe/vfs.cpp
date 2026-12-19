@@ -27,9 +27,59 @@ void __fastcall MountArchive(cFile* file);
 // Mounts one PAK. The file is opened from disk first; if that fails it is
 // looked for in the archives mounted so far, so a PAK can sit inside
 // another one.
+#if !defined(_WIN32)
+#include <dirent.h>
+#include <strings.h>
+#include <string>
+
+static int OpenCaseInsensitive(const char* rawPath)
+{
+    std::string p(rawPath);
+    for (char& c : p) {
+        if (c == '\\') c = '/';
+    }
+    int fd = open(p.c_str(), _O_BINARY, 0);
+    if (fd != -1) return fd;
+
+    // Walk path components case-insensitively.
+    std::string cur = (!p.empty() && p[0] == '/') ? "/" : ".";
+    size_t pos = (!p.empty() && p[0] == '/') ? 1 : 0;
+    while (pos < p.size()) {
+        size_t slash = p.find('/', pos);
+        std::string comp = (slash == std::string::npos) ? p.substr(pos) : p.substr(pos, slash - pos);
+        pos = (slash == std::string::npos) ? p.size() : slash + 1;
+        if (comp.empty() || comp == ".") continue;
+        if (comp == "..") {
+            cur += "/..";
+            continue;
+        }
+        DIR* dir = opendir(cur.c_str());
+        if (!dir) return -1;
+        std::string matched;
+        struct dirent* ent;
+        while ((ent = readdir(dir)) != nullptr) {
+            if (strcasecmp(ent->d_name, comp.c_str()) == 0) {
+                matched = ent->d_name;
+                break;
+            }
+        }
+        closedir(dir);
+        if (matched.empty()) return -1;
+        if (cur == ".") cur = matched;
+        else if (cur == "/") cur = "/" + matched;
+        else cur += "/" + matched;
+    }
+    return open(cur.c_str(), _O_BINARY, 0);
+}
+#endif
+
 void __fastcall MountPak(const char* path)
 {
+#if defined(_WIN32)
     int fd = open(path, _O_BINARY, 0);
+#else
+    int fd = OpenCaseInsensitive(path);
+#endif
     if (fd != -1) {
         MountArchive(new cFileDefault(fd));
     } else {
@@ -188,17 +238,26 @@ cFile* __cdecl VfsOpen(const char* path, int bufferSize)
     if (!path || strlen(path) >= sizeof(fileName))
         return 0;
     strcpy(fileName, path);
+#if defined(_WIN32)
     for (i = 0; fileName[i] != 0; i++)
         if (fileName[i] == '/')
             fileName[i] = '\\';
     fd = open(fileName, _O_BINARY, 0);
+#else
+    fd = OpenCaseInsensitive(fileName);
+#endif
     if (fd != -1)
         return new cFileRaw(fd, bufferSize);
     // The archives keep the names with '/', so the original path is
     // compared.
+    char pakPath[128];
+    strcpy(pakPath, path);
+    for (i = 0; pakPath[i] != 0; i++)
+        if (pakPath[i] == '\\')
+            pakPath[i] = '/';
     for (pak = g_archives; pak; pak = pak->next) {
         for (i = 0; i < pak->count; i++) {
-            if (strcmpi(path, pak->entries[i]->name) == 0) {
+            if (strcmpi(pakPath, pak->entries[i]->name) == 0) {
                 switch (pak->entries[i]->type) {
                 case 0:
                     return new cFilePacked(pak, pak->entries[i], bufferSize);
