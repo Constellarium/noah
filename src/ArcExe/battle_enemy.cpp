@@ -400,7 +400,7 @@ void CBattleEnemy::Draw(CRC* rc, CMatrix* view)
 // Slot 5: the hits (0x2712 melee, 0x2742, 0x2748, 0x274D split hit),
 // the orders (0x2727) and the status messages. The damage comes off BP
 // first; status bit 0x40 keeps the monster at 1 HP.
-void CBattleEnemy::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleEnemy::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -741,7 +741,7 @@ bool CBattleGroundEnemy::Update()
     return true;
 }
 
-void CBattleGroundEnemy::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleGroundEnemy::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     default:
@@ -859,7 +859,7 @@ void CBattleFlyingEnemy::Hover()
 }
 
 // Slot 5: a hit knocks the flyer down for 50 ticks. The 274D case comes first: the DVD jump table sends 2712/2742/2748 to the second identical block.
-void CBattleFlyingEnemy::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleFlyingEnemy::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -1634,7 +1634,7 @@ void CBattleSlime::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     4, 0, 1.0f, 0, -1, 1);
 }
 
-void CBattleSlime::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleSlime::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -1952,7 +1952,7 @@ void CBattleTorture1::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleTorture1::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleTorture1::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -2128,7 +2128,7 @@ void CBattleTorture2::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleTorture2::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleTorture2::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -2304,7 +2304,7 @@ void CBattleTorture3::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleTorture3::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleTorture3::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -2480,7 +2480,7 @@ void CBattleTorture4::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleTorture4::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleTorture4::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -4857,7 +4857,7 @@ void CBattleEarthElementel::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleEarthElementel::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleEarthElementel::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -8369,7 +8369,7 @@ void CBattleHolyLight::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleHolyLight::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleHolyLight::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -22476,7 +22476,7 @@ int CBattleAkhenaton::StateStep(int state)
     return 1;
 }
 
-void CBattleAkhenaton::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleAkhenaton::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -22919,7 +22919,7 @@ void CBattleStianAarstad::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleStianAarstad::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleStianAarstad::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -23283,7 +23283,7 @@ void CBattleGrandeur::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleGrandeur::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleGrandeur::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -23699,7 +23699,7 @@ void CBattleChristianSchultz::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleChristianSchultz::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleChristianSchultz::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -24108,7 +24108,7 @@ void CBattleArbitersHeritage01::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleArbitersHeritage01::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleArbitersHeritage01::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -24816,7 +24816,7 @@ void CBattleShagrahMarklund::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleShagrahMarklund::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleShagrahMarklund::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -25224,7 +25224,7 @@ void CBattleVintersorg::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleVintersorg::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleVintersorg::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -25566,7 +25566,7 @@ void CBattleNagashAarseth::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleNagashAarseth::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleNagashAarseth::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -25867,7 +25867,7 @@ void CBattleDanielFredriksson::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleDanielFredriksson::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleDanielFredriksson::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -26082,7 +26082,7 @@ void CBattleEmpenzaRammstein::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleEmpenzaRammstein::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleEmpenzaRammstein::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -26231,7 +26231,7 @@ void CBattleAronemile::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleAronemile::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleAronemile::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -26434,7 +26434,7 @@ void CBattleCuscoemile::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleCuscoemile::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleCuscoemile::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -26705,7 +26705,7 @@ void CBattleElizabethBathory::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleElizabethBathory::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleElizabethBathory::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -26945,7 +26945,7 @@ void CBattleBehrman::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleBehrman::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleBehrman::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -27338,7 +27338,7 @@ void CBattleAxelrudipell::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleAxelrudipell::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleAxelrudipell::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -27538,7 +27538,7 @@ void CBattleOldMan1::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleOldMan1::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleOldMan1::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -27772,7 +27772,7 @@ void CBattleOldMan2::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleOldMan2::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleOldMan2::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -27920,7 +27920,7 @@ void CBattleOldMan3::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleOldMan3::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleOldMan3::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -28068,7 +28068,7 @@ void CBattleOldMan4::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleOldMan4::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleOldMan4::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -28400,7 +28400,7 @@ void CBattleOldMan5::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleOldMan5::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleOldMan5::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -28551,7 +28551,7 @@ void CBattleOldMan6::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleOldMan6::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleOldMan6::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -28829,7 +28829,7 @@ void CBattleLeighrantz::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleLeighrantz::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleLeighrantz::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -29010,7 +29010,7 @@ void CBattleWindElementel::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleWindElementel::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleWindElementel::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -29191,7 +29191,7 @@ void CBattleWaterElementel::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleWaterElementel::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleWaterElementel::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 
@@ -29370,7 +29370,7 @@ void CBattleFireElement::DrawTimelineIcon(CRC* rc, int x, int y, int big)
                     0, 0, 1.0f * m_apCaptionZoom, 0, -1, 1);
 }
 
-void CBattleFireElement::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleFireElement::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 

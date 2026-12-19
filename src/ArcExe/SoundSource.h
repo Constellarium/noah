@@ -16,7 +16,7 @@ public:
     virtual ~CSoundSource();        // 0046F647
 
     virtual bool Update();                      // slot 4, 0046F663
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // slot 5, 0046F770
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // slot 5, 0046F770
     virtual void Draw(CRC* rc, CMatrix* view);  // slot 6, 0046F763 (empty)
 
     CWave*      m_wave;             // +0x128 the sound (message 1 starts it, message 2 stops it); nothing here sets it

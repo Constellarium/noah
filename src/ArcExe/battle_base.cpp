@@ -223,7 +223,7 @@ int CBattleEnemy3d::StateStep(int state)
 
 // Slot 5: everything goes to the enemy handler. The unused copy and
 // the empty switch are what is left of a message switch.
-void CBattleEnemy3d::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleEnemy3d::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 

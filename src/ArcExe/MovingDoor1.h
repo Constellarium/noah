@@ -14,7 +14,7 @@ public:
 
     virtual void Reset();                   // slot 3, 005FFA96
     virtual bool Update();                  // slot 4, 005FFAB3
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);
                                             // Slot 5
     virtual int  StateStep(int state);      // slot 7, 005FFBE0
 };

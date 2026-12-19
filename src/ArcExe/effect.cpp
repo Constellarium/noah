@@ -4321,7 +4321,7 @@ bool CArcturusEffect::Update()
 
 // 0x273B, a child primitive is going away: drop it from the
 // list; 0x273C, the owner is going away: forget it.
-void CArcturusEffect::Message(CActor* sender, int msg, int a, int b, int c)
+void CArcturusEffect::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 0x273B:
@@ -5489,7 +5489,7 @@ void CEffectPrimitive::Attach(CArcturusEffect* parent, int kind)
 }
 
 // 0x273C (the effect is gone) drops the parent.
-void CEffectPrimitive::Message(CActor* sender, int msg, int a, int b, int c)
+void CEffectPrimitive::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 0x273C:

@@ -41,7 +41,7 @@ public:
     virtual ~C3dFieldModel();               // 004744F3
 
     virtual bool Update();                  // slot 4, 00474BBF
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);
                                             // Slot 5
     virtual void Draw(CRC* rc, CMatrix* view);  // slot 6, 0047458C
     virtual int  StateStep(int state);      // slot 7, 004751D8
@@ -96,7 +96,7 @@ public:
     virtual ~CMacroActor3d();               // 00476146
 
     virtual bool Update();                  // slot 4, 004764D1
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);
                                             // Slot 5
     virtual void Draw(CRC* rc, CMatrix* view);  // slot 6, 004761DF
     virtual int  StateStep(int state);      // slot 7, 00476AC6

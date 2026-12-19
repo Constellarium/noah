@@ -340,12 +340,12 @@ void CArcturusFrame::UpdateMacro()
                 if (who == NULL)
                     ShowError("blur : \xc7\xf6\xc0\xe7 \xc3\xa4\xb3\xce\xc0\xc7 \xbe\xd7\xc5\xcd\xb0\xa1 NULL \xc0\xd3");
                 if (who)
-                    who->Message(0, 0x2B, on, (int)(atof(tok[2].c_str()) * 5), col);
+                    who->Message(0, 0x2B, on, (intptr_t)(atof(tok[2].c_str()) * 5), col);
             }
             else if (tok[0] == "jump")
             {
                 if (who)
-                    who->Message(0, 0x1B, (int)(atof(tok[1].c_str()) * 100),
+                    who->Message(0, 0x1B, (intptr_t)(atof(tok[1].c_str()) * 100),
                         (int)(atof(tok[2].c_str()) * 100), (int)(atof(tok[3].c_str()) * 100));
             }
             else if (tok[0] == "see")
@@ -401,7 +401,7 @@ void CArcturusFrame::UpdateMacro()
                 if (who == NULL)
                     ShowError("move : \xc7\xf6\xc0\xe7 \xc3\xa4\xb3\xce\xc0\xc7 \xbe\xd7\xc5\xcd\xb0\xa1 NULL \xc0\xd3");
                 if (who)
-                    who->Message(0, 4, (int)atof(tok[1].c_str()), (int)atof(tok[2].c_str()), 0);
+                    who->Message(0, 4, (intptr_t)atof(tok[1].c_str()), (intptr_t)atof(tok[2].c_str()), 0);
             }
             else if (tok[0] == "move2")
             {
@@ -409,7 +409,7 @@ void CArcturusFrame::UpdateMacro()
                     ShowError("move2 : \xc7\xf6\xc0\xe7 \xc3\xa4\xb3\xce\xc0\xc7 \xbe\xd7\xc5\xcd\xb0\xa1 NULL \xc0\xd3");
                 CMacroActor* target = GetWorld()->FindMacroActor(tok[1].c_str());
                 if (who && target)
-                    who->Message(0, 4, (int)target->m_pos.x, (int)target->m_pos.z, 0);
+                    who->Message(0, 4, (intptr_t)target->m_pos.x, (intptr_t)target->m_pos.z, 0);
             }
             else if (tok[0] == "step")
             {
@@ -423,7 +423,7 @@ void CArcturusFrame::UpdateMacro()
                 if (who == NULL)
                     ShowError("setspeed : \xc7\xf6\xc0\xe7 \xc3\xa4\xb3\xce\xc0\xc7 \xbe\xd7\xc5\xcd\xb0\xa1 NULL \xc0\xd3");
                 if (who)
-                    who->Message(0, 0xF, (int)(atof(tok[1].c_str()) * 100), 0, 0);
+                    who->Message(0, 0xF, (intptr_t)(atof(tok[1].c_str()) * 100), 0, 0);
             }
             else if (tok[0] == "action")
             {
@@ -672,9 +672,9 @@ void CArcturusFrame::UpdateMacro()
                         if (who)
                         {
                             if (tok.size() == 6)
-                                who->Message(0, 0x2A, (int)tok[4].c_str(), type, atoi(tok[5].c_str()));
+                                who->Message(0, 0x2A, (intptr_t)tok[4].c_str(), type, atoi(tok[5].c_str()));
                             else
-                                who->Message(0, 0x2A, (int)tok[4].c_str(), type, 100);
+                                who->Message(0, 0x2A, (intptr_t)tok[4].c_str(), type, 100);
                         }
                     }
                     else if (pos < 0 || pos > 5)
@@ -835,7 +835,7 @@ void CArcturusFrame::UpdateMacro()
                     v[3] = atof(tok[4].c_str());
                     v[4] = atof(tok[5].c_str());
                     if (who)
-                        who->Message(0, 0x22, (int)v, 0, 0);
+                        who->Message(0, 0x22, (intptr_t)v, 0, 0);
                 }
                 else
                     ShowError("\xb9\xae\xb9\xfd: moveaccel x y z startspeed accel(\xbc\xfd\xc0\xda\xb4\xc2 \xba\xce\xb5\xbf\xbc\xd2\xbc\xf6\xc7\xfc)");
@@ -850,7 +850,7 @@ void CArcturusFrame::UpdateMacro()
                     float y = atof(tok[2].c_str());
                     float z = atof(tok[3].c_str());
                     if (who)
-                        who->Message(0, 0x23, (int)&x, (int)&y, (int)&z);
+                        who->Message(0, 0x23, (intptr_t)&x, (intptr_t)&y, (intptr_t)&z);
                 }
                 else
                     ShowError("\xb9\xae\xb9\xfd: setangle x y z");
@@ -875,7 +875,7 @@ void CArcturusFrame::UpdateMacro()
                     float y = atof(tok[2].c_str());
                     float z = atof(tok[3].c_str());
                     if (who)
-                        who->Message(0, 0x24, (int)&x, (int)&y, (int)&z);
+                        who->Message(0, 0x24, (intptr_t)&x, (intptr_t)&y, (intptr_t)&z);
                 }
                 else
                     ShowError("\xb9\xae\xb9\xfd: setanglespeed x y z");
@@ -890,7 +890,7 @@ void CArcturusFrame::UpdateMacro()
                     float y = atof(tok[2].c_str());
                     float z = atof(tok[3].c_str());
                     if (who)
-                        who->Message(0, 0x25, (int)&x, (int)&y, (int)&z);
+                        who->Message(0, 0x25, (intptr_t)&x, (intptr_t)&y, (intptr_t)&z);
                 }
                 else
                     ShowError("\xb9\xae\xb9\xfd: moveangle x y z");
@@ -1001,7 +1001,7 @@ void CArcturusFrame::UpdateMacro()
                 {
                     float f = atof(tok[1].c_str());
                     if (who)
-                        who->Message(0, 0x36, (int)&f, 0, 0);
+                        who->Message(0, 0x36, (intptr_t)&f, 0, 0);
                 }
                 else
                     // BUG-RSA-015: misspelled error string.
@@ -1013,7 +1013,7 @@ void CArcturusFrame::UpdateMacro()
                 {
                     float f = atof(tok[1].c_str());
                     if (who)
-                        who->Message(0, 0x39, (int)&f, 0, 0);
+                        who->Message(0, 0x39, (intptr_t)&f, 0, 0);
                 }
                 else
                     ShowError("Syntax Error In frictionfactor");
@@ -1024,7 +1024,7 @@ void CArcturusFrame::UpdateMacro()
                 {
                     float f = atof(tok[1].c_str());
                     if (who)
-                        who->Message(0, 0x38, (int)&f, 0, 0);
+                        who->Message(0, 0x38, (intptr_t)&f, 0, 0);
                 }
                 else
                     ShowError("Syntax Error In springfactor");
@@ -1061,7 +1061,7 @@ void CArcturusFrame::UpdateMacro()
                         v[1] = atof(tok[2].c_str());
                         v[2] = atof(tok[3].c_str());
                         if (who)
-                            who->Message(0, 0x37, (int)v, 0, 0);
+                            who->Message(0, 0x37, (intptr_t)v, 0, 0);
                     }
                     else
                         ShowError("\xc7\xf6\xc0\xe7 \xc3\xa4\xb3\xce\xc0\xc7 \xbe\xd7\xc5\xcd\xb0\xa1 NULL\xc0\xd3");

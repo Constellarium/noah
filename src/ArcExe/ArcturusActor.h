@@ -42,7 +42,7 @@ public:
     virtual ~CArcturusActor();          // 00468DBD, slot 0 via 00470BD0
     // The shared message handler (position, angle, speed, emotion and
     // so on).
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);
     // The shared sprite draw (only while m_visible).
     virtual void Draw(CRC* rc, CMatrix* view);
     virtual void AddPickRect(float x0, float x1, float y0, float y1, int flag);  // 0046A17F (registers a mouse pick rectangle, see field-player.md)

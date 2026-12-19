@@ -708,7 +708,7 @@ int C3dFieldModel::StateStep(int state)
     return 1;
 }
 
-void C3dFieldModel::Message(CActor* sender, int msg, int a, int b, int c)
+void C3dFieldModel::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 0xB:
@@ -1125,7 +1125,7 @@ int CMacroActor3d::StateStep(int state)
     return 1;
 }
 
-void CMacroActor3d::Message(CActor* sender, int msg, int a, int b, int c)
+void CMacroActor3d::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 0xB:

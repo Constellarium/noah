@@ -15,7 +15,7 @@ public:
     virtual ~CFieldEnemy();                 // 0046C041
 
     virtual bool Update();                  // slot 4, 0046C300
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);
                                             // Slot 5
     virtual int  StateStep(int state);      // slot 7, 0046C109
     virtual void Animate();                 // slot 8, 0046C429

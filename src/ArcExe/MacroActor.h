@@ -15,7 +15,7 @@ public:
 
     virtual void Reset();                                       // slot 3
     virtual bool Update();                                      // slot 4
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);
     virtual int  StateStep(int state);                          // slot 7
     virtual void Animate();                                     // slot 8
     virtual void AddPickRect(float x0, float x1, float y0, float y1, int flag);      // slot 9

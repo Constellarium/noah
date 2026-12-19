@@ -569,14 +569,14 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                     CActor* actor = GetWorld()->FindMapActor(name);
                     C2dActor* dest = (C2dActor*)GetWorld()->FindMapActor(tok[1]);
                     if (actor && dest)
-                        actor->Message(0, 4, (int)dest->m_pos.x, (int)dest->m_pos.z, line + 1);
+                        actor->Message(0, 4, (intptr_t)dest->m_pos.x, (intptr_t)dest->m_pos.z, line + 1);
                 }
                 else if (tok.size() == 3)
                 {
                     CActor* actor = GetWorld()->FindMapActor(tok[1]);
                     C2dActor* dest = (C2dActor*)GetWorld()->FindMapActor(tok[2]);
                     if (actor && dest)
-                        actor->Message(0, 4, (int)dest->m_pos.x, (int)dest->m_pos.z, line + 1);
+                        actor->Message(0, 4, (intptr_t)dest->m_pos.x, (intptr_t)dest->m_pos.z, line + 1);
                 }
                 return;
             }
@@ -601,7 +601,7 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                 else
                     g_partyY = -1.0f;
                 if (actor)
-                    actor->Message(0, 3, atoi(tok[1].c_str()), tok.GetInt(2), (int)g_partyY);
+                    actor->Message(0, 3, atoi(tok[1].c_str()), tok.GetInt(2), (intptr_t)g_partyY);
             }
             else if (tok[0] == "warpparty")
             {
@@ -729,7 +729,7 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                     yv = (tok.size() > 4) ? tok.GetInt(4) : 0;
                 }
                 if (actor)
-                    actor->Message(0, 0x19, (int)tok[2].c_str(), xv, yv);
+                    actor->Message(0, 0x19, (intptr_t)tok[2].c_str(), xv, yv);
             }
             else if (tok[0] == "stand")
             {
@@ -1416,9 +1416,9 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                         if (actor)
                         {
                             if (tok.size() == 6)
-                                actor->Message(0, 0x2A, (int)tok[4].c_str(), type, tok.GetInt(5));
+                                actor->Message(0, 0x2A, (intptr_t)tok[4].c_str(), type, tok.GetInt(5));
                             else
-                                actor->Message(0, 0x2A, (int)tok[4].c_str(), type, 100);
+                                actor->Message(0, 0x2A, (intptr_t)tok[4].c_str(), type, 100);
                         }
                     }
                     else if (pos < 0 || pos > 5)
@@ -1485,7 +1485,7 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                         v[2] = tok.GetNum(3);
                         v[3] = tok.GetNum(4);
                         v[4] = tok.GetNum(5);
-                        actor->Message(0, 0x22, (int)v, 0, 0);
+                        actor->Message(0, 0x22, (intptr_t)v, 0, 0);
                     }
                     else
                         ShowError("\xc0\xdf\xb8\xf8\xb5\xc8 \xbe\xd7\xc5\xcd \xc0\xcc\xb8\xa7!!!");
@@ -1507,7 +1507,7 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                         float x = tok.GetNum(1);
                         float y = tok.GetNum(2);
                         float z = tok.GetNum(3);
-                        actor->Message(0, 0x23, (int)&x, (int)&y, (int)&z);
+                        actor->Message(0, 0x23, (intptr_t)&x, (intptr_t)&y, (intptr_t)&z);
                     }
                     else
                         ShowError("\xc0\xdf\xb8\xf8\xb5\xc8 \xbe\xd7\xc5\xcd \xc0\xcc\xb8\xa7!!!");
@@ -1525,7 +1525,7 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                         float x = tok.GetNum(1);
                         float y = tok.GetNum(2);
                         float z = tok.GetNum(3);
-                        actor->Message(0, 0x24, (int)&x, (int)&y, (int)&z);
+                        actor->Message(0, 0x24, (intptr_t)&x, (intptr_t)&y, (intptr_t)&z);
                     }
                     else
                         ShowError("\xc0\xdf\xb8\xf8\xb5\xc8 \xbe\xd7\xc5\xcd \xc0\xcc\xb8\xa7!!!");
@@ -1543,7 +1543,7 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                         float x = tok.GetNum(1);
                         float y = tok.GetNum(2);
                         float z = tok.GetNum(3);
-                        actor->Message(0, 0x25, (int)&x, (int)&y, (int)&z);
+                        actor->Message(0, 0x25, (intptr_t)&x, (intptr_t)&y, (intptr_t)&z);
                     }
                     else
                         ShowError("\xc0\xdf\xb8\xf8\xb5\xc8 \xbe\xd7\xc5\xcd \xc0\xcc\xb8\xa7!!!");
@@ -1716,7 +1716,7 @@ int CArcturusFrame::RunScriptMore(CTokenizer& tok, int line, std::string& name, 
             CActor* actor = GetWorld()->FindMapActor(name);
             float f = tok.GetNum(1);
             if (actor)
-                actor->Message(0, 0x36, (int)&f, 0, 0);
+                actor->Message(0, 0x36, (intptr_t)&f, 0, 0);
         }
         else
             // BUG-RSA-015: misspelled error string.
@@ -1729,7 +1729,7 @@ int CArcturusFrame::RunScriptMore(CTokenizer& tok, int line, std::string& name, 
             CActor* actor = GetWorld()->FindMapActor(name);
             float f = tok.GetNum(1);
             if (actor)
-                actor->Message(0, 0x39, (int)&f, 0, 0);
+                actor->Message(0, 0x39, (intptr_t)&f, 0, 0);
         }
         else
             ShowError("Syntax Error In frictionfactor");
@@ -1741,7 +1741,7 @@ int CArcturusFrame::RunScriptMore(CTokenizer& tok, int line, std::string& name, 
             CActor* actor = GetWorld()->FindMapActor(name);
             float f = tok.GetNum(1);
             if (actor)
-                actor->Message(0, 0x38, (int)&f, 0, 0);
+                actor->Message(0, 0x38, (intptr_t)&f, 0, 0);
         }
         else
             ShowError("Syntax Error In springfactor");
@@ -1779,7 +1779,7 @@ int CArcturusFrame::RunScriptMore(CTokenizer& tok, int line, std::string& name, 
                 v[0] = tok.GetNum(1);
                 v[1] = tok.GetNum(2);
                 v[2] = tok.GetNum(3);
-                actor->Message(0, 0x37, (int)v, 0, 0);
+                actor->Message(0, 0x37, (intptr_t)v, 0, 0);
             }
             else
                 ShowError("\xc0\xdf\xb8\xf8\xb5\xc8 \xbe\xd7\xc5\xcd \xc0\xcc\xb8\xa7!!!");

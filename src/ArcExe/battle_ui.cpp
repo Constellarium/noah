@@ -803,7 +803,7 @@ void BICaptionDeskTop::Notify(BICaption* sender, int code, int a, int b, int c)
                 line11 = s_noHelp1;
                 line2m = s_noHelp2;
             }
-            m_statusBox->Notify(NULL, 10, (int)line11.c_str(), (int)line2m.c_str(), 0);
+            m_statusBox->Notify(NULL, 10, (intptr_t)line11.c_str(), (intptr_t)line2m.c_str(), 0);
         }
         break;
     }
@@ -1193,7 +1193,7 @@ void BIMenuList::OnHotkey()
             BuildMenu(sub, m_submenu, NULL);
             desk->AddChild(sub);
             if (m_submenu == 14 || m_submenu == 15 || m_submenu == 16 || m_submenu == 17)
-                Notify(NULL, 9, (int)sub, 0, 0);
+                Notify(NULL, 9, (intptr_t)sub, 0, 0);
             m_open->m_parent->DeactivateChildren(m_open);
             m_open->RefreshRows();
             m_open->m_active = 1;
@@ -1274,7 +1274,7 @@ void BIMenuList::OnUp()
             BuildMenu(sub, m_submenu, NULL);
             desk->AddChild(sub);
             if (m_submenu == 14 || m_submenu == 15 || m_submenu == 16 || m_submenu == 17)
-                Notify(NULL, 9, (int)sub, 0, 0);
+                Notify(NULL, 9, (intptr_t)sub, 0, 0);
         }
 
         m_parent->DeactivateChildren(this);
@@ -1354,7 +1354,7 @@ void BIMenuList::OnHover()
         BuildMenu(sub, m_submenu, NULL);
         desk->AddChild(sub);
         if (m_submenu == 14 || m_submenu == 15 || m_submenu == 16 || m_submenu == 17)
-            Notify(NULL, 9, (int)sub, 0, 0);
+            Notify(NULL, 9, (intptr_t)sub, 0, 0);
     }
 }
 

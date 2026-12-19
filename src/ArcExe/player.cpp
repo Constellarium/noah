@@ -245,7 +245,7 @@ bool CPlayer::Update()
 }
 
 // The leader's messages; anything else goes to the shared handler.
-void CPlayer::Message(CActor* sender, int msg, int a, int b, int c)
+void CPlayer::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     // (The names keep the binary's stack order.)
     float dz;
@@ -975,7 +975,7 @@ void CPartyPlayer::Animate()
 
 // Message 3 places the follower 0.8 units behind the leader and passes
 // the placement on down the line.
-void CPartyPlayer::Message(CActor* sender, int msg, int a, int b, int c)
+void CPartyPlayer::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg)
     {

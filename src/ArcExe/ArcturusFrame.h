@@ -174,7 +174,7 @@ public:
     virtual void Begin();               // slot 3, 0049DA86
     virtual void Run();                 // slot 4, 0049ED2C: the main loop
     virtual void End();                 // slot 5, 0049E155
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);   // slot 6, 004A2374
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);   // slot 6, 004A2374
     // The field script interpreter. Runs the world's script
     // (CTextRes) from line `line`; `name` is the object the script
     // belongs to, `ifStack` its if/else stack.

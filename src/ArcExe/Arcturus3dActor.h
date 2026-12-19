@@ -17,7 +17,7 @@ public:
     virtual void Reset();                       // slot 3, 0046B0BC: state 8
     // Slot 4: run a delayed script line, then the state step.
     virtual bool Update();
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);
                                                 // Slot 5
     // Slot 6: C3dActor::Draw, and also registers the model as a pick
     // rectangle when it has an ::Action line.

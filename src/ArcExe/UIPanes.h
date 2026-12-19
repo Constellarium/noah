@@ -101,7 +101,7 @@ public:
     virtual void OnLeftDown();                  // 005974C9 (empty)
     virtual void OnHover();                     // 005974D4 (empty)
     virtual void OnWheel();                     // 005974DF (empty)
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 00597347 (empty)
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00597347 (empty)
 
     // The area, the number of columns and whether the
     // numbers are drawn.
@@ -166,7 +166,7 @@ public:
     virtual void OnRightDown();                 // 0058BBB7
     virtual void OnHover();                     // 0058BE87
     virtual void OnWheel();                     // 0058C038
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 0058C054
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 0058C054
     virtual void Refresh();                     // 0058B066
 
 protected:
@@ -187,7 +187,7 @@ public:
     virtual void OnLeftUp();                    // 0058E7AC
     virtual void OnHover();                     // 0058E811
     virtual void OnWheel();                     // 0058DC39
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 0058DC55
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 0058DC55
     virtual void Refresh();                     // 0058D0D7
     // The equipment slot under the mouse (0-3 left column,
     // 4-7 right column), or -1.
@@ -222,7 +222,7 @@ public:
     virtual void OnRightDown();                 // 00591C0B
     virtual void OnHover();                     // 00591D01
     virtual void OnWheel();                     // 00591E3D
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 00591EA2
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00591EA2
     virtual void Refresh();                     // 00591276
 
 protected:
@@ -240,7 +240,7 @@ public:
     virtual void OnRightDown();                 // 00593126
     virtual void OnHover();                     // 0059321C
     virtual void OnWheel();                     // 00593358
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005933BD
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005933BD
     virtual void Refresh();                     // 00592791
 
 protected:
@@ -258,7 +258,7 @@ public:
     virtual void OnLeftUp();                    // 00593DB9
     virtual void OnHover();                     // 00593CEF
     virtual void OnWheel();                     // 00593D54
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 00593E1E
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00593E1E
     virtual void Refresh();                     // 00593B66
 
 protected:
@@ -281,7 +281,7 @@ public:
     virtual void OnLeftUp();                    // 00594E21
     virtual void OnHover();                     // 00594D57
     virtual void OnWheel();                     // 00594DBC
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 00594E86
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00594E86
     virtual void Refresh();                     // 00594BCE
 
 protected:
@@ -303,7 +303,7 @@ public:
     virtual void OnLeftUp();                    // 005959FC
     virtual void OnHover();                     // 00595932
     virtual void OnWheel();                     // 00595997
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 00595A61
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00595A61
     virtual void Refresh();                     // 005957A9
 
 protected:
@@ -325,7 +325,7 @@ public:
     virtual void OnRightDown();                 // 005964BB
     virtual void OnHover();                     // 005965DA
     virtual void OnWheel();                     // 00596575
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 0059663F
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 0059663F
     virtual void Refresh();                     // 00596292
     void MakeCards();                           // 00596AE0
 
@@ -351,7 +351,7 @@ public:
     virtual ~UIStatusTab();                     // 00599E13, slot 0 via 0059D290
     virtual void Select(int n);                 // 0059A082
     void Rebuild();                             // 0059A20F
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 0059A42B
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 0059A42B
     virtual void Draw2d(CRC* rc);               // 0059A847
     virtual void Draw3d(CRC* rc);               // 0059A88F
     virtual void OnLeftDown();                  // 0059A992
@@ -379,7 +379,7 @@ public:
     UIDiaryTab();                               // 0059AFAE
     virtual ~UIDiaryTab();                      // 0059B116, slot 0 via 0059D510
     virtual void Select(int n);                 // 0059B34E
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 0059B3DE
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 0059B3DE
     virtual void Draw2d(CRC* rc);               // 0059B698
     virtual void Draw3d(CRC* rc);               // 0059B6EC
     virtual void OnLeftDown();                  // 0059B7A1
@@ -404,7 +404,7 @@ public:
     UITacticsTab();                             // 0059BB4E
     virtual ~UITacticsTab() {}                  // inline COMDAT 0059D570, slot 0 via 0059D540
     virtual void Select(int n);                 // 0059BBB3
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 0059BBCC
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 0059BBCC
     virtual void Draw2d(CRC* rc);               // 0059BC75
     virtual void Draw3d(CRC* rc);               // 0059BCBD
     virtual void OnLeftDown();                  // 0059BCDF
@@ -429,7 +429,7 @@ public:
     virtual void OnRightDown();                 // 0059CB7D
     virtual void OnHover();                     // 0059CBFC
     virtual void OnWheel();                     // 0059CC61
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 0059CCC6
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 0059CCC6
 
 protected:
     int          m_unused14;                    // +0x14 set to 0, never read

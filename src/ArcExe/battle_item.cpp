@@ -472,7 +472,7 @@ void CBattleItem::Slot10()
 
 // Slot 5. 0x2713 is the target's reply to a hit (a = damage): show a hit
 // spark sized by the damage on the target.
-void CBattleItem::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleItem::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CArcturusActor* pActor = (CArcturusActor*)sender;
 

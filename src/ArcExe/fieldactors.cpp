@@ -283,7 +283,7 @@ void CArcturusActor::ApplyGravity(float gravity)
 }
 
 // The messages of the field interpreter.
-void CArcturusActor::Message(CActor* sender, int msg, int a, int b, int c)
+void CArcturusActor::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CArcturusContext* context = GetFrame()->GetWorld();
     CArcturusActor* other = (CArcturusActor*)sender;
@@ -796,7 +796,7 @@ void CArcturus3dActor::Draw(CRC* rc, CMatrix* view)
     m_root->Draw(rc, W, mirror);
 }
 
-void CArcturus3dActor::Message(CActor* sender, int msg, int a, int b, int c)
+void CArcturus3dActor::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 9:
@@ -926,7 +926,7 @@ CFieldEnemy::~CFieldEnemy()
 {
 }
 
-void CFieldEnemy::Message(CActor* sender, int msg, int a, int b, int c)
+void CFieldEnemy::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 2:     // disable
@@ -1696,7 +1696,7 @@ void CParticleMaker::Draw(CRC* rc, CMatrix* view)
     }
 }
 
-void CParticleMaker::Message(CActor* sender, int msg, int a, int b, int c)
+void CParticleMaker::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 11:
@@ -1769,7 +1769,7 @@ void CSoundSource::Draw(CRC* rc, CMatrix* view)
 {
 }
 
-void CSoundSource::Message(CActor* sender, int msg, int a, int b, int c)
+void CSoundSource::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 11:
@@ -1843,7 +1843,7 @@ bool CEffectSpr::Update()
     return true;
 }
 
-void CEffectSpr::Message(CActor* sender, int msg, int a, int b, int c)
+void CEffectSpr::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 0x1D:
@@ -1907,7 +1907,7 @@ bool CSysexCrowd::Update()
     return true;
 }
 
-void CSysexCrowd::Message(CActor* sender, int msg, int a, int b, int c)
+void CSysexCrowd::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 0x1D:

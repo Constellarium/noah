@@ -49,7 +49,7 @@ public:
     CArcturusEffect();                              // 00485540
     virtual ~CArcturusEffect();                     // 00485725, slot 0 via 0049BEA0
     virtual bool Update();                          // slot 4, 004934C7
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // slot 5, 00493B6F
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // slot 5, 00493B6F
     // Slot 6 (inline): an effect draws
     // nothing itself.
     virtual void Draw(CRC* rc, CMatrix* view) {}
@@ -170,7 +170,7 @@ public:
     CEffectPrimitive();                             // 00494705
     virtual ~CEffectPrimitive();                    // 00494B1A, slot 0 via 0049C0A0
     virtual bool Update();                          // slot 4, 00497B31
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // slot 5, 00497F35
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // slot 5, 00497F35
     virtual void Draw(CRC* rc, CMatrix* view);      // slot 6, 00497F80
     virtual void Slot10();                          // slot 10, 00494C04
 

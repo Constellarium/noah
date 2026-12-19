@@ -27,7 +27,7 @@ public:
     void Init(CBattleActor* user, CBattleActor* target, int item);
 
     virtual bool Update();                                      // slot 4
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // slot 5
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // slot 5
     virtual void Slot10();                                      // slot 10, empty
 
     int  m_srcIndex;                // +0x168 user: party slot or enemy index

@@ -296,7 +296,7 @@ void UIShopPanel::Draw3d(CRC* rc)
     UIPanel::Draw3d(rc);
 }
 
-void UIShopPanel::Notify(UIObject* sender, int code, int a, int b)
+void UIShopPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
 }
 
@@ -329,7 +329,7 @@ void UIBuyShopPanel::Draw3d(CRC* rc)
     UIPanel::Draw3d(rc);
 }
 
-void UIBuyShopPanel::Notify(UIObject* sender, int code, int a, int b)
+void UIBuyShopPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     // The radio button captions, six per shop kind. A
     // function static: the original emits this table (and its strings)
@@ -475,7 +475,7 @@ void UIInfoPanel::OnRightDown()
     UIPanel::OnRightDown();
 }
 
-void UIInfoPanel::Notify(UIObject* sender, int code, int a, int b)
+void UIInfoPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     case 0xC: {
@@ -530,7 +530,7 @@ UIBasketPanel::UIBasketPanel()
 void UIBasketPanel::Add(int id, int half)
 {
     BasketEntry et;
-    BasketEntry* it = m_entries.begin();
+    std::vector<BasketEntry>::iterator it = m_entries.begin();
     while (it != m_entries.end()) {
         if (it->m_id == id) {
             it->m_count++;
@@ -554,7 +554,7 @@ void UIBasketPanel::Add(int id, int half)
 
 void UIBasketPanel::Remove(int row, int n)
 {
-    BasketEntry* it = m_entries.begin();
+    std::vector<BasketEntry>::iterator it = m_entries.begin();
     if (m_entries[row].m_count - n > 0) {
         m_entries[row].m_count -= n;
     } else {
@@ -574,7 +574,7 @@ void UIBasketPanel::Reset()
 
 void UIBasketPanel::Buy()
 {
-    BasketEntry* it = m_entries.begin();
+    std::vector<BasketEntry>::iterator it = m_entries.begin();
     while (it != m_entries.end()) {
         g_session.AddItem(it->m_id, it->m_count);
         g_session.DropGold(it->m_price * it->m_count);
@@ -585,7 +585,7 @@ void UIBasketPanel::Buy()
 
 void UIBasketPanel::Recount()
 {
-    BasketEntry* it;
+    std::vector<BasketEntry>::iterator it;
     int capacity = g_session.GetCapacity();
     int carried = g_session.GetCarried();
     m_cost = 0;
@@ -619,7 +619,7 @@ void UIBasketPanel::Draw2d(CRC* rc)
     UIPanel::Draw2d(rc);
 }
 
-void UIBasketPanel::Notify(UIObject* sender, int code, int a, int b)
+void UIBasketPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     int codes[3] = { 0x1C, 0x1E, 0x1D };
     char* namesv[3] = { "OK", "Reset", "Close" };
@@ -648,7 +648,7 @@ void UIBasketPanel::Notify(UIObject* sender, int code, int a, int b)
     case 0xF: {
         m_list->Clear();
         Recount();
-        BasketEntry* it = m_entries.begin();
+        std::vector<BasketEntry>::iterator it = m_entries.begin();
         while (it != m_entries.end()) {
             m_list->Add(it->m_name, g_itemTable.m_items[it->m_id]->m_sprite.c_str(),
                         it->m_price, it->m_count);
@@ -665,7 +665,7 @@ void UIBasketPanel::Notify(UIObject* sender, int code, int a, int b)
         break;
     case 0x14: {
         int have0 = 0;
-        BasketEntry* it = m_entries.begin();
+        std::vector<BasketEntry>::iterator it = m_entries.begin();
         while (it != m_entries.end()) {
             if (it->m_id == a) {
                 have0 = it->m_count;
@@ -689,7 +689,7 @@ void UIBasketPanel::Notify(UIObject* sender, int code, int a, int b)
             Add(a, 0);
         Recount();
         if (g_session.m_money - m_cost < 0 || m_free - m_weight < 0) {
-            BasketEntry* it = m_entries.begin();
+            std::vector<BasketEntry>::iterator it = m_entries.begin();
             while (it != m_entries.end() && m_entries.size()) {
                 if (it->m_id == a) {
                     it->m_count -= b;
@@ -738,7 +738,7 @@ void UIBasketPanel::Notify(UIObject* sender, int code, int a, int b)
         m_list->Notify(this, 0xD, 0, 0);
         break;
     case 0x1F: {
-        BasketEntry* it = m_entries.begin();
+        std::vector<BasketEntry>::iterator it = m_entries.begin();
         while (it != m_entries.end()) {
             g_session.AddItem(it->m_id, it->m_count);
             it++;
@@ -931,7 +931,7 @@ void UIStatusPanel::OnLeftDown()
 {
 }
 
-void UIStatusPanel::Notify(UIObject* sender, int code, int a, int b)
+void UIStatusPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     case 0xC: {
@@ -999,7 +999,7 @@ void UIPointsPanel::Draw3d(CRC* rc)
     }
 }
 
-void UIPointsPanel::Notify(UIObject* sender, int code, int a, int b)
+void UIPointsPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     case 0xF:
@@ -1035,7 +1035,7 @@ void UIItemPanel::OnRightDown()
     UIPanel::OnRightDown();
 }
 
-void UIItemPanel::Notify(UIObject* sender, int code, int a, int b)
+void UIItemPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
 }
 
@@ -1066,7 +1066,7 @@ void UIPartyPanel::OnRightDown()
     Notify(this, 0xF, 0, 0);
 }
 
-void UIPartyPanel::Notify(UIObject* sender, int code, int a, int b)
+void UIPartyPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
 }
 
@@ -1167,7 +1167,7 @@ void CCharCard::Draw(CRC* rc, int mode, int highlighted)
 // ---------------------------------------------------------------------
 // UIInnPartyPanel
 
-void UIInnPartyPanel::Notify(UIObject* sender, int code, int a, int b)
+void UIInnPartyPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     case 0xC: {
@@ -1283,7 +1283,7 @@ void UIInnPartyPanel::OnLeftDown()
 // ---------------------------------------------------------------------
 // UICurPartyPanel
 
-void UICurPartyPanel::Notify(UIObject* sender, int code, int a, int b)
+void UICurPartyPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     case 0xC:
@@ -1388,7 +1388,7 @@ void UICurPartyPanel::OnLeftDown()
 // ---------------------------------------------------------------------
 // UIInnItemPanel
 
-void UIInnItemPanel::Notify(UIObject* sender, int code, int a, int b)
+void UIInnItemPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     int firstt;
     int i;
@@ -1474,7 +1474,7 @@ void UIInnItemPanel::OnRightDown()
 // ---------------------------------------------------------------------
 // UIPartyItemPanel
 
-void UIPartyItemPanel::Notify(UIObject* sender, int code, int a, int b)
+void UIPartyItemPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     char* namesv[3] = { E3_TEXT("\xbe\xc6\xc0\xcc\xc5\xdb", "Item"), E3_TEXT("\xc0\xe5 \xba\xf1", "Equipment"), E3_TEXT("\xb8\xf0\xb5\xce\xba\xb8\xb1\xe2", "All") };
     int i;
@@ -1685,7 +1685,7 @@ void UISaveInfoPanel::Draw3d(CRC* rc)
     }
 }
 
-void UISaveInfoPanel::Notify(UIObject* sender, int code, int a, int b)
+void UISaveInfoPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     int codes[3] = { 0x1C, 0x1D, 0x1F };
     char* namesv[3] = { "Save", "Delete", "Close" };
@@ -1719,7 +1719,7 @@ void UISaveInfoPanel::Notify(UIObject* sender, int code, int a, int b)
     }
 }
 
-void UILoadInfoPanel::Notify(UIObject* sender, int code, int a, int b)
+void UILoadInfoPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     int codes[3] = { 0x1C, 0x1D, 0x1F };
     char* namesv[3] = { "Load", "Delete", "Close" };
@@ -1782,7 +1782,7 @@ void UISaveListPanel::OnRightDown()
 
 // The zeroed global the "new save" row takes as its icon.
 
-void UISaveListPanel::Notify(UIObject* sender, int code, int a, int b)
+void UISaveListPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     std::string name;
 
@@ -1823,7 +1823,7 @@ void UISaveListPanel::Notify(UIObject* sender, int code, int a, int b)
             while (pv != m_saves.m_list.end()) {
                 if (i == n) {
                     record2 = *pv;
-                    m_parent->Notify(this, 0x11, (int)&record2, 0);
+                    m_parent->Notify(this, 0x11, (intptr_t)&record2, 0);
                     return;
                 }
                 pv++;
@@ -1916,7 +1916,7 @@ void UILoadListPanel::OnRightDown()
     }
 }
 
-void UILoadListPanel::Notify(UIObject* sender, int code, int a, int b)
+void UILoadListPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     std::string name;
 
@@ -1959,7 +1959,7 @@ void UILoadListPanel::Notify(UIObject* sender, int code, int a, int b)
             while (pv != m_saves.m_list.end()) {
                 if (i == n) {
                     record2 = *pv;
-                    m_parent->Notify(this, 0x11, (int)&record2, 0);
+                    m_parent->Notify(this, 0x11, (intptr_t)&record2, 0);
                     return;
                 }
                 pv++;
@@ -2129,7 +2129,7 @@ void UIBuyMode::OnRightUp()
     UIShopMode::OnRightUp();
 }
 
-void UIBuyMode::Notify(UIObject* sender, int code, int a, int b)
+void UIBuyMode::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     UIShopMode::Notify(sender, code, a, b);
 }
@@ -2223,7 +2223,7 @@ void UIItemBoxMode::OnRightUp()
     }
 }
 
-void UIItemBoxMode::Notify(UIObject* sender, int code, int a, int b)
+void UIItemBoxMode::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     UIShopMode::Notify(sender, code, a, b);
 }
@@ -2300,7 +2300,7 @@ void UISaveMode::OnRightUp()
     UIShopMode::OnRightUp();
 }
 
-void UISaveMode::Notify(UIObject* sender, int code, int a, int b)
+void UISaveMode::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     UIShopMode::Notify(sender, code, a, b);
 }
@@ -2377,7 +2377,7 @@ void UILoadMode::OnRightUp()
     UIShopMode::OnRightUp();
 }
 
-void UILoadMode::Notify(UIObject* sender, int code, int a, int b)
+void UILoadMode::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     UIShopMode::Notify(sender, code, a, b);
 }
@@ -2454,7 +2454,7 @@ void UIPartyMode::OnRightUp()
     UIShopMode::OnRightUp();
 }
 
-void UIPartyMode::Notify(UIObject* sender, int code, int a, int b)
+void UIPartyMode::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     UIShopMode::Notify(sender, code, a, b);
 }
@@ -2551,7 +2551,7 @@ void UIShopMode::OnWheel()
     }
 }
 
-void UIShopMode::Notify(UIObject* sender, int code, int a, int b)
+void UIShopMode::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     UIObject* child;
     std::list<UIObject*>::iterator iter = m_children.begin();

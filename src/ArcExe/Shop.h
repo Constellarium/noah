@@ -124,7 +124,7 @@ public:
     virtual void OnLeftDown();          // 005F39EF
     virtual void OnRightDown();         // 005F39FA
     virtual void OnHover() {}           // 005980B0 (shared empty)
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F39E2
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F39E2
 };
 
 // The shop's item text (0x50 bytes; the constructor
@@ -138,7 +138,7 @@ public:
     virtual void OnLeftDown();          // 005F416E
     virtual void OnRightDown();         // 005F4181
     virtual void OnHover() {}           // 005980B0 (shared empty)
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F4194
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F4194
 
     UITextBox* m_text;                  // +0x4C
 };
@@ -166,7 +166,7 @@ public:
     void Recount();                     // 005F478F
     virtual void Draw3d(CRC* rc);       // 005F484B
     virtual void Draw2d(CRC* rc);       // 005F4958
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F4971
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F4971
     virtual void OnLeftDown();          // 005F51BD
     virtual void OnRightDown();         // 005F5222
     virtual void OnHover() {}           // 005980B0 (shared empty)
@@ -191,7 +191,7 @@ public:
     virtual void OnLeftDown() {}        // 005980B0 (shared empty)
     virtual void OnRightDown() {}       // 005980B0 (shared empty)
     virtual void OnHover() {}           // 005980B0 (shared empty)
-    virtual void Notify(UIObject* sender, int code, int a, int b) {} // 005FB5F0
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b) {} // 005FB5F0
 
     int m_money;                        // +0x4C
     int m_carried;                      // +0x50
@@ -210,7 +210,7 @@ public:
     virtual void Draw3d(CRC* rc);       // 005F3A5B
     virtual void OnLeftDown();          // 005F3FC0
     virtual void OnRightDown();         // 005F3FEF
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F3A74
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F3A74
 
     int         m_category;             // +0x4C radio button picked (0-5)
     UIBuyMode*  m_mode;                 // +0x50 set by UIBuyMode
@@ -233,7 +233,7 @@ public:
     void Clear();
     virtual void Draw3d(CRC* rc);       // 005F59F8
     virtual void OnLeftDown();          // 005F5BE0 (empty)
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F5BEB
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F5BEB
 
     // +0x4C never used. Only the element size is known: 4 bytes, with a
     // trivial destructor. The real type is unknown, and it is not int:
@@ -258,7 +258,7 @@ public:
     // zero m_points.
     void ClearPoints();
     virtual void Draw3d(CRC* rc);       // 005F5E9F
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F5FD3
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F5FD3
 
     int         m_points[6][8];         // +0x17C max HP, HP, max LSP, LSP, ...
 };
@@ -274,7 +274,7 @@ public:
     virtual void Draw2d(CRC* rc);       // 005F6033
     virtual void OnLeftDown();          // 005F604C
     virtual void OnRightDown();         // 005F605F
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F6072 (empty)
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F6072 (empty)
 
     UIListBox*  m_list;                 // +0x4C
 };
@@ -287,7 +287,7 @@ class UIInnItemPanel : public UIItemPanel
 public:
     UIInnItemPanel() {}                 // 005FB6D0
     virtual void OnRightDown();         // 005F765C
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F728F
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F728F
 
     int         m_category;             // +0x50 item category shown
 };
@@ -302,7 +302,7 @@ public:
     UIPartyItemPanel() {}               // 005FB770
     virtual void Draw3d(CRC* rc);       // 005F7F06
     virtual void OnRightDown();         // 005F8063
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F77D8
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F77D8
     void Fetch();                       // 005F801E
 
     int         m_category;             // +0x50 item category shown
@@ -331,7 +331,7 @@ public:
     UISaveInfoPanel() {}                // 005FB790
     virtual void Draw2d(CRC* rc);       // 005F8242
     virtual void Draw3d(CRC* rc);       // 005F839F
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F84E8
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F84E8
 
     CSaveRecord m_record;               // +0x4C m_playTime -1 = none
 };
@@ -341,7 +341,7 @@ public:
 class UILoadInfoPanel : public UISaveInfoPanel
 {
 public:
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F8702
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F8702
 };
 
 // The list of saves on the save screen.
@@ -351,7 +351,7 @@ public:
     UISaveListPanel() { m_list = 0; }   // 005FB800
     virtual void Draw2d(CRC* rc);       // 005F891C
     virtual void OnRightDown();         // 005F8935
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F89FD
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F89FD
 
     int         m_4C;                   // +0x4C set to 0 by code 0xC, not read
     CNameTable  m_names;                // +0x50 Name.txt
@@ -366,7 +366,7 @@ class UILoadListPanel : public UISaveListPanel
 public:
     UILoadListPanel() {}                // 005FB900
     virtual void OnRightDown();         // 005F921E
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F92D3
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F92D3
 };
 
 // One character card of the party screens and the tactics page, 0x54
@@ -405,7 +405,7 @@ public:
     virtual void Draw2d(CRC* rc);       // 005F6098
     virtual void OnLeftDown();          // 005F60B1
     virtual void OnRightDown();         // 005F60C4
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F6119 (empty)
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F6119 (empty)
 
     std::vector<CCharCard> m_cards;     // +0x4C
     int         m_hover;                // +0x5C card under the mouse, -1 none
@@ -419,7 +419,7 @@ class UIInnPartyPanel : public UIPartyPanel
 {
 public:
     UIInnPartyPanel() {}                // 005FBA10
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F6689
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F6689
     // one card per benched character, five to a row.
     void Fill();
     // the card under the mouse, or -1.
@@ -437,7 +437,7 @@ class UICurPartyPanel : public UIPartyPanel
 {
 public:
     UICurPartyPanel() {}                // 005FBB60
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F6D47
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F6D47
     // one card per party member.
     void Fill();
     virtual void Draw3d(CRC* rc);       // 005F70E6
@@ -460,7 +460,7 @@ public:
     virtual void OnRightDown();         // 005FAF26
     virtual void OnRightUp();           // 005FAF8B
     virtual void OnWheel();             // 005FAFF0
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005FB055
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005FB055
 
     UIStatusPanel*  m_status;           // +0x14 buy screen only
 };
@@ -478,7 +478,7 @@ public:
     virtual void OnLeftUp();            // 005F9E59
     virtual void OnRightDown();         // 005F9E6C
     virtual void OnRightUp();           // 005F9E7F
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005F9E92
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005F9E92
 
     UIBuyShopPanel* m_shop;             // +0x18
     UIBasketPanel*  m_basket;           // +0x1C
@@ -500,7 +500,7 @@ public:
     virtual void OnLeftUp();            // 005FA26A
     virtual void OnRightDown();         // 005FA27D
     virtual void OnRightUp();           // 005FA290
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005FA2F5
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005FA2F5
 
     UIInfoPanel*      m_info;           // +0x18
     UIInnItemPanel*   m_storage;        // +0x1C
@@ -518,7 +518,7 @@ public:
     virtual void OnLeftUp();            // 005FA60A
     virtual void OnRightDown();         // 005FA61D
     virtual void OnRightUp();           // 005FA630
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005FA643
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005FA643
 
     UISaveInfoPanel* m_info;            // +0x18
     UISaveListPanel* m_list;            // +0x1C
@@ -535,7 +535,7 @@ public:
     virtual void OnLeftUp();            // 005FA958
     virtual void OnRightDown();         // 005FA96B
     virtual void OnRightUp();           // 005FA97E
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005FA991
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005FA991
 
     UILoadInfoPanel* m_info;            // +0x18
     UILoadListPanel* m_list;            // +0x1C
@@ -552,7 +552,7 @@ public:
     virtual void OnLeftUp();            // 005FACA4
     virtual void OnRightDown();         // 005FACB7
     virtual void OnRightUp();           // 005FACCA
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 005FACDD
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 005FACDD
 
     UIInnPartyPanel* m_bench;           // +0x18
     UICurPartyPanel* m_party;           // +0x1C

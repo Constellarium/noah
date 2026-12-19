@@ -113,7 +113,7 @@ public:
     virtual void OnLeftDown();                  // 006028C0
     virtual void OnRightDown();                 // 006029E9
     virtual void OnHover();                     // 00602A05
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 00602B02
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00602B02
     // Slot 10: show page `n`.
     virtual void Select(int n) { m_sel = n; }   // 0059D2E0
 
@@ -135,7 +135,7 @@ public:
     virtual void Draw2d(CRC* rc);               // 0060447E
     virtual void Draw3d(CRC* rc);               // 006044BB
     virtual void OnLeftDown();                  // 00604406
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 00604516
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00604516
 
     // place the button; `id` is the value the group box
     // reports.
@@ -214,7 +214,7 @@ public:
     virtual void OnLeftDown();                  // 00604023
     virtual void OnLeftUp();                    // 00604158
     virtual void OnHover();                     // 00604018
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 006043D0
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 006043D0
 
     // place the box; the value runs from 0 to `max`.
     void Setup(int x, int y, int width, int max);
@@ -240,7 +240,7 @@ public:
     virtual void OnLeftDown();                  // 00603D59
     virtual void OnLeftUp();                    // 00603DBE
     virtual void OnHover();                     // 00603CF4
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 00603EF9
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00603EF9
 
     void Setup(int x, int y, int w, int h);     // 00603C31
     void Select(int id);                        // 00603C62
@@ -320,7 +320,7 @@ public:
     virtual void OnLeftUp();                    // 006089B4
     virtual void OnRightUp();                   // 00608A7E
     virtual void OnHover();                     // 006088EA
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 00608AE3
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00608AE3
 
 protected:
     UIPanelDesc m_desc;                         // +0x14
@@ -353,7 +353,7 @@ public:
     virtual void OnRightUp() {}
     virtual void OnHover();                     // 00605949
     virtual void OnWheel();                     // 00604E1A
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 00604E8D
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00604E8D
 
     // `cols` columns, text `xoff` pixels right of the column,
     // `showNum` draws the number right-aligned, `icon` the row's bitmap.
@@ -428,7 +428,7 @@ public:
     virtual void OnLeftUp();                    // 0060651A
     virtual void OnHover();                     // 00606536
     virtual void OnWheel();                     // 006062E9
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 0060635C
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 0060635C
 
     void Setup(RECT rc);                        // 00605B3E
     // append a paragraph (after an empty "&n" line when the box

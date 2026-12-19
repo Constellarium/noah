@@ -1599,7 +1599,7 @@ bool CBattleSkill::Splash(float radius, int side, CBattleActor* exclude)
 
 // Slot 5, the same body as CBattleItem::Message. 0x2713 is the target's
 // reply to a hit (a = damage): show a hit spark sized by the damage.
-void CBattleSkill::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleSkill::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CArcturusActor* pActor = (CArcturusActor*)sender;
 

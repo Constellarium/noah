@@ -16,7 +16,7 @@ public:
     virtual ~CEffectSpr();          // 0046F983
 
     virtual bool Update();                      // slot 4, 0046F99F
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // slot 5, 0046FAAB
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // slot 5, 0046FAAB
     // An icon is never a mouse pick target.
     virtual void AddPickRect(float x0, float x1, float y0, float y1, int flag);
 
@@ -36,7 +36,7 @@ public:
     virtual ~CSysexCrowd();         // 0046FC5A
 
     virtual bool Update();                      // slot 4, 0046FCB1
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // slot 5, 0046FDBA
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // slot 5, 0046FDBA
     // Draws nothing; projects the anchor to the screen point the frame
     // draws the text at.
     virtual void Draw(CRC* rc, CMatrix* view);

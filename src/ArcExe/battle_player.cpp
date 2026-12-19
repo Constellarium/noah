@@ -899,7 +899,7 @@ void CBattlePlayer::Draw(CRC* rc, CMatrix* view)
 // (0x2723/0x2724) parries a hit below 30% of max HP + max MP and halves
 // the rest. The damage comes off MP first; status bit 0x40 keeps the
 // member at 1 HP.
-void CBattlePlayer::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattlePlayer::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -1693,7 +1693,7 @@ int CBattleSizz2::StateStep(int state)
 // Slot 5: the battle command 0x2727. A spell (9) is cast at once
 // (0x2729); a full-gauge attack empties the gauge and goes to the weapon
 // special (0x2722).
-void CBattleSizz2::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleSizz2::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -1901,7 +1901,7 @@ int CBattleSizz::StateStep(int state)
 }
 
 // Slot 5: a spell command (9) starts the cast 0x2727.
-void CBattleSizz::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleSizz::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -2455,7 +2455,7 @@ int CBattleMaria2::StateStep(int state)
 }
 
 // Slot 5: a skill command (10) starts the skill choice 0x2722.
-void CBattleMaria2::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleMaria2::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -2956,7 +2956,7 @@ int CBattleMaria::StateStep(int state)
 }
 
 // Slot 5: a skill command (10) starts the skill choice 0x2722.
-void CBattleMaria::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleMaria::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -3509,7 +3509,7 @@ int CBattleElluard2::StateStep(int state)
 }
 
 // Slot 5: a skill command (10) starts the skill choice 0x2722.
-void CBattleElluard2::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleElluard2::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -4073,7 +4073,7 @@ int CBattleElluard::StateStep(int state)
 }
 
 // Slot 5: a skill command (10) starts the skill choice 0x2722.
-void CBattleElluard::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleElluard::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -4472,7 +4472,7 @@ int CBattleAi::StateStep(int state)
 
 // Slot 5: a spell command (9) casts at once (0x2729); a full-gauge
 // attack empties the gauge and goes to the weapon special (0x2722).
-void CBattleAi::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleAi::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -5223,7 +5223,7 @@ int CBattleTenzi::StateStep(int state)
 }
 
 // Slot 5: a skill command (10) starts the skill choice 0x2722.
-void CBattleTenzi::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleTenzi::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -5689,7 +5689,7 @@ int CBattleCeline::StateStep(int state)
 }
 
 // Slot 5: a skill command (10) starts the skill choice 0x2722.
-void CBattleCeline::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleCeline::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -6193,7 +6193,7 @@ int CBattleCarrot::StateStep(int state)
 }
 
 // Slot 5: a skill command (10) starts the skill choice 0x2722.
-void CBattleCarrot::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleCarrot::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -6663,7 +6663,7 @@ int CBattlePeach::StateStep(int state)
 }
 
 // Slot 5: a skill command (10) starts the skill choice 0x2722.
-void CBattlePeach::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattlePeach::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 
@@ -7372,7 +7372,7 @@ int CBattleKreutzer::StateStep(int state)
 }
 
 // Slot 5: a skill command (10) starts the skill choice 0x2722.
-void CBattleKreutzer::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleKreutzer::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor* from = (CBattleActor*)sender;
 

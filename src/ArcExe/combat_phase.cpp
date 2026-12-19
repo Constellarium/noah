@@ -95,8 +95,8 @@ void CArcturusFrame::RunDecision(int index, int isPlayer)
                 full = 1;
         }
         pc->Message(NULL, 0x273E, id, 0, 0);
-        pc->Message(NULL, 0x2728, (int)&x, (int)&z, 0);
-        pc->Message(NULL, 0x2727, (int)tgt, deed, full);
+        pc->Message(NULL, 0x2728, (intptr_t)&x, (intptr_t)&z, 0);
+        pc->Message(NULL, 0x2727, (intptr_t)tgt, deed, full);
         if (deed == 9)
             g_session.PayMagicCost(index, id);
         else if (deed == 10)
@@ -120,8 +120,8 @@ void CArcturusFrame::RunDecision(int index, int isPlayer)
             }
         }
         actor->Message(NULL, 0x273E, id, 0, 0);
-        actor->Message(NULL, 0x2728, (int)&x, (int)&z, 0);
-        actor->Message(NULL, 0x2727, (int)tgt, deed, 0);
+        actor->Message(NULL, 0x2728, (intptr_t)&x, (intptr_t)&z, 0);
+        actor->Message(NULL, 0x2727, (intptr_t)tgt, deed, 0);
     }
 }
 
@@ -140,7 +140,7 @@ void CArcturusFrame::DoCommand(int action, int index)
         m_game.m_battleView = 0;
         m_game.m_phaseStep = 0;
         m_game.m_lastTarget = NULL;
-        m_game.m_menuActor->Message(NULL, 0x2727, (int)target, m_action, 0);
+        m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)target, m_action, 0);
         break;
 
     case 2:     // move
@@ -158,9 +158,9 @@ void CArcturusFrame::DoCommand(int action, int index)
         else
 #if defined(ARC_FAMILY_2001)
             // The 2001 family does not translate.
-            Message(NULL, 3, (int)"\xc0\xe5\xc2\xf8\xb5\xc8 \xb9\xab\xb1\xe2\xb0\xa1 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
+            Message(NULL, 3, (intptr_t)"\xc0\xe5\xc2\xf8\xb5\xc8 \xb9\xab\xb1\xe2\xb0\xa1 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
 #else
-            Message(NULL, 3, (int)Translate("\xc0\xe5\xc2\xf8\xb5\xc8 \xb9\xab\xb1\xe2\xb0\xa1 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
+            Message(NULL, 3, (intptr_t)Translate("\xc0\xe5\xc2\xf8\xb5\xc8 \xb9\xab\xb1\xe2\xb0\xa1 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
         break;
 
@@ -185,9 +185,9 @@ void CArcturusFrame::DoCommand(int action, int index)
                     if (GetWorld()->m_party13C.size() >= 4)
 #if defined(ARC_FAMILY_2001)
                         // The 2001 family does not translate.
-                        Message(NULL, 3, (int)"\xbb\xe7\xbf\xeb\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
+                        Message(NULL, 3, (intptr_t)"\xbb\xe7\xbf\xeb\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
 #else
-                        Message(NULL, 3, (int)Translate("\xbb\xe7\xbf\xeb\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
+                        Message(NULL, 3, (intptr_t)Translate("\xbb\xe7\xbf\xeb\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
                     else
                     {
@@ -196,9 +196,9 @@ void CArcturusFrame::DoCommand(int action, int index)
                         else
 #if defined(ARC_FAMILY_2001)
                             // The 2001 family does not translate.
-                            Message(NULL, 3, (int)"\xc4\xa1\xb7\xe1\xc7\xd2 \xb4\xeb\xbb\xf3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
+                            Message(NULL, 3, (intptr_t)"\xc4\xa1\xb7\xe1\xc7\xd2 \xb4\xeb\xbb\xf3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
 #else
-                            Message(NULL, 3, (int)Translate("\xc4\xa1\xb7\xe1\xc7\xd2 \xb4\xeb\xbb\xf3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
+                            Message(NULL, 3, (intptr_t)Translate("\xc4\xa1\xb7\xe1\xc7\xd2 \xb4\xeb\xbb\xf3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
                     }
                 }
@@ -209,7 +209,7 @@ void CArcturusFrame::DoCommand(int action, int index)
                 }
                 break;
             case 1:
-                m_game.m_menuActor->Message(NULL, 0x2727, (int)target, m_action, 0);
+                m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)target, m_action, 0);
                 m_game.m_battleView = 0;
                 m_game.m_phaseStep = 0;
                 g_session.PayMagicCost(m_game.m_menuActor->m_slot, g_spells.m_ids[index]);
@@ -220,7 +220,7 @@ void CArcturusFrame::DoCommand(int action, int index)
                     m_game.m_battleView = 2;
                 break;
             case 3:
-                m_game.m_menuActor->Message(NULL, 0x2727, (int)target, m_action, 0);
+                m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)target, m_action, 0);
                 m_game.m_battleView = 0;
                 m_game.m_phaseStep = 0;
                 g_session.PayMagicCost(m_game.m_menuActor->m_slot, g_spells.m_ids[index]);
@@ -230,13 +230,13 @@ void CArcturusFrame::DoCommand(int action, int index)
                 m_groundCursor = 1;
                 break;
             case 5:
-                m_game.m_menuActor->Message(NULL, 0x2727, (int)target, m_action, 0);
+                m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)target, m_action, 0);
                 m_game.m_battleView = 0;
                 m_game.m_phaseStep = 0;
                 g_session.PayMagicCost(m_game.m_menuActor->m_slot, g_spells.m_ids[index]);
                 break;
             case 6:
-                m_game.m_menuActor->Message(NULL, 0x2727, (int)target, m_action, 0);
+                m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)target, m_action, 0);
                 m_game.m_battleView = 0;
                 m_game.m_phaseStep = 0;
                 g_session.PayMagicCost(m_game.m_menuActor->m_slot, g_spells.m_ids[index]);
@@ -248,37 +248,37 @@ void CArcturusFrame::DoCommand(int action, int index)
             if (why == 0)
 #if defined(ARC_FAMILY_2001)
                 // The 2001 family does not translate.
-                Message(NULL, 3, (int)"\xb8\xc5\xc1\xf7\xc6\xf7\xc0\xce\xc6\xae\xb0\xa1 \xba\xce\xc1\xb7\xc7\xd5\xb4\xcf\xb4\xd9", 0, 0);
+                Message(NULL, 3, (intptr_t)"\xb8\xc5\xc1\xf7\xc6\xf7\xc0\xce\xc6\xae\xb0\xa1 \xba\xce\xc1\xb7\xc7\xd5\xb4\xcf\xb4\xd9", 0, 0);
 #else
-                Message(NULL, 3, (int)Translate("\xb8\xc5\xc1\xf7\xc6\xf7\xc0\xce\xc6\xae\xb0\xa1 \xba\xce\xc1\xb7\xc7\xd5\xb4\xcf\xb4\xd9"), 0, 0);
+                Message(NULL, 3, (intptr_t)Translate("\xb8\xc5\xc1\xf7\xc6\xf7\xc0\xce\xc6\xae\xb0\xa1 \xba\xce\xc1\xb7\xc7\xd5\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
             else if (why == 1)
 #if defined(ARC_FAMILY_2001)
                 // The 2001 family does not translate.
-                Message(NULL, 3, (int)"\xb5\xf0\xbd\xba\xb8\xbb\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
+                Message(NULL, 3, (intptr_t)"\xb5\xf0\xbd\xba\xb8\xbb\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
 #else
-                Message(NULL, 3, (int)Translate("\xb5\xf0\xbd\xba\xb8\xbb\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
+                Message(NULL, 3, (intptr_t)Translate("\xb5\xf0\xbd\xba\xb8\xbb\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
             else if (why == 2)
 #if defined(ARC_FAMILY_2001)
                 // The 2001 family does not translate.
-                Message(NULL, 3, (int)"\xc5\xa9\xb7\xce\xb3\xaa\xc0\xd3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
+                Message(NULL, 3, (intptr_t)"\xc5\xa9\xb7\xce\xb3\xaa\xc0\xd3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
 #else
-                Message(NULL, 3, (int)Translate("\xc5\xa9\xb7\xce\xb3\xaa\xc0\xd3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
+                Message(NULL, 3, (intptr_t)Translate("\xc5\xa9\xb7\xce\xb3\xaa\xc0\xd3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
             else if (why == 3)
 #if defined(ARC_FAMILY_2001)
                 // The 2001 family does not translate.
-                Message(NULL, 3, (int)"\xc8\xd6\xbf\xbb\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
+                Message(NULL, 3, (intptr_t)"\xc8\xd6\xbf\xbb\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
 #else
-                Message(NULL, 3, (int)Translate("\xc8\xd6\xbf\xbb\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
+                Message(NULL, 3, (intptr_t)Translate("\xc8\xd6\xbf\xbb\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
             else
 #if defined(ARC_FAMILY_2001)
                 // The 2001 family does not translate.
-                Message(NULL, 3, (int)"\xc7\xf9\xb7\xc2 \xb8\xb6\xb9\xfd\xc0\xd4\xb4\xcf\xb4\xd9", 0, 0);
+                Message(NULL, 3, (intptr_t)"\xc7\xf9\xb7\xc2 \xb8\xb6\xb9\xfd\xc0\xd4\xb4\xcf\xb4\xd9", 0, 0);
 #else
-                Message(NULL, 3, (int)Translate("\xc7\xf9\xb7\xc2 \xb8\xb6\xb9\xfd\xc0\xd4\xb4\xcf\xb4\xd9"), 0, 0);
+                Message(NULL, 3, (intptr_t)Translate("\xc7\xf9\xb7\xc2 \xb8\xb6\xb9\xfd\xc0\xd4\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
         }
         break;
@@ -289,9 +289,9 @@ void CArcturusFrame::DoCommand(int action, int index)
         {
 #if defined(ARC_FAMILY_2001)
             // The 2001 family does not translate.
-            Message(NULL, 3, (int)"\xc0\xe5\xc2\xf8\xb5\xc8 \xb9\xab\xb1\xe2\xb0\xa1 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
+            Message(NULL, 3, (intptr_t)"\xc0\xe5\xc2\xf8\xb5\xc8 \xb9\xab\xb1\xe2\xb0\xa1 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
 #else
-            Message(NULL, 3, (int)Translate("\xc0\xe5\xc2\xf8\xb5\xc8 \xb9\xab\xb1\xe2\xb0\xa1 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
+            Message(NULL, 3, (intptr_t)Translate("\xc0\xe5\xc2\xf8\xb5\xc8 \xb9\xab\xb1\xe2\xb0\xa1 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
             break;
         }
@@ -308,9 +308,9 @@ void CArcturusFrame::DoCommand(int action, int index)
                     if (GetWorld()->m_party13C.size() >= 4)
 #if defined(ARC_FAMILY_2001)
                         // The 2001 family does not translate.
-                        Message(NULL, 3, (int)"\xbb\xe7\xbf\xeb\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
+                        Message(NULL, 3, (intptr_t)"\xbb\xe7\xbf\xeb\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
 #else
-                        Message(NULL, 3, (int)Translate("\xbb\xe7\xbf\xeb\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
+                        Message(NULL, 3, (intptr_t)Translate("\xbb\xe7\xbf\xeb\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
                     else
                     {
@@ -319,9 +319,9 @@ void CArcturusFrame::DoCommand(int action, int index)
                         else
 #if defined(ARC_FAMILY_2001)
                             // The 2001 family does not translate.
-                            Message(NULL, 3, (int)"\xc4\xa1\xb7\xe1\xc7\xd2 \xb4\xeb\xbb\xf3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
+                            Message(NULL, 3, (intptr_t)"\xc4\xa1\xb7\xe1\xc7\xd2 \xb4\xeb\xbb\xf3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
 #else
-                            Message(NULL, 3, (int)Translate("\xc4\xa1\xb7\xe1\xc7\xd2 \xb4\xeb\xbb\xf3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
+                            Message(NULL, 3, (intptr_t)Translate("\xc4\xa1\xb7\xe1\xc7\xd2 \xb4\xeb\xbb\xf3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
                     }
                 }
@@ -332,7 +332,7 @@ void CArcturusFrame::DoCommand(int action, int index)
                 }
                 break;
             case 1:
-                m_game.m_menuActor->Message(NULL, 0x2727, (int)target, m_action, 0);
+                m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)target, m_action, 0);
                 m_game.m_battleView = 0;
                 m_game.m_phaseStep = 0;
                 g_session.PaySkillCost(m_game.m_menuActor->m_slot, g_skillList.m_ids[index]);
@@ -343,7 +343,7 @@ void CArcturusFrame::DoCommand(int action, int index)
                     m_game.m_battleView = 2;
                 break;
             case 3:
-                m_game.m_menuActor->Message(NULL, 0x2727, (int)target, m_action, 0);
+                m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)target, m_action, 0);
                 m_game.m_battleView = 0;
                 m_game.m_phaseStep = 0;
                 g_session.PaySkillCost(m_game.m_menuActor->m_slot, g_skillList.m_ids[index]);
@@ -353,13 +353,13 @@ void CArcturusFrame::DoCommand(int action, int index)
                 m_groundCursor = 1;
                 break;
             case 5:
-                m_game.m_menuActor->Message(NULL, 0x2727, (int)target, m_action, 0);
+                m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)target, m_action, 0);
                 m_game.m_battleView = 0;
                 m_game.m_phaseStep = 0;
                 g_session.PaySkillCost(m_game.m_menuActor->m_slot, g_skillList.m_ids[index]);
                 break;
             case 6:
-                m_game.m_menuActor->Message(NULL, 0x2727, (int)target, m_action, 0);
+                m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)target, m_action, 0);
                 m_game.m_battleView = 0;
                 m_game.m_phaseStep = 0;
                 g_session.PaySkillCost(m_game.m_menuActor->m_slot, g_skillList.m_ids[index]);
@@ -369,9 +369,9 @@ void CArcturusFrame::DoCommand(int action, int index)
         else
 #if defined(ARC_FAMILY_2001)
             // The 2001 family does not translate.
-            Message(NULL, 3, (int)"\xbd\xba\xc5\xb3\xc6\xf7\xc0\xce\xc6\xae\xb0\xa1 \xba\xce\xc1\xb7\xc7\xd5\xb4\xcf\xb4\xd9", 0, 0);
+            Message(NULL, 3, (intptr_t)"\xbd\xba\xc5\xb3\xc6\xf7\xc0\xce\xc6\xae\xb0\xa1 \xba\xce\xc1\xb7\xc7\xd5\xb4\xcf\xb4\xd9", 0, 0);
 #else
-            Message(NULL, 3, (int)Translate("\xbd\xba\xc5\xb3\xc6\xf7\xc0\xce\xc6\xae\xb0\xa1 \xba\xce\xc1\xb7\xc7\xd5\xb4\xcf\xb4\xd9"), 0, 0);
+            Message(NULL, 3, (intptr_t)Translate("\xbd\xba\xc5\xb3\xc6\xf7\xc0\xce\xc6\xae\xb0\xa1 \xba\xce\xc1\xb7\xc7\xd5\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
         break;
 
@@ -394,9 +394,9 @@ void CArcturusFrame::DoCommand(int action, int index)
                 if (GetWorld()->m_party13C.size() >= 4)
 #if defined(ARC_FAMILY_2001)
                     // The 2001 family does not translate.
-                    Message(NULL, 3, (int)"\xbb\xe7\xbf\xeb\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
+                    Message(NULL, 3, (intptr_t)"\xbb\xe7\xbf\xeb\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
 #else
-                    Message(NULL, 3, (int)Translate("\xbb\xe7\xbf\xeb\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
+                    Message(NULL, 3, (intptr_t)Translate("\xbb\xe7\xbf\xeb\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
                 else
                 {
@@ -405,9 +405,9 @@ void CArcturusFrame::DoCommand(int action, int index)
                     else
 #if defined(ARC_FAMILY_2001)
                         // The 2001 family does not translate.
-                        Message(NULL, 3, (int)"\xc4\xa1\xb7\xe1\xc7\xd2 \xb4\xeb\xbb\xf3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
+                        Message(NULL, 3, (intptr_t)"\xc4\xa1\xb7\xe1\xc7\xd2 \xb4\xeb\xbb\xf3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9", 0, 0);
 #else
-                        Message(NULL, 3, (int)Translate("\xc4\xa1\xb7\xe1\xc7\xd2 \xb4\xeb\xbb\xf3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
+                        Message(NULL, 3, (intptr_t)Translate("\xc4\xa1\xb7\xe1\xc7\xd2 \xb4\xeb\xbb\xf3\xc0\xcc \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9"), 0, 0);
 #endif
                 }
             }
@@ -418,7 +418,7 @@ void CArcturusFrame::DoCommand(int action, int index)
             }
             break;
         case 1:
-            m_game.m_menuActor->Message(NULL, 0x2727, (int)target, m_action, 0);
+            m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)target, m_action, 0);
             m_game.m_battleView = 0;
             m_game.m_phaseStep = 0;
             break;
@@ -428,7 +428,7 @@ void CArcturusFrame::DoCommand(int action, int index)
                 m_game.m_battleView = 2;
             break;
         case 3:
-            m_game.m_menuActor->Message(NULL, 0x2727, (int)target, m_action, 0);
+            m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)target, m_action, 0);
             m_game.m_battleView = 0;
             m_game.m_phaseStep = 0;
             break;
@@ -453,7 +453,7 @@ void CArcturusFrame::DoCommand(int action, int index)
             std::string text = g_itemTable.m_items[g_items.m_ids[index]]->m_name
                              + Translate("\xc0\xe5\xc2\xf8\xc7\xd2 \xbc\xf6 \xbe\xf8\xbd\xc0\xb4\xcf\xb4\xd9");
 #endif
-            Message(NULL, 3, (int)text.c_str(), 0, 0);
+            Message(NULL, 3, (intptr_t)text.c_str(), 0, 0);
         }
         break;
 
@@ -464,7 +464,7 @@ void CArcturusFrame::DoCommand(int action, int index)
             m_game.m_battleView = 0;
             m_game.m_menuActor->m_gauge = 0;
             int line = Rand(m_tables.m_neverFleeMsg.size());
-            Message(NULL, 3, (int)m_tables.m_neverFleeMsg[line].c_str(), 0, 0);
+            Message(NULL, 3, (intptr_t)m_tables.m_neverFleeMsg[line].c_str(), 0, 0);
         }
         else if (!g_session.TryEscape())
         {
@@ -473,9 +473,9 @@ void CArcturusFrame::DoCommand(int action, int index)
             m_game.m_menuActor->m_gauge = 0;
 #if defined(ARC_FAMILY_2001)
             // The 2001 family does not translate.
-            Message(NULL, 3, (int)"\xb5\xb5\xc1\xd6 \xbd\xc7\xc6\xd0", 0, 0);
+            Message(NULL, 3, (intptr_t)"\xb5\xb5\xc1\xd6 \xbd\xc7\xc6\xd0", 0, 0);
 #else
-            Message(NULL, 3, (int)Translate("\xb5\xb5\xc1\xd6 \xbd\xc7\xc6\xd0"), 0, 0);
+            Message(NULL, 3, (intptr_t)Translate("\xb5\xb5\xc1\xd6 \xbd\xc7\xc6\xd0"), 0, 0);
 #endif
         }
         break;
@@ -672,7 +672,7 @@ void CArcturusFrame::UpdatePhase()
             std::list<CBattlePlayer*>::iterator it = pals.begin();
             while (it != pals.end()) {
                 if ((*it)->m_state != BATTLE_STATE_DOWN && (*it)->m_state != 0x2760) {
-                    (*it)->Message(NULL, 0x2728, (int)&x, (int)&z, 0);
+                    (*it)->Message(NULL, 0x2728, (intptr_t)&x, (intptr_t)&z, 0);
                     (*it)->Message(NULL, 0x271D, 0, 0, 0);
                 }
                 it++;
@@ -745,7 +745,7 @@ void CArcturusFrame::UpdatePhase()
                 if (g_session.m_chars[g_session.m_party[m_game.m_menuActor->m_slot]].m_gauge == 100)
                     full = 1;
             }
-            m_game.m_menuActor->Message(NULL, 0x2727, (int)m_game.m_targets[m_game.m_targetCursor], m_action, full);
+            m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)m_game.m_targets[m_game.m_targetCursor], m_action, full);
             if (m_action == 10)
                 g_session.PaySkillCost(m_game.m_menuActor->m_slot, m_game.m_menuActor->m_skillId);
             else if (m_action == 9)
@@ -770,7 +770,7 @@ void CArcturusFrame::UpdatePhase()
                 if (g_session.m_chars[g_session.m_party[m_game.m_menuActor->m_slot]].m_gauge == 100)
                     full = 1;
             }
-            m_game.m_menuActor->Message(NULL, 0x2727, (int)m_game.m_targets[m_game.m_targetCursor], m_action, full);
+            m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)m_game.m_targets[m_game.m_targetCursor], m_action, full);
             if (m_action == 10)
                 g_session.PaySkillCost(m_game.m_menuActor->m_slot, m_game.m_menuActor->m_skillId);
             else if (m_action == 9)
@@ -791,7 +791,7 @@ void CArcturusFrame::UpdatePhase()
             PlayWave("jutumenu lntk hu attkhakena mabp gl charicll lntkgf deui cwri.wav");
 #endif
             m_groundCursor = false;
-            m_game.m_menuActor->Message(NULL, 0x2728, (int)&x, (int)&z, 0);
+            m_game.m_menuActor->Message(NULL, 0x2728, (intptr_t)&x, (intptr_t)&z, 0);
             m_4CC = 0;
             m_4C8 = 0;
             switch (m_action) {
@@ -800,7 +800,7 @@ void CArcturusFrame::UpdatePhase()
             case 10:
                 m_game.m_battleView = 0;
                 m_game.m_phaseStep = 0;
-                m_game.m_menuActor->Message(NULL, 0x2727, (int)m_game.m_targets[m_game.m_targetCursor], m_action, 0);
+                m_game.m_menuActor->Message(NULL, 0x2727, (intptr_t)m_game.m_targets[m_game.m_targetCursor], m_action, 0);
                 break;
             default:
                 ShowError("Error In\t( case BM_SELECT_GROUND )");
@@ -1501,7 +1501,7 @@ void CArcturusFrame::DrawBattleHud()
     else
         m_rc->DrawAct(half + 1, 67, act, gfx, 0x21, 0, 1.0f, 0, 0xFFFFFFFF, 1);
 
-    for (pit = party->begin(); pit != party->end(); pit++)
+    for (std::list<CBattlePlayer*>::iterator pit = party->begin(); pit != party->end(); pit++)
     {
         CBattlePlayer* p = *pit;
         float atb = p->m_gauge;
@@ -1758,7 +1758,7 @@ void CArcturusFrame::UpdateBattle()
 
             // BUG-BATTLE-038: battle drops are stored at the drop line's index, not at the count.
             g_battleTotals.m_itemCount = 0;
-            for (j = 0; j < m_tables.m_itemCount; j++)
+            for (int j = 0; j < m_tables.m_itemCount; j++)
             {
                 if (Rand(100) < m_tables.m_itemRate[j] * times && g_battleTotals.m_itemCount < 10)
                 {

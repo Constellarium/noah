@@ -1,0 +1,150 @@
+cmake_minimum_required(VERSION 3.20)
+project(noah LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+find_package(SDL3 REQUIRED)
+find_package(OpenGL REQUIRED)
+
+add_library(noah_platform STATIC
+    src/platform/platform_sdl.cpp
+)
+target_include_directories(noah_platform PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_link_libraries(noah_platform PUBLIC
+    SDL3::SDL3
+)
+
+add_library(noah_render STATIC
+    src/render/renderer_gl.cpp
+)
+target_include_directories(noah_render PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_link_libraries(noah_render PUBLIC
+    noah_platform
+    OpenGL::GL
+)
+
+# Core gameplay, battle, field, script, resource, save, shop, and UI modules
+# ported from src/ArcExe/ to compile natively under C++20 on 64-bit platforms.
+# Remaining Win32/DirectX/DirectSound/DirectInput/VFW backend files will be
+# replaced by SDL3 + OpenGL implementations in src/platform/ and src/render/.
+add_library(noah_game STATIC
+    src/ArcExe/act_res.cpp
+    src/ArcExe/arcturus_context.cpp
+    src/ArcExe/arcturus_frame.cpp
+    src/ArcExe/audio_res.cpp
+    src/ArcExe/battle_ai.cpp
+    src/ArcExe/battle_base.cpp
+    src/ArcExe/battle_enemy.cpp
+    src/ArcExe/battle_enemy3d_1.cpp
+    src/ArcExe/battle_enemy3d_2.cpp
+    src/ArcExe/battle_event.cpp
+    src/ArcExe/battle_formula.cpp
+    src/ArcExe/battle_item.cpp
+    src/ArcExe/battle_magic.cpp
+    src/ArcExe/battle_object.cpp
+    src/ArcExe/battle_player.cpp
+    src/ArcExe/battle_result.cpp
+    src/ArcExe/battle_skill.cpp
+    src/ArcExe/battle_summon.cpp
+    src/ArcExe/battle_ui.cpp
+    src/ArcExe/battle_ui_ai.cpp
+    src/ArcExe/c2dactor.cpp
+    src/ArcExe/c3dactor.cpp
+    src/ArcExe/c3dcontext.cpp
+    src/ArcExe/c3dfieldmodel.cpp
+    src/ArcExe/c3dframe.cpp
+    src/ArcExe/c3dview.cpp
+    src/ArcExe/camera_state.cpp
+    src/ArcExe/carcturusview.cpp
+    src/ArcExe/ccontext.cpp
+    src/ArcExe/cframe.cpp
+    src/ArcExe/cmacroactor.cpp
+    src/ArcExe/cmovingdoor1.cpp
+    src/ArcExe/combat_phase.cpp
+    src/ArcExe/cview.cpp
+    src/ArcExe/effect.cpp
+    src/ArcExe/field_frame.cpp
+    src/ArcExe/field_script.cpp
+    src/ArcExe/field_trigger.cpp
+    src/ArcExe/fieldactors.cpp
+    src/ArcExe/fieldplayer_util.cpp
+    src/ArcExe/gamestate.cpp
+    src/ArcExe/ground.cpp
+    src/ArcExe/item_table.cpp
+    src/ArcExe/macro_frame.cpp
+    src/ArcExe/magic_data.cpp
+    src/ArcExe/maindispatch.cpp
+    src/ArcExe/memfile.cpp
+    src/ArcExe/menu_lists.cpp
+    src/ArcExe/monster_data.cpp
+    src/ArcExe/namemap.cpp
+    src/ArcExe/player.cpp
+    src/ArcExe/res_display.cpp
+    src/ArcExe/res_mgr.cpp
+    src/ArcExe/res_texture.cpp
+    src/ArcExe/resfmt_4.cpp
+    src/ArcExe/resfmt_5.cpp
+    src/ArcExe/rsa_res.cpp
+    src/ArcExe/rsm_camera.cpp
+    src/ArcExe/rsm_load.cpp
+    src/ArcExe/rsm_mesh.cpp
+    src/ArcExe/save_res.cpp
+    src/ArcExe/savecode.cpp
+    src/ArcExe/scene_manager.cpp
+    src/ArcExe/scrap_dict.cpp
+    src/ArcExe/session.cpp
+    src/ArcExe/session_formula.cpp
+    src/ArcExe/shop_1.cpp
+    src/ArcExe/shop_2.cpp
+    src/ArcExe/shop_3.cpp
+    src/ArcExe/skill_data.cpp
+    src/ArcExe/skill_fx.cpp
+    src/ArcExe/skill_session.cpp
+    src/ArcExe/small_35.cpp
+    src/ArcExe/small_88.cpp
+    src/ArcExe/title.cpp
+    src/ArcExe/ui_framework.cpp
+    src/ArcExe/ui_pane.cpp
+    src/ArcExe/ui_pane_small.cpp
+    src/ArcExe/ui_pane_world.cpp
+    src/ArcExe/ui_rsa.cpp
+    src/ArcExe/vfs.cpp
+    src/ArcExe/villager.cpp
+    src/ArcExe/world_skill.cpp
+    src/ArcExe/worldmap.cpp
+)
+target_include_directories(noah_game PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ArcExe
+)
+if(NOT WIN32)
+    target_include_directories(noah_game PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/compat
+    )
+endif()
+
+add_executable(noah
+    src/main.cpp
+)
+target_link_libraries(noah PRIVATE
+    noah_platform
+    noah_render
+)
+
+if(MSVC)
+    target_compile_options(noah_platform PRIVATE /W4)
+    target_compile_options(noah_render PRIVATE /W4)
+    target_compile_options(noah PRIVATE /W4)
+else()
+    target_compile_options(noah_platform PRIVATE -Wall -Wextra)
+    target_compile_options(noah_render PRIVATE -Wall -Wextra)
+    target_compile_options(noah PRIVATE -Wall -Wextra)
+    # Legacy game code is still being modernized; keep warnings quiet on noah_game for now.
+    target_compile_options(noah_game PRIVATE -w)
+endif()

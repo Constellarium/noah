@@ -30,7 +30,7 @@ class cls : public base                                             \
 public:                                                             \
     cls();                                                          \
     virtual ~cls();                                                 \
-    virtual void Message(CActor* sender, int msg, int a, int b, int c); /* 5 */ \
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c); /* 5 */ \
     virtual int  StateStep(int state);                  /* 7 */     \
     virtual void ChangeState(int state);                /* 15 */    \
     virtual void DrawTimelineIcon(CRC* rc, int x, int y, int big);  /* 20 */ \
@@ -59,7 +59,7 @@ class cls : public base                                             \
 public:                                                             \
     cls();                                                          \
     virtual ~cls();                                                 \
-    virtual void Message(CActor* sender, int msg, int a, int b, int c); /* 5 */ \
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c); /* 5 */ \
     virtual int  StateStep(int state);                  /* 7 */     \
     virtual void ChangeState(int state);                /* 15 */    \
     virtual void DrawTimelineIcon(CRC* rc, int x, int y, int big);  /* 20 */ \
@@ -76,7 +76,7 @@ class cls : public base                                             \
 public:                                                             \
     cls();                                                          \
     virtual ~cls();                                                 \
-    virtual void Message(CActor* sender, int msg, int a, int b, int c); /* 5 */ \
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c); /* 5 */ \
     virtual int  StateStep(int state);                  /* 7 */     \
     virtual void ChangeState(int state);                /* 15 */    \
     virtual void DrawTimelineIcon(CRC* rc, int x, int y, int big);  /* 20 */ \

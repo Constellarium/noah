@@ -14,7 +14,7 @@ public:
     virtual ~CParticleMaker();      // 0046D9F2
 
     virtual bool Update();                      // slot 4, 0046DA0E
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // slot 5, 0046F3EE
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // slot 5, 0046F3EE
     virtual void Draw(CRC* rc, CMatrix* view);  // slot 6, 0046F0FF
 
     int         m_once;             // +0x128 message 9: run one tick, then switch off

@@ -239,7 +239,7 @@ void CBattleObject::Integrate()
 
 void CBattleObject::ShowCaption(const char* text)
 {
-    g_gameFrame->Message(this, 3, (int)text, 0, 0);
+    g_gameFrame->Message(this, 3, (intptr_t)text, 0, 0);
 }
 
 int CBattleObject::ShowDamage(int damage, int kind, float dx, float dy, float dz, int col, int row)
@@ -325,7 +325,7 @@ CBattleMsg* CBattleObject::ShowWord(int id, float dx, float dy, float dz)
     return msg;
 }
 
-void CBattleObject::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleObject::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 0x2E:
@@ -1005,7 +1005,7 @@ void CBattleActor::Integrate()
     }
 }
 
-void CBattleActor::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleActor::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CArcturusActor* actor = (CArcturusActor*)sender;
     CArcturusContext* world = GetFrame()->GetWorld();
@@ -1260,7 +1260,7 @@ void CBattleIllusion::Slot10()
     m_groundY = m_pos.y;
 }
 
-void CBattleIllusion::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleIllusion::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CActor* from = sender;
 

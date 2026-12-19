@@ -114,7 +114,7 @@ bool CTextRes::Load(const char* name)
     char phraseFile[2][256];
     strcpy(phraseFile[0], name);
     strcpy(phraseFile[1], name);
-    char* ext = strchr(name, '.');
+    const char* ext = strchr(name, '.');
     if (ext)
     {
         phraseFile[0][ext - name + 1] = 0;

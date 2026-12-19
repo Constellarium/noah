@@ -254,7 +254,7 @@ bool CMacroActor::Update()
 
 // Slot 5. Only message 6 (face an actor) is handled here; everything
 // else goes to the shared handler.
-void CMacroActor::Message(CActor* sender, int msg, int a, int b, int c)
+void CMacroActor::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     C2dActor* partner = (C2dActor*)sender;
     float dz;

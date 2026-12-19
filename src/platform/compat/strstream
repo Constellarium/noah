@@ -1,0 +1,30 @@
+#ifndef NOAH_COMPAT_STRSTREAM
+#define NOAH_COMPAT_STRSTREAM
+#include <sstream>
+#include <streambuf>
+#include <istream>
+#include <ostream>
+#include <cstring>
+
+namespace std {
+
+class istrstream_buf : public streambuf {
+public:
+    istrstream_buf(const char* s, streamsize n) {
+        char* p = const_cast<char*>(s);
+        setg(p, p, p + n);
+    }
+};
+
+class istrstream : public istream {
+public:
+    explicit istrstream(const char* s)
+        : istream(&m_buf), m_buf(s, s ? static_cast<streamsize>(std::strlen(s)) : 0) {}
+    istrstream(const char* s, streamsize n)
+        : istream(&m_buf), m_buf(s, n) {}
+private:
+    istrstream_buf m_buf;
+};
+
+} // namespace std
+#endif

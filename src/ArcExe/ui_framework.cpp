@@ -236,7 +236,7 @@ void UIDesktop::OnWheel()
     }
 }
 
-void UIDesktop::Notify(UIObject* sender, int code, int a, int b)
+void UIDesktop::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     case 0: m_mode = 0; break;
@@ -342,7 +342,7 @@ void UITab::OnHover()
     m_page->OnHover();
 }
 
-void UITab::Notify(UIObject* sender, int code, int a, int b)
+void UITab::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
 }
 
@@ -741,7 +741,7 @@ void UIGroupBox::Draw2d(CRC* rc)
     }
 }
 
-void UIGroupBox::Notify(UIObject* sender, int code, int a, int b)
+void UIGroupBox::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     case 3: {
@@ -830,7 +830,7 @@ void UISpin::Draw2d(CRC* rc)
     rc->DrawStringRight(m_x + m_w / 2 - 10, m_y - 8, buf, 0, 0xff, 0xff, 0xff);
 }
 
-void UISpin::Notify(UIObject* sender, int code, int a, int b)
+void UISpin::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     default:
@@ -864,7 +864,7 @@ void UIRadioBtn::Draw3d(CRC* rc)
                 (CSprRes*)GetResMgr()->Get("system\\Widget.spr"), 4, m_on, 1.0f, 0, -1, 1);
 }
 
-void UIRadioBtn::Notify(UIObject* sender, int code, int a, int b)
+void UIRadioBtn::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     case 4:
@@ -1014,7 +1014,7 @@ void UIListBox::OnWheel()
     m_bar->OnWheel();
 }
 
-void UIListBox::Notify(UIObject* sender, int code, int a, int b)
+void UIListBox::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     case 2:
@@ -1335,7 +1335,7 @@ void UITextBox::OnWheel()
     m_bar->OnWheel();
 }
 
-void UITextBox::Notify(UIObject* sender, int code, int a, int b)
+void UITextBox::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     case 2:
@@ -1947,7 +1947,7 @@ void UIMessage::SetText(std::string text, UIObject* owner, int code, int a, int 
     m_owner = owner;
 }
 
-void UIMessage::Notify(UIObject* sender, int code, int a, int b)
+void UIMessage::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     case 0x1c:
@@ -2153,7 +2153,7 @@ void UIPanel::OnRightUp()
     }
 }
 
-void UIPanel::Notify(UIObject* sender, int code, int a, int b)
+void UIPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     std::list<UIObject*>::iterator iter = m_children.begin();
     UIObject* child;

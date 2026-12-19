@@ -57,7 +57,7 @@ class CBattleEnemy : public CBattleActor
 public:
     CBattleEnemy();                                             // 004AE410
     virtual ~CBattleEnemy();                                    // 004AE4BB
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // 5: 004AF665
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // 5: 004AF665
     virtual void Draw(CRC* rc, CMatrix* view);                  // 6: 004AF5EB
     virtual int  StateStep(int state);                          // 7: 004AEA87
     virtual void ChangeState(int state);                        // 15: 004AE5B8
@@ -90,7 +90,7 @@ public:
     CBattleGroundEnemy();                                       // 004B0494
     virtual ~CBattleGroundEnemy();                              // 004B04B3
     virtual bool Update();                                      // 4: 004B04CF
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // 5: 004B0747
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // 5: 004B0747
 };
 
 // The base of the flying sprite monsters
@@ -102,7 +102,7 @@ public:
     CBattleFlyingEnemy();                                       // 004B0778
     virtual ~CBattleFlyingEnemy();                              // 004B07C8
     virtual bool Update();                                      // 4: 004B07E4
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // 5: 004B0C7A
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // 5: 004B0C7A
     virtual void ChangeState(int state);                        // 15: 004B0A73
     virtual void Hover();                                       // 21 (new): 004B0AC3
 
@@ -118,7 +118,7 @@ public:
     CBattleEnemy3d();
     virtual ~CBattleEnemy3d();
     virtual bool Update() = 0;                                  // 4
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // 5
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // 5
     virtual void Draw(CRC* rc, CMatrix* view);                  // 6
     virtual int  StateStep(int state);                          // 7
     virtual void Animate();                                     // 8

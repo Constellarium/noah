@@ -693,7 +693,7 @@ void UIItemPane::OnWheel()
 // shows category 5), 6 "read" / "use" from the popup or its reply,
 // 8 "discard" and its YES reply, 0xC build, 0xE nothing, 0xF refill the
 // list, 0x12 read or use without the popup.
-void UIItemPane::Notify(UIObject* sender, int code, int a, int b)
+void UIItemPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     const char* num[5] = { E3_TEXT("\xc8\xb8\xba\xb9", "Recovery"), E3_TEXT("\xc0\xfc\xc5\xf5", "Fight"), E3_TEXT("\xb1\xcd\xc1\xdf\xc7\xb0", "Valued"), E3_TEXT("\xb1\xe2\xc5\xb8", "Etc."), E3_TEXT("\xb8\xf0\xb5\xce\xba\xb8\xb1\xe2", "All") };  // 회복 / 전투 / 귀중품 / 기타 / 모두보기
     RECT rc;
@@ -1145,7 +1145,7 @@ void UIEquipPane::OnWheel()
 // on party slot a, 8 discard and its YES reply, 0xB unequip slot b of
 // party slot a, 0xC build, 0xE nothing, 0xF refill the list with
 // category a, 0x12 equip (b == 0, a = list row) or unequip (a = slot).
-void UIEquipPane::Notify(UIObject* sender, int code, int a, int b)
+void UIEquipPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     RECT idx;
     int items[8];
@@ -1837,7 +1837,7 @@ void UIStatusPane::Draw3d(CRC* rc)
     lo[2].tv = 0;
     lo[0].sx = g_uiLeft + kStatusCx;
     lo[0].sy = g_uiTop + kStatusCy;
-    float heal = __max(MaxBaseStat(), MaxStat());
+    float heal = std::max(MaxBaseStat(), MaxStat());
     float aux[5];
     aux[0] = g_curChar->GetAttack() / heal;
     aux[1] = g_curChar->GetDefense() / heal;
@@ -2169,7 +2169,7 @@ void UIMagicPane::OnWheel()
 // Codes: 3 a tab was picked (a = element), 0xC build, 0xE
 // nothing, 0xF refill the list (only for a magic user), 0x22 "use magic"
 // from the popup (a = spell) and the player menu's reply (b = target).
-void UIMagicPane::Notify(UIObject* sender, int code, int a, int b)
+void UIMagicPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     RECT rc;
     int i;
@@ -2519,7 +2519,7 @@ void UISkillPane::OnWheel()
 // Codes: 3 a tab was picked (a = pool), 0xC build, 0xE
 // nothing, 0xF refill the list (only for a skill user), 0x23 "use skill"
 // from the popup (a = skill) and the player menu's reply (b = target).
-void UISkillPane::Notify(UIObject* sender, int code, int a, int b)
+void UISkillPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     const char* num[4] = { E3_TEXT("I.S.P.\xb0\xe8\xbf\xad", "I.S.P."), E3_TEXT("E.S.P.\xb0\xe8\xbf\xad", "E.S.P."), E3_TEXT("P.S.P.\xb0\xe8\xbf\xad", "P.S.P."), E3_TEXT("\xb8\xf0\xb5\xce\xba\xb8\xb1\xe2", "All") };  // I.S.P.계열 / E.S.P.계열 / P.S.P.계열 / 모두보기
     RECT rc;
@@ -2722,7 +2722,7 @@ void UIItemDiaryPane::OnLeftUp()
 // Codes: 3 a tab was picked (a = category), 0xC build, 0xE
 // show entry a of the list, 0xF fill the list (a = diary kind, b =
 // category), 0x12 the same as 0xE. Other codes are ignored.
-void UIItemDiaryPane::Notify(UIObject* sender, int code, int a, int b)
+void UIItemDiaryPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
 #if defined(ARC_RELEASE_E3)
     // E3 2001 (English demo), 0x54EF8E: English tab names.
@@ -2987,7 +2987,7 @@ void UIMonsterPane::OnHover()
 // Codes: 3 a tab was picked (a = category), 0xC build, 0xE
 // show entry a of the list, 0xF fill the list (a = diary kind). Other
 // codes are ignored.
-void UIMonsterPane::Notify(UIObject* sender, int code, int a, int b)
+void UIMonsterPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     const char* foe[5] = { E3_TEXT("\xc1\xf6\xbb\xf3\xc7\xfc", "Ground"), E3_TEXT("\xba\xf1\xc7\xe0\xc7\xfc", "Flying"), E3_TEXT("\xc0\xce\xb0\xa3\xc7\xfc", "Human"), E3_TEXT("\xb1\xe2\xb0\xe8\xc7\xfc", "Machine"), E3_TEXT("\xb1\xe2\xc5\xb8", "Etc.") };  // 지상형 / 비행형 / 인간형 / 기계형 / 기타
     RECT rc;
@@ -3173,7 +3173,7 @@ void UIScrapPane::OnWheel()
 // Codes: 3 a tab was picked (a = category), 0xC build, 0xE
 // show entry a of the list, 0xF fill the list (a = diary kind). Other
 // codes are ignored.
-void UIScrapPane::Notify(UIObject* sender, int code, int a, int b)
+void UIScrapPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     const char* foe[6] = { E3_TEXT("\xc0\xce\xb8\xed", "People"), E3_TEXT("\xc1\xf6\xb8\xed", "Location"), E3_TEXT("\xbf\xaa\xbb\xe7", "History"), E3_TEXT("\xb0\xb3\xb3\xe4", "Concept"), E3_TEXT("\xb1\xe2\xc5\xb8", "Etc."), E3_TEXT("\xb8\xf0\xb5\xce\xba\xb8\xb1\xe2", "All") };  // 인명 / 지명 / 역사 / 개념 / 기타 / 모두보기
     RECT rc;
@@ -3357,7 +3357,7 @@ void UITacticsPane::OnHover()
 
 // Codes: 0xC build, 0xF make the cards again. Other codes are
 // ignored.
-void UITacticsPane::Notify(UIObject* sender, int code, int a, int b)
+void UITacticsPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     int i;
 
@@ -3541,7 +3541,7 @@ void UIListBox3d::Clear()
 }
 
 // nothing.
-void UIListBox3d::Notify(UIObject* sender, int code, int a, int b)
+void UIListBox3d::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     }
@@ -3750,7 +3750,7 @@ void UIItemMode::OnRightUp()
 // Only 0xC (build) is handled: it adds the close button,
 // publishes the status bar, and passes the code on to the three tabs
 // and every child (a and b are dropped).
-void UIItemMode::Notify(UIObject* sender, int code, int a, int b)
+void UIItemMode::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code) {
     case 0xc:

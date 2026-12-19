@@ -1764,7 +1764,7 @@ void CArcturusFrame::DrawBattleCaption()
 // Slot 6: the frame's message handler. Message 0 starts a battle: `b` is the line of the
 // battle set in the world script, `c` the line of its event script.
 // The others come from the battle objects and the battle UI.
-void CArcturusFrame::Message(CActor* sender, int msg, int a, int b, int c)
+void CArcturusFrame::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg)
     {

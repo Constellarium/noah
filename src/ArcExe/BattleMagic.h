@@ -30,7 +30,7 @@ public:
     virtual ~CBattleMagic();
     void Init(CBattleActor* user, CBattleActor* target, int spell, int delay);
     virtual bool Update();                                      // slot 4
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // slot 5
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // slot 5
     virtual void Draw(CRC* rc, CMatrix* view);                  // slot 6
     virtual void Slot10();                                      // slot 10, empty
 
@@ -70,7 +70,7 @@ public:
     virtual ~CBattleMagicSpike();
     bool Init(CBattleMagic* owner);
     virtual bool Update();                                      // slot 4
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // slot 5
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // slot 5
     virtual void Slot10();                                      // slot 10, empty
     void Restore();
     void MeshChanged();

@@ -21,6 +21,7 @@
 // After the STL: <string>'s <xlocale> brings in <typeinfo> first (the two
 // share one include guard), so the code throws std::bad_cast as the
 // original does, with the message passed by value.
-#include <typeinfo.h>
+#include <typeinfo>
+using std::type_info;
 
 #endif // ARC_COMMON_H

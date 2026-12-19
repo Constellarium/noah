@@ -115,7 +115,7 @@ void CSession::UseItem(int srcIndex, int srcIsPlayer, int dstIndex, int dstIsPla
             break;
         case 4:
             // BUG-BATTLE-023: an area item gets the x coordinate twice.
-            UseItemPartyToArea(srcIndex, item, posInfo(userObj->m_destX, userObj->m_destZ));
+            { posInfo p(userObj->m_destX, userObj->m_destZ); UseItemPartyToArea(srcIndex, item, p); }
             break;
         case 5:
             UseItemPartyToUnspecified(srcIndex, item);
@@ -149,7 +149,7 @@ void CSession::UseItem(int srcIndex, int srcIsPlayer, int dstIndex, int dstIsPla
             break;
         case 4:
             // The same bug.
-            UseItemEnemyToArea(srcIndex, item, posInfo(userObj->m_destX, userObj->m_destX));
+            { posInfo p(userObj->m_destX, userObj->m_destX); UseItemEnemyToArea(srcIndex, item, p); }
             break;
         case 5:
             UseItemEnemyToUnspecified(srcIndex, item);

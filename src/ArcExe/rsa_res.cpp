@@ -127,7 +127,7 @@ bool CMacroRes::Load(const char* name)
     BYTE verMajor;
     BYTE verMinor;
 #if !defined(ARC_RELEASE_ROTP)
-    char* extension;
+    const char* extension;
 #endif
     int loop;               // the channel index
 #if !defined(ARC_RELEASE_ROTP)

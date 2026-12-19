@@ -110,7 +110,7 @@ int CItemTable::Load(const char* name)
 #if !defined(ARC_FAMILY_2001)
     strcpy(fname[0], name);
     strcpy(fname[1], name);
-    char* suffix = strchr(name, '.');
+    const char* suffix = strchr(name, '.');
     if (suffix) {
         fname[0][suffix - name + 1] = 0;
         fname[1][suffix - name + 1] = 0;

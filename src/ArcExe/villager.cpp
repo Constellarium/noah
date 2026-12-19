@@ -146,7 +146,7 @@ int CVillager::StateStep(int state)
 }
 
 // Slot 5: the script messages.
-void CVillager::Message(CActor* sender, int msg, int a, int b, int c)
+void CVillager::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     C2dActor* partner = (C2dActor*)sender;
 
@@ -484,7 +484,7 @@ bool CDove::Update()
 
 // A bird cannot be talked to: message 0 is dropped, the others go to
 // the villager handler.
-void CDove::Message(CActor* sender, int msg, int a, int b, int c)
+void CDove::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     C2dActor* partner = (C2dActor*)sender;
 
@@ -596,7 +596,7 @@ bool CCrow::Update()
     return true;
 }
 
-void CCrow::Message(CActor* sender, int msg, int a, int b, int c)
+void CCrow::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     C2dActor* partner = (C2dActor*)sender;
 

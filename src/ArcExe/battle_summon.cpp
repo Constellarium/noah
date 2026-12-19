@@ -593,7 +593,7 @@ void CBattleRecall::Slot10()
 
 // Slot 5: 0x2E goes to the shared handler; a hit (0x2712) or an area
 // hit (0x2742) knocks the summon back and takes `a` hit points.
-void CBattleRecall::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleRecall::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 0x2E:

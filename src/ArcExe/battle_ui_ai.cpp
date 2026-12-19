@@ -384,7 +384,7 @@ void CMenuTable::ReplaceRow(int menuId, const char* text, char hotkey,
             break;
     }
     if (j < numRows)
-        m_menus[i].m_rows.erase(&m_menus[i].m_rows[j]);
+        m_menus[i].m_rows.erase(m_menus[i].m_rows.begin() + j);
 
 #if defined(ARC_RELEASE_CHINA)
     // China builds the row in a temporary and copies it into newRow.

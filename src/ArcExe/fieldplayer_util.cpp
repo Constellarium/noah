@@ -18,9 +18,9 @@ CPrototypeMap* GetPrototypeMap()
 // A second prototype of the same class is ignored, and so is leaked.
 void CPrototypeMap::Register(CObject* prototype)
 {
-    if (find(typeid(*prototype).raw_name()) == end())
+    if (find(typeid(*prototype).name()) == end())
     {
-        (*this)[typeid(*prototype).raw_name()] = prototype;
+        (*this)[typeid(*prototype).name()] = prototype;
     }
 }
 

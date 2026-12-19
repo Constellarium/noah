@@ -6,7 +6,7 @@
 
 #include "Common.h"
 #include <io.h>
-#include <typeinfo.h>
+#include <typeinfo>
 #include <ddraw.h>
 #include "App.h"
 #include "DataFile.h"

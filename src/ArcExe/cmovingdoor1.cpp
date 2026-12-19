@@ -36,7 +36,7 @@ bool CMovingDoor1::Update()
     return StateStep(m_state) ? true : false;
 }
 
-void CMovingDoor1::Message(CActor* sender, int msg, int a, int b, int c)
+void CMovingDoor1::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     switch (msg) {
     case 7:     // open

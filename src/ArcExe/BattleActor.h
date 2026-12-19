@@ -22,7 +22,7 @@ public:
     // Slot 4 (inline): keep the object.
     virtual bool Update() { return true; }
     // Slot 5: the shared battle message handler.
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);
     // Slot 6 (inline): draws nothing.
     virtual void Draw(CRC* rc, CMatrix* view) {}
     virtual void Animate();                                 // 8: 004A9B71
@@ -83,7 +83,7 @@ public:
     CBattleActor();                                         // 004AB479
     virtual ~CBattleActor();                                // 004AB62A
     virtual bool Update() = 0;                              // 4: pure (_purecall)
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // 5: 004AC46A
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // 5: 004AC46A
     virtual void Draw(CRC* rc, CMatrix* view);              // 6: 004AB687
     virtual void Slot10();                                  // 10: 004ABF89, frame clamp and the m_68 countdown
     virtual void Integrate();                               // 14: 004AC01C
@@ -143,7 +143,7 @@ public:
     CBattlePlayer();                                        // 00549070
     virtual ~CBattlePlayer();                               // 00549111
     virtual bool Update();                                  // 4: 005496C1
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // 5: 0054BA3B
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // 5: 0054BA3B
     virtual void Draw(CRC* rc, CMatrix* view);              // 6: 0054B9E1
     virtual int  StateStep(int state);                      // 7: 0054A649
     virtual void Animate();                                 // 8: 0054D396
@@ -181,7 +181,7 @@ public:
     CBattleIllusion();                                      // 004ACC86
     virtual ~CBattleIllusion();                             // 004ACCC9
     virtual bool Update();                                  // 4: 004ACED6
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // 5: 004ACFF4
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // 5: 004ACFF4
     virtual void Draw(CRC* rc, CMatrix* view);              // 6: 004AD08B
     virtual void Slot10();                                  // 10: 004ACF6D, copy the owner's pose
     void Init(CBattleActor* owner);                         // 004ACCE5
@@ -232,7 +232,7 @@ public:
     CBattleRecall();
     virtual ~CBattleRecall();
     virtual bool Update();                                      // 4
-    virtual void Message(CActor* sender, int msg, int a, int b, int c);  // 5
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c);  // 5
     virtual void Draw(CRC* rc, CMatrix* view);                  // 6
     virtual void Animate();                                     // 8
     virtual void Slot10();                                      // 10

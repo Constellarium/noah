@@ -839,7 +839,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                     CBattleActor* who = g_session.FindBattleObject(tok[1]);
                     CBattleActor* dest = g_session.FindBattleObject(tok[2]);
                     if (who && dest)
-                        who->Message(0, 0x2729, (int)dest, 0, 0);
+                        who->Message(0, 0x2729, (intptr_t)dest, 0, 0);
                 }
                 else
                     ShowError("move2 actorname destActorName");
@@ -960,7 +960,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                     n2 = tok.GetInt(4);
                 }
                 if (who)
-                    who->Message(0, 0x2731, (int)tok[2].c_str(), n1, n2);
+                    who->Message(0, 0x2731, (intptr_t)tok[2].c_str(), n1, n2);
             }
             else if (tok[0] == "motion")
             {
@@ -1219,9 +1219,9 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                         if (obj)
                         {
                             if (tok.size() == 7)
-                                obj->Message(0, 0x2736, (int)tok[5].c_str(), type, tok.GetInt(6));
+                                obj->Message(0, 0x2736, (intptr_t)tok[5].c_str(), type, tok.GetInt(6));
                             else
-                                obj->Message(0, 0x2736, (int)tok[5].c_str(), type, 100);
+                                obj->Message(0, 0x2736, (intptr_t)tok[5].c_str(), type, 100);
                         }
                     }
                     else if (pos < 0 || pos > 5)

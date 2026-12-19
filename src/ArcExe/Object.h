@@ -68,7 +68,7 @@ public:
     // demangler is not linked in.
     CObject* Create(const type_info& type)
     {
-        return (*this)[type.raw_name()]->Create();
+        return (*this)[type.name()]->Create();
     }
 };
 CPrototypeMap* GetPrototypeMap();

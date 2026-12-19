@@ -38,7 +38,7 @@ public:
     virtual void OnWheel();                     // slot 8: 0060207A, to every child
     // Slot 9: a child reports to its parent. Code 0xC means "build your
     // children".
-    virtual void Notify(UIObject* sender, int code, int a, int b) {}
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b) {}
 
     void AddChild(UIObject* child);             // 00601E26
     void RemoveChild(UIObject* child);          // 00601E4B: delete one child
@@ -183,7 +183,7 @@ public:
     virtual void OnLeftDown();                  // 00607A42
     virtual void OnHover();                     // 00607AFF
     virtual void OnWheel();                     // 00607CF1
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 0060822E
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 0060822E
 
     // Open the box of style `kind` at (x, y) for `owner`,
     // sized to the text set by SetText.
@@ -232,7 +232,7 @@ public:
     virtual void OnRightUp();                   // 006024D2
     virtual void OnWheel();                     // 0060255C
     // Codes 0, 1 and 2 are a mode switch (kept in m_mode).
-    virtual void Notify(UIObject* sender, int code, int a, int b);
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b);
 
 public:
     UIMenu        m_menu;                       // +0x014
@@ -262,7 +262,7 @@ public:
     virtual void OnRightUp();                   // 00597C5B
     virtual void OnHover();                     // 00597948
     virtual void OnWheel();                     // 005979BE
-    virtual void Notify(UIObject* sender, int code, int a, int b); // 00597CD1
+    virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00597CD1
     void Select(int n);                         // 00597761
 
 protected:

@@ -29,7 +29,7 @@ public:
     // Slot 4: one tick. Returning false asks the owner to delete the actor.
     virtual bool Update() { return true; }
     // Slot 5: receive a message. CArcturusActor overrides it.
-    virtual void Message(CActor* sender, int msg, int a, int b, int c) {}
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c) {}
 };
 
 // The name map's create-by-name. It needs the full CActor for the
@@ -47,7 +47,7 @@ inline CActor* CNameMap::CreateActor(std::string name)
 // virtuals first, then Register, then CVector().
 inline void CNameMap::Register(std::string name, const type_info& type)
 {
-    (*this)[name] = type.raw_name();
+    (*this)[name] = type.name();
 }
 
 #endif // ARC_ACTOR_H

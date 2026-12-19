@@ -195,7 +195,7 @@ void UIStatusTab::Rebuild()
 
 // Code 0xC builds the tab icons and the party column; the move menu
 // reports 0 (up) or 1 (down) with the party slot in `a`.
-void UIStatusTab::Notify(UIObject* sender, int code, int a, int b)
+void UIStatusTab::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     int actions[5] = { 2, 0, 1, 3, 4 };
     const char* captions[5] = { "Status", "Item", "Equip", "Magic", "Skill" };
@@ -556,7 +556,7 @@ void UIDiaryTab::Select(int n)
 
 // Code 0xC builds the tab and column icons; 0x20 is the answer of the
 // quit question and returns to the title screen.
-void UIDiaryTab::Notify(UIObject* sender, int code, int a, int b)
+void UIDiaryTab::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     const char* captions[3] = { "Item", "Monster", "Scrap" };
     const char* iconCaptions[3] = { "Records", "Options", "Exit" };
@@ -771,7 +771,7 @@ void UITacticsTab::Select(int n)
 }
 
 // Code 0xC goes to the children and to the page.
-void UITacticsTab::Notify(UIObject* sender, int code, int a, int b)
+void UITacticsTab::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     switch (code)
     {
@@ -1120,7 +1120,7 @@ void UIOptionPane::OnWheel()
 // (mixer line 0x1005, g_session.m_cdVolume) above the wave
 // volume, then font and skin spins as in RotP. The frame texts are a local
 // pointer table.
-void UIOptionPane::Notify(UIObject* sender, int code, int a, int b)
+void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     int i;
 #if defined(ARC_RELEASE_E3)
@@ -1221,7 +1221,7 @@ void UIOptionPane::Notify(UIObject* sender, int code, int a, int b)
     }
 }
 #else
-void UIOptionPane::Notify(UIObject* sender, int code, int a, int b)
+void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 {
     int i;
 

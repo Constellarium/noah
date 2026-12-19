@@ -748,7 +748,7 @@ void CBattleMagic::Slot10()
 // Slot 5. Message 0x3C comes from the spell's effect at its hit frame
 // and decides who is hit; 0x3E is the ground spike saying goodbye;
 // 0x2713 is the target's reply to a hit (a = damage).
-void CBattleMagic::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleMagic::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CBattleActor*   victim;
     CBattleActor*   user;
@@ -1087,7 +1087,7 @@ bool CBattleMagicSpike::Init(CBattleMagic* owner)
 }
 
 // Slot 5. 0x3F: the spell is gone.
-void CBattleMagicSpike::Message(CActor* sender, int msg, int a, int b, int c)
+void CBattleMagicSpike::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c)
 {
     CArcturusActor* pActor = (CArcturusActor*)sender;
 

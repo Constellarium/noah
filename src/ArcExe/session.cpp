@@ -1,3 +1,4 @@
+#include <ctime>
 // Session.cpp - the game data (CSession), first part: battle
 // speeds, levels, the new-game reset, inventory, names and the event
 // flags of the battle scripts.
@@ -1068,14 +1069,7 @@ void CSession::GoToSnapshot()
 int CSession::GetClock()
 {
     // BUG-SAVE-010: the play-time clock treats every month as 31 days.
-    SYSTEMTIME t;
-    FILETIME ft;
-    ULARGE_INTEGER uli;
-    GetSystemTime(&t);
-    SystemTimeToFileTime(&t, &ft);
-    uli.LowPart = ft.dwLowDateTime;
-    uli.HighPart = ft.dwHighDateTime;
-    return (int)(uli.QuadPart / 10000000UI64);
+    return (int)std::time(nullptr);
 }
 
 // Set the default keys for the current control scheme.

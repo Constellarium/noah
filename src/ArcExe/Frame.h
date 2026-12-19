@@ -29,7 +29,7 @@ public:
     virtual void End();         // slot 5, 0043A8FF
     // Slot 6, the message handler. Empty here; CArcturusFrame handles
     // the battle messages.
-    virtual void Message(CActor* sender, int msg, int a, int b, int c) {}
+    virtual void Message(CActor* sender, int msg, intptr_t a, intptr_t b, intptr_t c) {}
 
     CContext* GetContext() { return m_context; }   // 00401FB0
     // Folded with every other function that returns the member at +4.
