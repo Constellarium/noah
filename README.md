@@ -43,7 +43,7 @@ cmake --build build -j$(nproc)
 Dependencies:
 - MinGW-w64 GCC (`g++` with C++20) and CMake 3.20+
 - SDL3 development package (`SDL3` — `SDL3.dll` is required alongside `noah.exe` at runtime; MinGW runtime libraries are linked statically)
-- *(Optional)* FFmpeg development libraries for movie/cutscene playback
+- *(Optional)* LGPL FFmpeg shared development package (for example, a `win64-lgpl-shared` build discovered via `pkg-config`; `avcodec-*.dll`, `avformat-*.dll`, `avutil-*.dll`, `swresample-*.dll`, and `swscale-*.dll` are required alongside `noah.exe` at runtime)
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -51,9 +51,11 @@ cmake --build build
 ./build/noah.exe --smoke-test
 ```
 
+When cross-compiling from Linux with a standalone FFmpeg package, point `PKG_CONFIG_LIBDIR` at its `lib/pkgconfig` directory and pass `-DCMAKE_EXE_LINKER_FLAGS="-L<ffmpeg>/lib"` to CMake so `pkg-config` and the MinGW linker find the import libraries.
+
 ## Running
 
-Place `noah` (Linux) or `noah.exe` and `SDL3.dll` (Windows) in your *Arcturus* directory alongside `data.pak`, or pass `--data-dir`:
+Place `noah` (Linux) or `noah.exe` and `SDL3.dll` — plus the five FFmpeg DLLs if built with FFmpeg — (Windows) in your *Arcturus* directory alongside `data.pak`, or pass `--data-dir`:
 
 ```bash
 ./noah --data-dir /path/to/Arcturus
