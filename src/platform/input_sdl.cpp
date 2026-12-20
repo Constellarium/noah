@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "Common.h"
 #include "Input.h"
 #include "Controller.h"
@@ -65,6 +66,7 @@ static SDL_Scancode vkToScancode(int vk) {
     }
 }
 
+#if !defined(_WIN32)
 SHORT GetAsyncKeyState(int vk) {
     int numKeys = 0;
     const bool* keys = SDL_GetKeyboardState(&numKeys);
@@ -91,6 +93,7 @@ SHORT GetAsyncKeyState(int vk) {
     }
     return 0;
 }
+#endif
 
 int __fastcall AcquireMouse(int /*acquire*/) {
     return 1;

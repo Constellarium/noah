@@ -1,10 +1,9 @@
 #include "platform/settings.h"
-#define GL_GLEXT_PROTOTYPES
 #include "render3d_gl.h"
 #include "App.h"
 #include "Texture.h"
 #include "Sprite.h"
-#include <GL/gl.h>
+#include "render/gl_loader.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <cmath>

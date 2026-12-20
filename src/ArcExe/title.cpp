@@ -388,27 +388,27 @@ void CTitleFrame::DrawMenuText()
     {
         if (g_setupWizard == 100)
         {
-            m_rc->DrawStringInv(1, m_rc->m_height - 19,
+            m_rc->DrawStringInv(1, m_rc->m_height - 37,
                                 Translate("Ver 1.13 \xc7\xd1\xc1\xa4\xc6\xc7"),
                                 0, 255, 255, 255);
-            m_rc->DrawString(0, m_rc->m_height - 20,
+            m_rc->DrawString(0, m_rc->m_height - 38,
                              Translate("Ver 1.13 \xc7\xd1\xc1\xa4\xc6\xc7"),
                              0, 255, 255, 255);
         }
         else if (g_setupWizard == 200)
         {
-            m_rc->DrawStringInv(1, m_rc->m_height - 19,
+            m_rc->DrawStringInv(1, m_rc->m_height - 37,
                                 Translate("Ver 2.00 \xc6\xd0\xc5\xb0\xc1\xf6\xc0\xc7 \xb7\xce\xb8\xc1\xc6\xc7"),
                                 0, 255, 255, 255);
-            m_rc->DrawString(0, m_rc->m_height - 20,
+            m_rc->DrawString(0, m_rc->m_height - 38,
                              Translate("Ver 2.00 \xc6\xd0\xc5\xb0\xc1\xf6\xc0\xc7 \xb7\xce\xb8\xc1\xc6\xc7"),
                              0, 255, 255, 255);
         }
     }
     else
     {
-        m_rc->DrawStringInv(1, m_rc->m_height - 19, "Ver 1.13", 0, 255, 255, 255);
-        m_rc->DrawString(0, m_rc->m_height - 20, "Ver 1.13", 0, 255, 255, 255);
+        m_rc->DrawStringInv(1, m_rc->m_height - 37, "Ver 1.13", 0, 255, 255, 255);
+        m_rc->DrawString(0, m_rc->m_height - 38, "Ver 1.13", 0, 255, 255, 255);
     }
 #else
     // "Ver 1.13 한정판" ("limited edition") when the Limited Edition
@@ -417,27 +417,30 @@ void CTitleFrame::DrawMenuText()
     {
 #if defined(ARC_FAMILY_2001)
         // The 2001 family does not translate.
-        m_rc->DrawStringInv(1, m_rc->m_height - 19,
+        m_rc->DrawStringInv(1, m_rc->m_height - 37,
                             "Ver 1.13 \xc7\xd1\xc1\xa4\xc6\xc7",
                             0, 255, 255, 255);
-        m_rc->DrawString(0, m_rc->m_height - 20,
+        m_rc->DrawString(0, m_rc->m_height - 38,
                          "Ver 1.13 \xc7\xd1\xc1\xa4\xc6\xc7",
                          0, 255, 255, 255);
 #else
-        m_rc->DrawStringInv(1, m_rc->m_height - 19,
+        m_rc->DrawStringInv(1, m_rc->m_height - 37,
                             Translate("Ver 1.13 \xc7\xd1\xc1\xa4\xc6\xc7"),
                             0, 255, 255, 255);
-        m_rc->DrawString(0, m_rc->m_height - 20,
+        m_rc->DrawString(0, m_rc->m_height - 38,
                          Translate("Ver 1.13 \xc7\xd1\xc1\xa4\xc6\xc7"),
                          0, 255, 255, 255);
 #endif
     }
     else
     {
-        m_rc->DrawStringInv(1, m_rc->m_height - 19, "Ver 1.13", 0, 255, 255, 255);
-        m_rc->DrawString(0, m_rc->m_height - 20, "Ver 1.13", 0, 255, 255, 255);
+        m_rc->DrawStringInv(1, m_rc->m_height - 37, "Ver 1.13", 0, 255, 255, 255);
+        m_rc->DrawString(0, m_rc->m_height - 38, "Ver 1.13", 0, 255, 255, 255);
     }
 #endif
+
+    m_rc->DrawStringInv(1, m_rc->m_height - 19, "NOAH Ver. 0.1.0", 0, 255, 255, 255);
+    m_rc->DrawString(0, m_rc->m_height - 20, "NOAH Ver. 0.1.0", 0, 255, 255, 255);
 }
 
 // What the mouse is over. A row number (0 and up) on the

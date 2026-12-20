@@ -1,4 +1,3 @@
-#define GL_GLEXT_PROTOTYPES
 #include "Common.h"
 #include "App.h"
 #include "DataFile.h"
@@ -12,7 +11,7 @@
 #include "Actor3d.h"
 #include "render3d_gl.h"
 #include <map>
-#include <GL/gl.h>
+#include "render/gl_loader.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <cstdint>

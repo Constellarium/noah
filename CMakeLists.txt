@@ -11,6 +11,7 @@ find_package(OpenGL REQUIRED)
 
 add_library(noah_platform STATIC
     src/platform/platform_sdl.cpp
+    src/render/gl_loader.cpp
     src/platform/compat_win32.cpp
     src/platform/input_sdl.cpp
     src/platform/app_sdl.cpp
@@ -149,6 +150,7 @@ add_library(noah_game OBJECT
     src/ArcExe/world_skill.cpp
     src/ArcExe/worldmap.cpp
 )
+target_link_libraries(noah_game PRIVATE SDL3::SDL3)
 target_include_directories(noah_game PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ArcExe
@@ -178,4 +180,8 @@ else()
     target_compile_options(noah PRIVATE -w)
     # Legacy game code is still being modernized; keep warnings quiet on noah_game for now.
     target_compile_options(noah_game PRIVATE -w)
+endif()
+
+if(MINGW)
+    target_link_libraries(noah PRIVATE winmm -static-libgcc -static-libstdc++ -Wl,-Bstatic,--whole-archive -lwinpthread -Wl,--no-whole-archive,-Bdynamic)
 endif()

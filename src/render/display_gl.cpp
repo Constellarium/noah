@@ -1,4 +1,3 @@
-#define GL_GLEXT_PROTOTYPES
 #include "Common.h"
 #include "App.h"
 #include "DataFile.h"
@@ -14,7 +13,7 @@
 #include "platform/settings.h"
 extern int g_uiLeft;
 extern int g_uiTop;
-#include <GL/gl.h>
+#include "render/gl_loader.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <cmath>

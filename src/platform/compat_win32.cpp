@@ -1,5 +1,5 @@
-#define NOAH_NO_STDIO_WRAP
 #if !defined(_WIN32)
+#define NOAH_NO_STDIO_WRAP
 
 #include "Common.h"
 #include <SDL3/SDL.h>
@@ -124,7 +124,6 @@ bool __fastcall AssertFailed(const char* expr, const char* msg, const char* file
     return false;
 }
 
-#endif
 
 DWORD timeGetTime() {
     return static_cast<DWORD>(SDL_GetTicks());
@@ -243,3 +242,29 @@ std::string resolvePath(const char* rawPath, bool forWrite) {
     return p;
 }
 } // namespace noah
+
+#else
+#include <string>
+#include <direct.h>
+
+namespace noah {
+static std::string s_dataDir;
+
+void setDataDir(const std::string& dir) {
+    s_dataDir = dir;
+    if (!dir.empty()) {
+        _chdir(dir.c_str());
+    }
+}
+
+std::string resolvePath(const char* rawPath, bool /*forWrite*/) {
+    if (!rawPath || !*rawPath) return "";
+    std::string p(rawPath);
+    if (!s_dataDir.empty() && p.size() >= 2 && p[1] != ':' && p[0] != '\\' && p[0] != '/') {
+        std::string sep = (s_dataDir.back() == '\\' || s_dataDir.back() == '/') ? "" : "\\";
+        return s_dataDir + sep + p;
+    }
+    return p;
+}
+} // namespace noah
+#endif

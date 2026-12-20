@@ -1,6 +1,7 @@
 #include "platform/platform.h"
 
 #include <SDL3/SDL.h>
+#include "render/gl_loader.h"
 #include <cstdio>
 
 namespace noah {
@@ -47,13 +48,20 @@ bool Platform::Init(const WindowConfig& config)
     m_glContext = ctx;
 
     SDL_GL_MakeCurrent(m_window, ctx);
+    if (!noah::gl::loadFunctions()) {
+        std::fprintf(stderr, "NOAH: failed to load OpenGL functions\n");
+        Shutdown();
+        return false;
+    }
     SDL_GL_SetSwapInterval(config.vsync ? 1 : 0);
     SDL_GetWindowSizeInPixels(m_window, &m_width, &m_height);
+    SDL_HideCursor();
     return true;
 }
 
 void Platform::Shutdown()
 {
+    SDL_ShowCursor();
     if (m_glContext) {
         SDL_GL_DestroyContext(static_cast<SDL_GLContext>(m_glContext));
         m_glContext = nullptr;

@@ -25,3 +25,13 @@
 using std::type_info;
 
 #endif // ARC_COMMON_H
+
+#if defined(_WIN32) && !defined(NOAH_WIN32_MINMAX_GUARD)
+#define NOAH_WIN32_MINMAX_GUARD
+#include <algorithm>
+#include <type_traits>
+template <typename A, typename B>
+inline typename std::common_type<A, B>::type min(A a, B b) { return a < b ? a : b; }
+template <typename A, typename B>
+inline typename std::common_type<A, B>::type max(A a, B b) { return a > b ? a : b; }
+#endif

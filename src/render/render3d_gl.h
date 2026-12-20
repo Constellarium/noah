@@ -2,7 +2,7 @@
 
 #include "Common.h"
 #include "RC.h"
-#include <GL/gl.h>
+#include "render/gl_loader.h"
 #include <cstddef>
 
 namespace noah::gl {

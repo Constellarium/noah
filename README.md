@@ -14,24 +14,23 @@ This repository contains code only and **does not ship any game assets** (`data.
 
 ## Status
 
-Playable native Linux build (C++20, CMake, SDL3, OpenGL 3.3 Core):
+Playable native Linux and Windows builds (C++20, CMake, SDL3, OpenGL 3.3 Core):
 
 - **Rendering:** Hardware-accelerated OpenGL 3.3 3D/2D renderer with configurable resolution, 4:3 / 16:9 aspect ratio, whole-integer UI scaling (`1x`–`4x`), separate texture and sprite filtering (`nearest` / `linear`), VSync, and an optional FPS counter.
 - **Audio & Video:** SDL3 audio playback for SFX and BGM (`.wav` / `.mp3` / `.ogg`), plus optional dynamically linked FFmpeg decoding for AVI movies and cutscenes.
 - **Settings & Persistence:** In-game Display and Audio options on the Title Screen and in the Diary menu, saved to `noah.ini` in the game directory.
 - **Screenshots & Saves:** Native BMP screenshots and save-slot thumbnail capture.
-- **Next up:** Keybindings, framerate/pacing options, and Windows / cross-platform builds (OpenGL function loader).
+- **Next up:** Keybindings, framerate/pacing options, and broader platform support.
 
-## Building (Linux)
+## Building
 
-### Dependencies
+### Linux
 
+Dependencies:
 - C++20 compiler (`g++` or `clang++`) and CMake 3.20+
 - SDL3 development libraries (`SDL3`)
 - OpenGL development libraries
 - *(Optional)* FFmpeg development libraries (`libavformat`, `libavcodec`, `libswscale`, `libswresample`, `libavutil`) for movie/cutscene playback
-
-### Build
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -39,15 +38,28 @@ cmake --build build -j$(nproc)
 ./build/noah --smoke-test
 ```
 
+### Windows (MSYS2 / MinGW-w64)
+
+Dependencies:
+- MinGW-w64 GCC (`g++` with C++20) and CMake 3.20+
+- SDL3 development package (`SDL3` — `SDL3.dll` is required alongside `noah.exe` at runtime; MinGW runtime libraries are linked statically)
+- *(Optional)* FFmpeg development libraries for movie/cutscene playback
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/noah.exe --smoke-test
+```
+
 ## Running
 
-Place the `noah` binary in your *Arcturus* directory (alongside `data.pak`), or pass `--data-dir`:
+Place `noah` (Linux) or `noah.exe` and `SDL3.dll` (Windows) in your *Arcturus* directory alongside `data.pak`, or pass `--data-dir`:
 
 ```bash
 ./noah --data-dir /path/to/Arcturus
 ```
 
-Run `./noah --help` for all command-line options (`--fullscreen`, `--windowed`, `--width`, `--height`, `--scale`, `--aspect`, `--ui-scale`, `--filter`, `--vsync`/`--no-vsync`, `--fps`, `--no-sound`, `--no-music`, `--mute`, `--sfx-volume`, `--music-volume`, `--skip-intro`, `--skip-logo`, `--edition`, `--mod`). Press `Alt+Enter` or `F11` at any time to toggle fullscreen.
+Run `noah --help` for all command-line options (`--fullscreen`, `--windowed`, `--width`, `--height`, `--scale`, `--aspect`, `--ui-scale`, `--filter`, `--vsync`/`--no-vsync`, `--fps`, `--no-sound`, `--no-music`, `--mute`, `--sfx-volume`, `--music-volume`, `--skip-intro`, `--skip-logo`, `--edition`, `--mod`). Press `Alt+Enter` or `F11` at any time to toggle fullscreen.
 
 ## Community
 
