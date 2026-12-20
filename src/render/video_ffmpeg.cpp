@@ -62,6 +62,150 @@ inline IDirect3DTexture2* glToPtr(GLuint tex) {
 
 #ifdef NOAH_HAVE_FFMPEG
 
+// Unscramble Arcturus's access-key-protected Indeo 5 (IV50) keyframes in place
+// so stock FFmpeg decodes them without external codecs.
+// Access key from CAviPlayer::SetIndeoOptions (0x015A2D75) yields LCG parameters
+// k2 = 0x79F5, k3_init = (~0x015A2D75) >> 16 = 0xFEA5.
+struct Iv50BitReader {
+    const uint8_t* data;
+    size_t bitLen;
+    size_t bitPos = 0;
+
+    bool read(int n, uint32_t& out) {
+        if (n < 0 || n > 32 || bitPos + static_cast<size_t>(n) > bitLen) return false;
+        uint32_t v = 0;
+        for (int i = 0; i < n; ++i) {
+            uint32_t b = (data[bitPos >> 3] >> (bitPos & 7)) & 1u;
+            v |= (b << i);
+            ++bitPos;
+        }
+        out = v;
+        return true;
+    }
+
+    bool skip(size_t n) {
+        if (bitPos + n > bitLen) return false;
+        bitPos += n;
+        return true;
+    }
+
+    void align() {
+        if (bitPos & 7) bitPos = (bitPos + 7) & ~size_t(7);
+    }
+};
+
+void unprotectIndeo5Packet(AVPacket* pkt) {
+    if (!pkt || !pkt->data || pkt->size < 16) return;
+    if ((pkt->data[0] & 0x1F) != 0x1F) return;
+    if (((pkt->data[0] >> 5) & 7) != 0) return;  // INTRA frames only
+    const uint8_t gopFlags = pkt->data[2];
+    if ((gopFlags & 0x20) == 0) return;          // IVI5_IS_PROTECTED
+
+    Iv50BitReader br{ pkt->data, static_cast<size_t>(pkt->size) * 8, 24 };
+    uint32_t tmp = 0;
+    uint32_t gopHdrSize = 0;
+    if ((gopFlags & 0x01) && !br.read(16, gopHdrSize)) return;
+    const size_t lockWordOff = br.bitPos >> 3;
+    if (!br.skip(32)) return;  // lock_word
+    if ((gopFlags & 0x40) && !br.skip(2)) return;
+
+    uint32_t lumaLevels = 0, chromaLevels = 0, picSizeIdx = 0;
+    if (!br.read(2, lumaLevels) || !br.read(1, chromaLevels) || !br.read(4, picSizeIdx)) return;
+    if (picSizeIdx == 15 && !br.skip(26)) return;
+
+    const uint32_t bandCounts[2] = { lumaLevels * 3u + 1u, chromaLevels * 3u + 1u };
+    for (uint32_t nb : bandCounts) {
+        for (uint32_t b = 0; b < nb; ++b) {
+            if (!br.skip(3)) return;
+            uint32_t transFlag = 0;
+            if (!br.read(1, transFlag)) return;
+            if (transFlag && !br.skip(2)) return;
+            if (!br.skip(2)) return;
+        }
+    }
+    if (gopFlags & 0x08) {
+        if (!br.skip(3)) return;
+        uint32_t colorFlag = 0;
+        if (!br.read(1, colorFlag)) return;
+        if (colorFlag && !br.skip(24)) return;
+    }
+    br.align();
+    if (!br.skip(23)) return;
+    uint32_t gopExtFlag = 0;
+    if (!br.read(1, gopExtFlag)) return;
+    if (gopExtFlag) {
+        do {
+            if (!br.read(16, tmp)) return;
+        } while (tmp & 0x8000u);
+    }
+    br.align();
+
+    uint32_t frameFlags = 0;
+    if (!br.read(8, frameFlags)) return;
+    size_t picHdrSizeOff = 0;
+    uint32_t picHdrSize = 0;
+    if (frameFlags & 0x01) {
+        picHdrSizeOff = br.bitPos >> 3;
+        if (!br.read(24, picHdrSize)) return;
+    }
+    if ((frameFlags & 0x10) && !br.skip(16)) return;
+    if (frameFlags & 0x20) {
+        uint32_t extLen = 0;
+        do {
+            if (!br.read(8, extLen)) return;
+            if (!br.skip(static_cast<size_t>(extLen) * 8)) return;
+        } while (extLen != 0);
+    }
+    if (frameFlags & 0x40) {
+        uint32_t sel = 0;
+        if (!br.read(3, sel)) return;
+        if (sel == 7) {
+            uint32_t numRows = 0;
+            if (!br.read(4, numRows)) return;
+            if (!br.skip(static_cast<size_t>(numRows) * 4)) return;
+        }
+    }
+    if (!br.skip(3)) return;
+    br.align();
+
+    const size_t band0Off = br.bitPos >> 3;
+    const size_t encOff = band0Off + 1 + ((frameFlags & 0x80) ? 3 : 0);
+    if (encOff >= static_cast<size_t>(pkt->size)) return;
+
+    if (av_packet_make_writable(pkt) < 0) return;
+    uint8_t* data = pkt->data;
+
+    // Decrypt first 64 bytes of band 0 (16-bit LE words).
+    const size_t encLen = std::min<size_t>(64, static_cast<size_t>(pkt->size) - encOff) & ~size_t(1);
+    uint16_t k3 = 0xFEA5u;
+    constexpr uint16_t k2 = 0x79F5u;
+    for (size_t i = 0; i < encLen; i += 2) {
+        k3 = static_cast<uint16_t>(k3 * k2 + 1u);
+        uint16_t w = static_cast<uint16_t>(data[encOff + i] | (data[encOff + i + 1] << 8));
+        w ^= k3;
+        data[encOff + i]     = static_cast<uint8_t>(w & 0xFFu);
+        data[encOff + i + 1] = static_cast<uint8_t>(w >> 8);
+    }
+
+    if ((frameFlags & 0x01) && picHdrSize >= 4) {
+        const uint32_t newSize = picHdrSize - 4;
+        data[picHdrSizeOff]     = static_cast<uint8_t>(newSize & 0xFFu);
+        data[picHdrSizeOff + 1] = static_cast<uint8_t>((newSize >> 8) & 0xFFu);
+        data[picHdrSizeOff + 2] = static_cast<uint8_t>((newSize >> 16) & 0xFFu);
+    }
+    if ((gopFlags & 0x01) && gopHdrSize >= 4) {
+        const uint16_t newSize = static_cast<uint16_t>(gopHdrSize - 4);
+        data[3] = static_cast<uint8_t>(newSize & 0xFFu);
+        data[4] = static_cast<uint8_t>(newSize >> 8);
+    }
+    data[2] &= static_cast<uint8_t>(~0x20u);
+
+    std::memmove(data + lockWordOff, data + lockWordOff + 4,
+                 static_cast<size_t>(pkt->size) - (lockWordOff + 4));
+    pkt->size -= 4;
+    std::memset(data + pkt->size, 0, 4);
+}
+
 struct FfmpegVideoDecoder {
     AVFormatContext* fmtCtx = nullptr;
     AVCodecContext*  videoCtx = nullptr;
@@ -281,6 +425,9 @@ struct FfmpegVideoDecoder {
             }
 
             if (pkt->stream_index == videoStream) {
+                if (videoCtx->codec_id == AV_CODEC_ID_INDEO5) {
+                    unprotectIndeo5Packet(pkt);
+                }
                 avcodec_send_packet(videoCtx, pkt);
             } else if (audioCtx && pkt->stream_index == audioStreamIdx) {
                 if (avcodec_send_packet(audioCtx, pkt) >= 0) {
