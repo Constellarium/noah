@@ -375,8 +375,8 @@ void CArcturusFrame::UpdateField()
         return;
     }
 
-    // F2: the menu.
-    if (IsKeyDown(VK_F2) && m_playLock == 0 && m_menuAllowed
+    // F2: the menu (ignore if F1 is held simultaneously so F1+F2 doesn't ping-pong).
+    if (IsKeyDown(VK_F2) && !IsKeyDown(VK_F1) && m_playLock == 0 && m_menuAllowed
         && m_messageState == 0 && m_choiceCount == 0)
     {
         s_request = 1;

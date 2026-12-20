@@ -1,3 +1,4 @@
+#include "platform/settings.h"
 #define GL_GLEXT_PROTOTYPES
 #include "render3d_gl.h"
 #include "App.h"
@@ -223,7 +224,10 @@ void draw3DTriangles(GLuint tex, const CScreenVertex* verts, size_t vertCount, c
     GLuint bindTex = tex ? tex : s_whiteTex3d;
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, bindTex);
-    GLint filter = (state.linear && (g_noahTextureFilter || !g_m)) ? GL_LINEAR : GL_NEAREST;
+    bool wantLinear = state.isSprite
+        ? (noah::settings::current().spriteFilter == noah::FilterMode::Linear)
+        : (state.linear && noah::settings::current().textureFilter == noah::FilterMode::Linear);
+    GLint filter = wantLinear ? GL_LINEAR : GL_NEAREST;
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
 
@@ -240,6 +244,14 @@ void draw3DTriangles(GLuint tex, const CScreenVertex* verts, size_t vertCount, c
     glDisable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
     glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+}
+
+static float s_screen2DW = 640.0f;
+static float s_screen2DH = 480.0f;
+
+void setScreenSize2D(float w, float h) {
+    s_screen2DW = (w > 0.0f) ? w : 640.0f;
+    s_screen2DH = (h > 0.0f) ? h : 480.0f;
 }
 
 void draw2DPrimitives(GLenum mode, GLuint tex, const Vertex2D* verts, size_t vertCount,
@@ -273,7 +285,7 @@ void draw2DPrimitives(GLenum mode, GLuint tex, const Vertex2D* verts, size_t ver
                         GL_ZERO, GL_ONE);
 
     glUseProgram(s_prog3d);
-    glUniform2f(s_uScreen, 640.0f, 480.0f);
+    glUniform2f(s_uScreen, s_screen2DW, s_screen2DH);
     glUniform1i(s_uTex, 0);
     glUniform1f(s_uAlphaRef, -1.0f);
     glUniform1i(s_uFogEnable, 0);
@@ -282,7 +294,7 @@ void draw2DPrimitives(GLenum mode, GLuint tex, const Vertex2D* verts, size_t ver
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, bindTex);
     if (tex) {
-        GLint f = linear ? GL_LINEAR : GL_NEAREST;
+        GLint f = (linear && noah::settings::current().spriteFilter == noah::FilterMode::Linear) ? GL_LINEAR : GL_NEAREST;
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, f);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, f);
     }
@@ -617,7 +629,8 @@ void CRC::DrawDepthSprites() {
     st.alphaRef   = 240.0f / 255.0f;
     st.blend      = noah::gl::BlendMode3D::Alpha;
     st.fog        = true;
-    st.linear     = (g_noahSpriteFilter != 0);
+    st.linear     = true;
+    st.isSprite   = true;
     st.screenW    = m_width;
     st.screenH    = m_height;
 
@@ -877,7 +890,8 @@ void CRC::DrawOverlay() {
     st.alphaRef   = -1.0f;
     st.blend      = noah::gl::BlendMode3D::Alpha;
     st.fog        = false;
-    st.linear     = (g_noahSpriteFilter != 0);
+    st.linear     = true;
+    st.isSprite   = true;
     st.screenW    = m_width;
     st.screenH    = m_height;
 

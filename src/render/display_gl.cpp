@@ -11,6 +11,9 @@
 #include "GameData.h"
 #include "platform/platform.h"
 #include "render/render3d_gl.h"
+#include "platform/settings.h"
+extern int g_uiLeft;
+extern int g_uiTop;
 #include <GL/gl.h>
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -73,7 +76,8 @@ static void drawQuad4(GLuint tex,
         {x2, y2, u1, v1, r, g, b, a},
         {x3, y3, u0, v1, r, g, b, a},
     };
-    draw2DPrimitives(GL_TRIANGLES, tex, verts, 6, additive, g_noahSpriteFilter != 0);
+    draw2DPrimitives(GL_TRIANGLES, tex, verts, 6, additive,
+                     noah::settings::current().spriteFilter == noah::FilterMode::Linear);
 }
 
 static void drawQuad(GLuint tex, float x0, float y0, float x1, float y1,
@@ -92,8 +96,8 @@ static void drawTriangle2D(const CScreenVertex* v) {
     draw2DPrimitives(GL_TRIANGLES, 0, verts, 3, false, false);
 }
 
-void drawFullscreenTexture(GLuint tex, int /*texW*/, int /*texH*/) {
-    drawQuad(tex, 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, false);
+void drawFullscreenTexture(GLuint tex, int w, int h) {
+    drawQuad(tex, 0.0f, 0.0f, static_cast<float>(w > 0 ? w : 640), static_cast<float>(h > 0 ? h : 480), 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, false);
 }
 
 static void drawLine2D(float x0, float y0, float x1, float y1, DWORD color) {
@@ -237,6 +241,9 @@ HRESULT C3dDevice::Release() { return S_OK; }
 HRESULT C3dDevice::ShowFrame() {
     if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
         SDL_GL_SwapWindow(win);
+        if (noah::settings::current().vsync) {
+            glFinish();
+        }
     }
     return S_OK;
 }
@@ -273,12 +280,52 @@ void C3dDevice::DeleteRC(CRC* rc) {
 void PrepareMessageBox() {}
 
 // --- CRC ---
+static void clearViewportMargins(int fbW, int fbH, int vx, int vy, int vw, int vh) {
+    if (vx <= 0 && vy <= 0 && vw >= fbW && vh >= fbH) return;
+    glEnable(GL_SCISSOR_TEST);
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    if (vx > 0) {
+        glScissor(0, 0, vx, fbH);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
+    int rightX = vx + vw;
+    if (rightX < fbW) {
+        glScissor(rightX, 0, fbW - rightX, fbH);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
+    if (vy > 0) {
+        glScissor(0, 0, fbW, vy);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
+    int topY = vy + vh;
+    if (topY < fbH) {
+        glScissor(0, topY, fbW, fbH - topY);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
+    glDisable(GL_SCISSOR_TEST);
+}
+
 int CRC::BeginScene() {
     int w = 640, h = 480;
     if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
         SDL_GetWindowSizeInPixels(win, &w, &h);
     }
-    glViewport(0, 0, w, h);
+    int vx = 0, vy = 0, vw = w, vh = h;
+    noah::settings::computeViewport(w, h, vx, vy, vw, vh);
+
+    int lw = 640, lh = 480;
+    noah::settings::computeLogicalResolution(vw, vh, lw, lh);
+    if (m_width != lw || m_height != lh) {
+        SetSize(lw, lh);
+        g_uiLeft     = m_halfWidth - 320;
+        g_uiTop      = m_halfHeight - 240;
+        g_h.m_dwRenderWidth  = static_cast<DWORD>(lw);
+        g_h.m_dwRenderHeight = static_cast<DWORD>(lh);
+    }
+    noah::gl::setScreenSize2D(static_cast<float>(m_width), static_cast<float>(m_height));
+
+    clearViewportMargins(w, h, vx, vy, vw, vh);
+    glViewport(vx, vy, vw, vh);
     g_facesDrawn = 0;
     return 1;
 }
@@ -286,13 +333,61 @@ int CRC::BeginScene() {
 void CRC::EndScene() {}
 
 void CRC::Clear(int clearColor) {
+    int w = 640, h = 480;
+    if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
+        SDL_GetWindowSizeInPixels(win, &w, &h);
+    }
+    glDisable(GL_SCISSOR_TEST);
+    glViewport(0, 0, w, h);
     glDepthMask(GL_TRUE);
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     if (clearColor) glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     else glClear(GL_DEPTH_BUFFER_BIT);
+    int vx = 0, vy = 0, vw = w, vh = h;
+    noah::settings::computeViewport(w, h, vx, vy, vw, vh);
+    glViewport(vx, vy, vw, vh);
 }
 
 void CRC::Present() {
+    static uint64_t s_fpsWindowStart = 0;
+    static int      s_fpsFrames      = 0;
+    static int      s_fpsDisplay     = 0;
+
+    uint64_t nowNs = SDL_GetTicksNS();
+    if (s_fpsWindowStart == 0) {
+        s_fpsWindowStart = nowNs;
+    }
+    ++s_fpsFrames;
+    uint64_t elapsedNs = nowNs - s_fpsWindowStart;
+    if (elapsedNs >= 250000000ULL) {
+        s_fpsDisplay = static_cast<int>((static_cast<double>(s_fpsFrames) * 1e9 / static_cast<double>(elapsedNs)) + 0.5);
+        s_fpsFrames = 0;
+        s_fpsWindowStart = nowNs;
+    }
+
+    int w = 640, h = 480;
+    if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
+        SDL_GetWindowSizeInPixels(win, &w, &h);
+    }
+    int vx = 0, vy = 0, vw = w, vh = h;
+    noah::settings::computeViewport(w, h, vx, vy, vw, vh);
+
+    if (noah::settings::current().showFps) {
+        int lw = 640, lh = 480;
+        noah::settings::computeLogicalResolution(vw, vh, lw, lh);
+        glViewport(vx, vy, vw, vh);
+        noah::gl::setScreenSize2D(static_cast<float>(lw), static_cast<float>(lh));
+        glDisable(GL_DEPTH_TEST);
+        char fpsBuf[32];
+        std::snprintf(fpsBuf, sizeof(fpsBuf), "%d FPS", s_fpsDisplay);
+        int textW = static_cast<int>(std::strlen(fpsBuf)) * 8;
+        int fx = std::max(4, lw - textW - 10);
+        int fy = lh - 22;
+        DrawString(fx + 1, fy + 1, fpsBuf, 0, 0, 0, 0);
+        DrawString(fx,     fy,     fpsBuf, 0, 255, 255, 255);
+    }
+
+    clearViewportMargins(w, h, vx, vy, vw, vh);
     m_frame++;
     g_facesDrawn = 0;
     g_h.ShowFrame();
@@ -304,7 +399,7 @@ void CRC::Unlock() { g_backBufferLocked = 0; }
 
 void CRC::Dim(float amount) {
     float alpha = std::clamp(amount, 0.0f, 1.0f);
-    noah::gl::drawQuad(0, 0.0f, 0.0f, 640.0f, 480.0f,
+    noah::gl::drawQuad(0, 0.0f, 0.0f, static_cast<float>(m_width > 0 ? m_width : 640), static_cast<float>(m_height > 0 ? m_height : 480),
                        0.0f, 0.0f, 1.0f, 1.0f,
                        0.0f, 0.0f, 0.0f, alpha, false);
 }
@@ -602,6 +697,10 @@ void CRC::DrawMovie(RECT* rc, IDirect3DTexture2* left, IDirect3DTexture2* right,
     }
 }
 static GLuint s_savedRectTex[4] = {0, 0, 0, 0};
+static int s_savedRectW[4]      = {0, 0, 0, 0};
+static int s_savedRectH[4]      = {0, 0, 0, 0};
+static int s_savedScreenW[4]    = {0, 0, 0, 0};
+static int s_savedScreenH[4]    = {0, 0, 0, 0};
 
 static void freeSavedRectTextures() {
     for (int i = 0; i < 4; ++i) {
@@ -609,25 +708,34 @@ static void freeSavedRectTextures() {
             if (glIsTexture(s_savedRectTex[i])) glDeleteTextures(1, &s_savedRectTex[i]);
             s_savedRectTex[i] = 0;
         }
+        s_savedRectW[i] = s_savedRectH[i] = 0;
+        s_savedScreenW[i] = s_savedScreenH[i] = 0;
     }
 }
 
 int CRC::SaveRect(int slot, int left, int top, int right, int bottom) {
     if (slot < 0 || slot >= 4) return 0;
+    s_savedRectW[slot] = right - left;
+    s_savedRectH[slot] = bottom - top;
+    s_savedScreenW[slot] = m_width;
+    s_savedScreenH[slot] = m_height;
     if (right <= left || bottom <= top) return 1;
 
-    int vw = m_width > 0 ? m_width : 640;
-    int vh = m_height > 0 ? m_height : 480;
-    int fbW = vw, fbH = vh;
+    int lw = m_width > 0 ? m_width : 640;
+    int lh = m_height > 0 ? m_height : 480;
+    int fbW = lw, fbH = lh;
     if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
         SDL_GetWindowSizeInPixels(win, &fbW, &fbH);
     }
     if (fbW <= 0 || fbH <= 0) return 0;
 
-    int px0 = std::clamp(left * fbW / vw, 0, fbW);
-    int px1 = std::clamp(right * fbW / vw, 0, fbW);
-    int pyTop = std::clamp(top * fbH / vh, 0, fbH);
-    int pyBot = std::clamp(bottom * fbH / vh, 0, fbH);
+    int vx = 0, vy = 0, vw = fbW, vh = fbH;
+    noah::settings::computeViewport(fbW, fbH, vx, vy, vw, vh);
+
+    int px0 = vx + std::clamp(left * vw / lw, 0, vw);
+    int px1 = vx + std::clamp(right * vw / lw, 0, vw);
+    int pyTop = std::clamp(top * vh / lh, 0, vh);
+    int pyBot = std::clamp(bottom * vh / lh, 0, vh);
     int pw = px1 - px0;
     int ph = pyBot - pyTop;
     if (pw <= 0 || ph <= 0) return 1;
@@ -635,7 +743,7 @@ int CRC::SaveRect(int slot, int left, int top, int right, int bottom) {
     std::vector<uint8_t> pixels(static_cast<size_t>(pw) * ph * 4);
     glReadBuffer(GL_BACK);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(px0, fbH - pyBot, pw, ph, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glReadPixels(px0, vy + (vh - pyBot), pw, ph, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
 
     glActiveTexture(GL_TEXTURE0);
     if (!s_savedRectTex[slot] || !glIsTexture(s_savedRectTex[slot])) {
@@ -656,7 +764,19 @@ int CRC::SaveRect(int slot, int left, int top, int right, int bottom) {
 int CRC::RestoreRect(int slot, int left, int top, int right, int bottom) {
     if (slot < 0 || slot >= 4) return 0;
     if (right <= left || bottom <= top) return 1;
-    if (!s_savedRectTex[slot] || !glIsTexture(s_savedRectTex[slot])) return 0;
+    // If resolution, UI scale, aspect ratio, or fullscreen changed while the Diary
+    // was open, the saved border strip no longer matches the new geometry. Fill with
+    // a clean dark backdrop instead of stretching stale pixels.
+    if (!s_savedRectTex[slot] || !glIsTexture(s_savedRectTex[slot]) ||
+        s_savedRectW[slot] != (right - left) || s_savedRectH[slot] != (bottom - top) ||
+        s_savedScreenW[slot] != m_width || s_savedScreenH[slot] != m_height) {
+        noah::gl::drawQuad(0,
+                           static_cast<float>(left), static_cast<float>(top),
+                           static_cast<float>(right), static_cast<float>(bottom),
+                           0.0f, 0.0f, 1.0f, 1.0f,
+                           0.0f, 0.0f, 0.0f, 1.0f, false);
+        return 1;
+    }
 
     // glReadPixels stored rows bottom-to-top, so flip V (1 -> 0) when blitting back.
     noah::gl::drawQuad(s_savedRectTex[slot],

@@ -677,7 +677,7 @@ void CDispBmp::Load(CBitmapRes* bmp) {
 void CDispBmp::Draw() {
     GLuint tex = static_cast<GLuint>(reinterpret_cast<uintptr_t>(m_surface));
     if (tex) {
-        noah::gl::drawFullscreenTexture(tex, 640, 480);
+        noah::gl::drawFullscreenTexture(tex, g_h.m_dwRenderWidth ? static_cast<int>(g_h.m_dwRenderWidth) : 640, g_h.m_dwRenderHeight ? static_cast<int>(g_h.m_dwRenderHeight) : 480);
     }
 }
 

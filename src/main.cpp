@@ -26,6 +26,7 @@
 #include "ArcturusView.h"
 #include "3dContext.h"
 #include "platform/platform.h"
+#include "platform/settings.h"
 #include "render/renderer.h"
 
 #include <SDL3/SDL.h>
@@ -57,10 +58,13 @@ static void PrintUsage(const char* prog) {
         "\n"
         "Display:\n"
         "  --fullscreen, -f       Start in fullscreen mode (Alt+Enter or F11 toggles)\n"
-        "  --windowed             Start in windowed mode (default)\n"
-        "  --width <px>           Initial window width (default: 640)\n"
-        "  --height <px>          Initial window height (default: 480)\n"
+        "  --windowed             Start in windowed mode\n"
+        "  --width <px>           Initial window width (default: 800)\n"
+        "  --height <px>          Initial window height (default: 600)\n"
         "  --scale <n>            Multiply 640x480 by n (e.g. --scale 2 -> 1280x960)\n"
+        "  --aspect <ratio>       Aspect ratio: 4:3 (default), 16:9\n"
+        "  --ui-scale <n>         Whole-integer UI scale: 1 (default), 2, 3, 4\n"
+        "  --filter <mode>        Texture filtering: nearest (default), linear\n"
         "  --vsync / --no-vsync   Enable or disable VSync (default: on)\n"
         "  --fps <n>              Target frame rate cap (default: 60)\n"
         "\n"
@@ -163,18 +167,21 @@ int main(int argc, char** argv) {
     std::string startScene = "logo";
     std::string edition = "jp-dvd";
 
-    noah::WindowConfig cfg;
-    cfg.title = "NOAH - Arcturus";
-    cfg.width = 640;
-    cfg.height = 480;
-    cfg.fullscreen = false;
-    cfg.vsync = true;
-
-    int targetFps = 60;
-    bool enableSound = true;
-    bool enableMusic = true;
-    float sfxVolume = 1.0f;
-    float musicVolume = 1.0f;
+    // Pre-scan --data-dir so noah.ini is loaded from the data directory first.
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--data-dir") == 0 && i + 1 < argc) {
+            dataDir = argv[++i];
+            if (!dataDir.empty() && dataDir.back() != '/' && dataDir.back() != '\\')
+                dataDir.push_back('/');
+        }
+    }
+    if (!dataDir.empty()) {
+        noah::setDataDir(dataDir);
+    }
+    noah::settings::load();
+    noah::Settings& st = noah::settings::current();
+    bool cliSizeSet = false;
+    bool cliAspectSet = false;
 
     for (int i = 1; i < argc; ++i) {
         const char* arg = argv[i];
@@ -184,40 +191,54 @@ int main(int argc, char** argv) {
         } else if (std::strcmp(arg, "--smoke-test") == 0) {
             smokeTest = true;
         } else if (std::strcmp(arg, "--data-dir") == 0 && i + 1 < argc) {
-            dataDir = argv[++i];
-            if (!dataDir.empty() && dataDir.back() != '/' && dataDir.back() != '\\')
-                dataDir.push_back('/');
+            ++i; // already handled above
         } else if (std::strcmp(arg, "--mod") == 0 && i + 1 < argc) {
             mods.emplace_back(argv[++i]);
         } else if (std::strcmp(arg, "--fullscreen") == 0 || std::strcmp(arg, "-f") == 0) {
-            cfg.fullscreen = true;
+            st.fullscreen = true;
         } else if (std::strcmp(arg, "--windowed") == 0) {
-            cfg.fullscreen = false;
+            st.fullscreen = false;
         } else if (std::strcmp(arg, "--width") == 0 && i + 1 < argc) {
-            cfg.width = std::max(320, std::atoi(argv[++i]));
+            st.windowWidth = std::max(320, std::atoi(argv[++i])); cliSizeSet = true;
         } else if (std::strcmp(arg, "--height") == 0 && i + 1 < argc) {
-            cfg.height = std::max(240, std::atoi(argv[++i]));
+            st.windowHeight = std::max(240, std::atoi(argv[++i])); cliSizeSet = true;
         } else if (std::strcmp(arg, "--scale") == 0 && i + 1 < argc) {
-            int s = std::clamp(std::atoi(argv[++i]), 1, 8);
-            cfg.width = 640 * s;
-            cfg.height = 480 * s;
+            int sc = std::clamp(std::atoi(argv[++i]), 1, 8);
+            st.windowWidth = 640 * sc;
+            st.windowHeight = 480 * sc; cliSizeSet = true;
+        } else if (std::strcmp(arg, "--aspect") == 0 && i + 1 < argc) {
+            const char* m = argv[++i];
+            if (std::strcmp(m, "16:9") == 0 || std::strcmp(m, "16x9") == 0)
+                st.aspect = noah::AspectRatio::Ratio16x9;
+            else
+                st.aspect = noah::AspectRatio::Ratio4x3;
+            cliAspectSet = true;
+        } else if (std::strcmp(arg, "--ui-scale") == 0 && i + 1 < argc) {
+            int sc = std::atoi(argv[++i]);
+            st.uiScale = std::clamp(sc > 0 ? sc : 1, 1, 4);
+        } else if (std::strcmp(arg, "--filter") == 0 && i + 1 < argc) {
+            const char* m = argv[++i];
+            auto fm = (std::strcmp(m, "nearest") == 0) ? noah::FilterMode::Nearest
+                                                       : noah::FilterMode::Linear;
+            st.textureFilter = fm;
+            st.spriteFilter  = fm;
         } else if (std::strcmp(arg, "--vsync") == 0) {
-            cfg.vsync = true;
+            st.vsync = true;
         } else if (std::strcmp(arg, "--no-vsync") == 0) {
-            cfg.vsync = false;
+            st.vsync = false;
         } else if (std::strcmp(arg, "--fps") == 0 && i + 1 < argc) {
-            targetFps = std::clamp(std::atoi(argv[++i]), 15, 240);
+            st.fps = std::clamp(std::atoi(argv[++i]), 15, 240);
         } else if (std::strcmp(arg, "--no-sound") == 0) {
-            enableSound = false;
+            st.soundEnabled = false;
         } else if (std::strcmp(arg, "--no-music") == 0) {
-            enableMusic = false;
+            st.musicEnabled = false;
         } else if (std::strcmp(arg, "--mute") == 0) {
-            enableSound = false;
-            enableMusic = false;
+            st.soundEnabled = false;
+            st.musicEnabled = false;
         } else if (std::strcmp(arg, "--sfx-volume") == 0 && i + 1 < argc) {
-            sfxVolume = std::clamp(std::atoi(argv[++i]), 0, 100) / 100.0f;
+            st.sfxVolume = std::clamp(std::atoi(argv[++i]), 0, 100);
         } else if (std::strcmp(arg, "--music-volume") == 0 && i + 1 < argc) {
-            musicVolume = std::clamp(std::atoi(argv[++i]), 0, 100) / 100.0f;
+            st.musicVolume = std::clamp(std::atoi(argv[++i]), 0, 100);
         } else if (std::strcmp(arg, "--skip-intro") == 0) {
             startScene = "title";
         } else if (std::strcmp(arg, "--skip-logo") == 0) {
@@ -230,10 +251,23 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (cliSizeSet && !cliAspectSet) {
+        st.aspect = (st.windowWidth * 3 == st.windowHeight * 4)
+                        ? noah::AspectRatio::Ratio4x3
+                        : noah::AspectRatio::Ratio16x9;
+    }
+
     if (smokeTest) {
         std::printf("NOAH smoke test OK\n");
         return 0;
     }
+
+    noah::WindowConfig cfg;
+    cfg.title = "NOAH - Arcturus";
+    cfg.width = st.windowWidth;
+    cfg.height = st.windowHeight;
+    cfg.fullscreen = st.fullscreen;
+    cfg.vsync = st.vsync;
 
     noah::Platform platform;
     if (!platform.Init(cfg)) {
@@ -263,6 +297,7 @@ int main(int argc, char** argv) {
     noah::setDataDir(dataDir);
     MountGamePaks(dataDir, mods);
     LoadEditionResources(edition);
+    noah::strings::load();
 
     DDSURFACEDESC2 sd{};
     sd.dwWidth = 640;
@@ -271,14 +306,14 @@ int main(int argc, char** argv) {
     g_h.Init(nullptr, nullptr, nullptr, &sd, D3DFW_BACKBUFFER | D3DFW_ZBUFFER);
 
     SetCurrentDir(g_basePath);
-    SetFrameRate(targetFps);
+    SetFrameRate(st.fps);
     g_mouse.Create();
 
-    g_useSound = enableSound ? 1 : 0;
-    noah::audio::setMusicEnabled(enableMusic);
-    noah::audio::setSfxVolume(sfxVolume);
-    noah::audio::setMusicVolume(musicVolume);
-    if (enableSound || enableMusic) {
+    g_useSound = st.soundEnabled ? 1 : 0;
+    noah::audio::setMusicEnabled(st.musicEnabled);
+    noah::audio::setSfxVolume(st.sfxVolume / 100.0f);
+    noah::audio::setMusicVolume(st.musicVolume / 100.0f);
+    if (st.soundEnabled || st.musicEnabled) {
         InitDirectSound();
     }
 

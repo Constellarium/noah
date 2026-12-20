@@ -30,6 +30,7 @@
 #include "Setup.h"
 #include "UI.h"
 #include "Shop.h"
+#include "platform/settings.h"
 
 // E3 2001 is the English demo: the title menu is English there
 // Other releases keep the Korean keys.
@@ -55,8 +56,8 @@ static struct CTitleMenuText
 {{
     E3_TEXT("\xc3\xb3\xc0\xbd\xba\xce\xc5\xcd \xbd\xc3\xc0\xdb", "New game"),    // "처음부터 시작" ("start from the beginning")
     E3_TEXT("\xb0\xd4\xc0\xd3 \xba\xd2\xb7\xaf\xbf\xc0\xb1\xe2", "Load game"),    // "게임 불러오기" ("load a game")
+    "Options",
     E3_TEXT("\xc0\xa9\xb5\xb5\xbf\xec\xb7\xce \xb3\xaa\xb0\xa8", "Exit to window"),    // "윈도우로 나감" ("exit to Windows")
-    "",
     "",
 }};
 
@@ -113,11 +114,11 @@ void CTitleFrame::Begin()
     // The menu: six cells wide, three rows, centred 60 pixels below the
     // middle of the screen.
     m_menuColumns = 6;
-    m_menuRows = 3;
+    m_menuRows = 4;
     m_menuX = m_rc->m_halfWidth - m_menuColumns * 10;
-    m_menuY = m_rc->m_halfHeight + 60;
+    m_menuY = m_rc->m_halfHeight + 48;
     m_selection = 0;
-    m_itemCount = 3;
+    m_itemCount = 4;
     m_scrollZone = -1;
     m_scroll = 0;
     m_unused54 = 0;
@@ -294,6 +295,42 @@ void CTitleFrame::Run()
         case 1:
             UpdateLoadPage();
             break;
+        case 2:
+            {
+                static noah::settings::PanelState s_titleOptState;
+                g_mouse.Poll();
+                const int px = g_uiLeft + 90, py = g_uiTop + 56, pw = 460, ph = 340;
+                if (noah::settings::updatePanel(s_titleOptState, px, py, pw, ph, true, true, true))
+                {
+                    m_page = 0;
+                    ResetFrameTimer();
+                    break;
+                }
+                m_rc->Clear(1);
+                g_dispBmp.Draw();
+                if (m_rc->BeginScene())
+                {
+                    m_rc->Dim(0.45f);
+                    DrawDialogFrame(m_rc, px, py, pw / 20, ph / 20, 0, 0xFFFFFFFF, 1);
+                    m_rc->EndScene();
+                }
+                if (m_rc->Lock())
+                {
+                    noah::settings::drawPanel2d(m_rc, s_titleOptState, px, py, pw, ph, true, noah::settings::PanelTheme::TitleDialog, true);
+                    m_rc->Unlock();
+                }
+                if (m_rc->BeginScene())
+                {
+                    noah::settings::drawPanel3d(m_rc, s_titleOptState, px, py, pw, ph, true, noah::settings::PanelTheme::TitleDialog, true);
+                    m_rc->DrawAct(g_mouse.GetX(), g_mouse.GetY(),
+                                  (CActRes*)GetResMgr()->Get("system\\cursors.act"),
+                                  (CSprRes*)GetResMgr()->Get("system\\cursors.spr"),
+                                  2, 0, 1.0f, 0, 0xFFFFFFFF, 1);
+                    m_rc->EndScene();
+                }
+                m_rc->Present();
+            }
+            break;
         }
     }
     g_dispBmp.Release();
@@ -306,12 +343,14 @@ void CTitleFrame::Run()
 void CTitleFrame::DrawMenuText()
 {
     int i;
+    m_menuX = m_rc->m_halfWidth - m_menuColumns * 10;
+    m_menuY = m_rc->m_halfHeight + 48;
 
     for (i = 0; i < m_menuRows; i++)
     {
         if (m_itemCount > i)
         {
-            std::string item(s_menuText.item[i]);
+            std::string item(i == 2 ? noah::strings::get("menu.options", "Options") : s_menuText.item[i]);
             if (m_selection == i)
             {
 #if defined(ARC_FAMILY_2001)
@@ -549,11 +588,17 @@ void CTitleFrame::HandleInput()
             // Bug: any zone counts as a click on the menu, so a
             // click just above, right of or below the entries chooses the
             // highlighted entry.
+            int chosen = m_selection + m_scroll;
+            if (chosen == 2)
+            {
+                m_page = 2;
+                return;
+            }
             g_session.NewGame();
             SetCurrentDir(g_basePath);
             g_itemTable.Load("diary/item.txt");
             StopMusic();
-            switch (m_selection + m_scroll)
+            switch (chosen)
             {
             case 0:
                 // A new game starts on the "newgame" scene with the party
@@ -566,7 +611,7 @@ void CTitleFrame::HandleInput()
                 CreateLoadMenu();
                 m_page = 1;
                 break;
-            case 2:
+            case 3:
                 g_sceneManager.Quit();
                 break;
             }

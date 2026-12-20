@@ -2,6 +2,8 @@
 #include "Input.h"
 #include "Controller.h"
 #include <SDL3/SDL.h>
+#include "platform/settings.h"
+#include "Device.h"
 #include <cstring>
 
 CMouse g_mouse;
@@ -121,17 +123,21 @@ void CMouse::Poll() {
     float fx = 0.0f, fy = 0.0f;
     SDL_MouseButtonFlags buttons = SDL_GetMouseState(&fx, &fy);
 
-    // Map window coordinates into logical 640x480 game coordinates.
+    // Map window coordinates through the active aspect viewport into 640x480.
     int winW = 640, winH = 480;
-    if (SDL_Window* win = SDL_GetMouseFocus()) {
+    SDL_Window* win = SDL_GetMouseFocus();
+    if (!win) win = SDL_GL_GetCurrentWindow();
+    if (win) {
         SDL_GetWindowSize(win, &winW, &winH);
     }
-    int nx = (winW > 0) ? static_cast<int>(fx * 640.0f / static_cast<float>(winW)) : static_cast<int>(fx);
-    int ny = (winH > 0) ? static_cast<int>(fy * 480.0f / static_cast<float>(winH)) : static_cast<int>(fy);
-    if (nx < 0) nx = 0;
-    if (nx > 639) nx = 639;
-    if (ny < 0) ny = 0;
-    if (ny > 479) ny = 479;
+    int vx = 0, vy = 0, vw = winW, vh = winH;
+    noah::settings::computeViewport(winW, winH, vx, vy, vw, vh);
+    int lw = g_h.m_dwRenderWidth  ? static_cast<int>(g_h.m_dwRenderWidth)  : 640;
+    int lh = g_h.m_dwRenderHeight ? static_cast<int>(g_h.m_dwRenderHeight) : 480;
+    int nx = (vw > 0) ? static_cast<int>((fx - static_cast<float>(vx)) * static_cast<float>(lw) / static_cast<float>(vw)) : static_cast<int>(fx);
+    int ny = (vh > 0) ? static_cast<int>((fy - static_cast<float>(vy)) * static_cast<float>(lh) / static_cast<float>(vh)) : static_cast<int>(fy);
+    nx = std::clamp(nx, 0, lw - 1);
+    ny = std::clamp(ny, 0, lh - 1);
 
     m_dx = nx - m_x;
     m_dy = ny - m_y;

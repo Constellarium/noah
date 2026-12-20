@@ -15,6 +15,7 @@ add_library(noah_platform STATIC
     src/platform/input_sdl.cpp
     src/platform/app_sdl.cpp
     src/platform/audio_sdl.cpp
+    src/platform/settings.cpp
 )
 target_include_directories(noah_platform PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -149,6 +150,7 @@ add_library(noah_game OBJECT
     src/ArcExe/worldmap.cpp
 )
 target_include_directories(noah_game PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ArcExe
 )
 if(NOT WIN32)

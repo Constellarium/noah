@@ -27,6 +27,7 @@
 // the UISpin vtable names (deviant checksum); UIGroupBox::Get folds with
 // UISpin::Get, as in the original.
 #include "Mixer.h"
+#include "platform/settings.h"
 #include "UIPanes.h"
 
 #if defined(ARC_RELEASE_ROTP) || defined(ARC_RELEASE_CHINA) || defined(ARC_FAMILY_2001)
@@ -829,6 +830,70 @@ void UITacticsTab::OnWheel()
 // The first pane counts the skins (bmp/skin/*.bmp) and keeps their
 // names in g_skinNames ("skin\name.bmp"); later panes reuse the count.
 // Then the texts are filled in once.
+
+namespace {
+bool s_optNoahTab = false;
+noah::settings::PanelState s_diaryOptState;
+
+constexpr int kOptPanelX = 0xAA;
+constexpr int kOptPanelY = 0x3A;
+constexpr int kOptPanelW = 430;
+constexpr int kOptPanelH = 240;
+
+// Placed in the empty parchment gap between Background and Framerate on the
+// Game page, and cleanly below the 9 option rows on the Display / Audio page.
+constexpr int kBtnGameX  = 0x1C7;
+constexpr int kBtnGameY  = 0xC4;
+constexpr int kBtnGameW  = 148;
+constexpr int kBtnNoahX  = 0xAE;
+constexpr int kBtnNoahY  = 0x148;
+constexpr int kBtnNoahW  = 160;
+constexpr int kBtnH      = 24;
+
+int currentSubBtnX() {
+    return g_uiLeft + (s_optNoahTab ? kBtnNoahX : kBtnGameX);
+}
+int currentSubBtnY() {
+    return g_uiTop + (s_optNoahTab ? kBtnNoahY : kBtnGameY);
+}
+int currentSubBtnW() {
+    return s_optNoahTab ? kBtnNoahW : kBtnGameW;
+}
+
+void drawOptionSubTabs(CRC* rc) {
+    int x = currentSubBtnX();
+    int y = currentSubBtnY();
+    int w = currentSubBtnW();
+    int mx = g_mouse.GetX();
+    int my = g_mouse.GetY();
+    bool hover = (mx >= x && mx <= x + w && my >= y && my <= y + kBtnH);
+
+    RECT r{x, y, x + w, y + kBtnH};
+    rc->FillRect(&r, hover ? 0x50956D36u : 0x30956D36u, hover ? 0x407A5626u : 0x207A5626u);
+
+    const char* lbl = s_optNoahTab
+        ? noah::strings::get("opt.tab_game", "Game Options")
+        : noah::strings::get("opt.tab_display", "Display Options");
+    int tr = hover ? 0x4A : 0x7A;
+    int tg = hover ? 0x22 : 0x52;
+    int tb = hover ? 0x0A : 0x22;
+    rc->DrawString(x + 12, y + 4, lbl, 0, tr, tg, tb);
+}
+
+bool handleOptionSubTabClick() {
+    int mx = g_mouse.GetX();
+    int my = g_mouse.GetY();
+    int x = currentSubBtnX();
+    int y = currentSubBtnY();
+    int w = currentSubBtnW();
+    if (mx >= x && mx <= x + w && my >= y && my <= y + kBtnH) {
+        s_optNoahTab = !s_optNoahTab;
+        return true;
+    }
+    return false;
+}
+} // namespace
+
 UIOptionPane::UIOptionPane()
 {
     char path[260];
@@ -909,6 +974,16 @@ UIOptionPane::UIOptionPane()
 void UIOptionPane::Refresh()
 {
     Notify(this, 0xf, 0, 0);
+#if !defined(ARC_FAMILY_2001)
+    if (m_sfxVolume)
+        m_sfxVolume->SetPos(noah::settings::current().sfxVolume);
+    if (m_volume)
+        m_volume->SetPos(noah::settings::current().musicVolume);
+    if (m_sfxGroup)
+        m_sfxGroup->Select(noah::settings::current().soundEnabled ? 0 : 1);
+    if (m_musicGroup)
+        m_musicGroup->Select(noah::settings::current().musicEnabled ? 0 : 1);
+#endif
 }
 
 // The labels, the keys of the chosen control scheme and the hot keys.
@@ -921,6 +996,15 @@ void UIOptionPane::Draw2d(CRC* rc)
                1, 0xffffff);
     DrawBitmap(rc, g_uiLeft + 0x9a, g_uiTop + 0x26, "UserInterface\\option_desk.bmp",
                1, 0xffffff);
+    if (s_optNoahTab)
+    {
+        noah::settings::drawPanel2d(rc, s_diaryOptState,
+                                    g_uiLeft + kOptPanelX, g_uiTop + kOptPanelY,
+                                    kOptPanelW, kOptPanelH, false,
+                                    noah::settings::PanelTheme::DiaryParchment);
+        drawOptionSubTabs(rc);
+        return;
+    }
 #if defined(ARC_FAMILY_2001)
     // The 2001 family copies the texts
     // onto the stack on every draw, eight
@@ -1015,6 +1099,15 @@ void UIOptionPane::Draw2d(CRC* rc)
                        0x95, 0x6d, 0x36);
     }
 #else
+    rc->DrawString(g_uiLeft + 0xa0, g_uiTop + 0x46,
+                   noah::strings::get("opt.sfx_volume", "SFX Volume"), 0,
+                   0x95, 0x6d, 0x36);
+    rc->DrawString(g_uiLeft + 0xa0, g_uiTop + 0xbe,
+                   noah::strings::get("opt.sfx", "Sound Effects"), 0,
+                   0x95, 0x6d, 0x36);
+    rc->DrawString(g_uiLeft + 0xa0, g_uiTop + 0xd8,
+                   noah::strings::get("opt.music", "Music"), 0,
+                   0x95, 0x6d, 0x36);
     for (i = 0; i < 7; i++)
     {
 #if defined(ARC_RELEASE_ROTP) || defined(ARC_RELEASE_CHINA)
@@ -1053,10 +1146,19 @@ void UIOptionPane::Draw2d(CRC* rc)
         child->Draw2d(rc);
         iter++;
     }
+    drawOptionSubTabs(rc);
 }
 
 void UIOptionPane::Draw3d(CRC* rc)
 {
+    if (s_optNoahTab)
+    {
+        noah::settings::drawPanel3d(rc, s_diaryOptState,
+                                    g_uiLeft + kOptPanelX, g_uiTop + kOptPanelY,
+                                    kOptPanelW, kOptPanelH, false,
+                                    noah::settings::PanelTheme::DiaryParchment);
+        return;
+    }
     std::list<UIObject*>::iterator iter = m_children.begin();
     while (iter != m_children.end())
     {
@@ -1068,6 +1170,12 @@ void UIOptionPane::Draw3d(CRC* rc)
 
 void UIOptionPane::OnLeftDown()
 {
+    if (handleOptionSubTabClick()) {
+        if (!s_optNoahTab) Refresh();
+        return;
+    }
+    // Clicks on the Display/Audio panel are already handled once per frame in OnHover().
+    if (s_optNoahTab) return;
     std::list<UIObject*>::iterator iter = m_children.begin();
     while (iter != m_children.end())
     {
@@ -1080,6 +1188,8 @@ void UIOptionPane::OnLeftDown()
 // The mouse position is read but not used.
 void UIOptionPane::OnRightDown()
 {
+    // Right-clicks on the Display/Audio panel are already handled once per frame in OnHover().
+    if (s_optNoahTab) return;
     int x = g_mouse.GetX();
     int y = g_mouse.GetY();
     std::list<UIObject*>::iterator iter = m_children.begin();
@@ -1093,6 +1203,13 @@ void UIOptionPane::OnRightDown()
 
 void UIOptionPane::OnHover()
 {
+    if (s_optNoahTab)
+    {
+        noah::settings::updatePanel(s_diaryOptState,
+                                    g_uiLeft + kOptPanelX, g_uiTop + kOptPanelY,
+                                    kOptPanelW, kOptPanelH, false, false);
+        return;
+    }
     std::list<UIObject*>::iterator iter = m_children.begin();
     while (iter != m_children.end())
     {
@@ -1153,6 +1270,32 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
         m_skin = new UISpin;
         m_skin->Setup(g_uiLeft + 0x11f, g_uiTop + 0xa0, 100, s_skinCount + 0x17);
         AddChild(m_skin);
+        m_sfxGroup = new UIGroupBox;
+        m_sfxGroup->Setup(g_uiLeft + 276, g_uiTop + 0xbc, 150, 0x14);
+        AddChild(m_sfxGroup);
+        {
+            UIRadioBtn* rOn = new UIRadioBtn;
+            rOn->Setup(g_uiLeft + 0x118, g_uiTop + 0xbe,
+                       const_cast<char*>(noah::strings::get("val.on", "On")), 0, 0);
+            m_sfxGroup->AddChild(rOn);
+            UIRadioBtn* rOff = new UIRadioBtn;
+            rOff->Setup(g_uiLeft + 0x168, g_uiTop + 0xbe,
+                        const_cast<char*>(noah::strings::get("val.off", "Off")), 1, 0);
+            m_sfxGroup->AddChild(rOff);
+        }
+        m_musicGroup = new UIGroupBox;
+        m_musicGroup->Setup(g_uiLeft + 276, g_uiTop + 0xd6, 150, 0x14);
+        AddChild(m_musicGroup);
+        {
+            UIRadioBtn* rOn = new UIRadioBtn;
+            rOn->Setup(g_uiLeft + 0x118, g_uiTop + 0xd8,
+                       const_cast<char*>(noah::strings::get("val.on", "On")), 0, 0);
+            m_musicGroup->AddChild(rOn);
+            UIRadioBtn* rOff = new UIRadioBtn;
+            rOff->Setup(g_uiLeft + 0x168, g_uiTop + 0xd8,
+                        const_cast<char*>(noah::strings::get("val.off", "Off")), 1, 0);
+            m_musicGroup->AddChild(rOff);
+        }
         m_frameGroup = new UIGroupBox;
         m_frameGroup->Setup(g_uiLeft + 300, g_uiTop + 0xfa, 0x122, 0x14);
         AddChild(m_frameGroup);
@@ -1168,6 +1311,8 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
         AddChild(m_keys);
         m_cdVolume->SetPos(g_session.m_cdVolume);
         m_volume->SetPos(g_session.m_volume);
+        m_sfxGroup->Select(noah::settings::current().soundEnabled ? 0 : 1);
+        m_musicGroup->Select(noah::settings::current().musicEnabled ? 0 : 1);
         m_font->Set(g_session.m_font);
         m_skin->Set(g_session.m_skin);
         m_frameGroup->Select(g_session.m_frameSkip);
@@ -1190,6 +1335,18 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
         }
         break;
     case 0xF:
+        if (m_sfxGroup && m_sfxGroup == sender)
+        {
+            noah::settings::current().soundEnabled = (m_sfxGroup->Get() == 0);
+            noah::settings::applyLive();
+            noah::settings::save();
+        }
+        if (m_musicGroup && m_musicGroup == sender)
+        {
+            noah::settings::current().musicEnabled = (m_musicGroup->Get() == 0);
+            noah::settings::applyLive();
+            noah::settings::save();
+        }
         if (m_skin == sender)
             g_session.m_skin = m_skin->Get();
         if (m_font == sender)
@@ -1229,11 +1386,18 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
     {
     case 0xC:
         {
-            CMixer mixer(0x1008);
+            // UIScrollBar::SetRange subtracts (m_len / m_step + 1), so passing
+            // 100 + 0x118 + 1 gives an exact 0..100 slider with visible knots
+            // and draggable red gem knob.
+            m_sfxVolume = new UIScrollBar;
+            m_sfxVolume->Setup(g_uiLeft + 300, g_uiTop + 0x46, 0x118, 1, 1);
+            AddChild(m_sfxVolume);
+            m_sfxVolume->SetRange(100 + 0x118 / 0x14 + 1);
+
             m_volume = new UIScrollBar;
             m_volume->Setup(g_uiLeft + 300, g_uiTop + 100, 0x118, 1, 1);
             AddChild(m_volume);
-            m_volume->SetRange(mixer.GetMaximum());
+            m_volume->SetRange(100 + 0x118 / 0x14 + 1);
         }
 #if defined(ARC_RELEASE_ROTP) || defined(ARC_RELEASE_CHINA)
         // Font spin at the Y of the new font-face label; skin moves down to
@@ -1255,6 +1419,32 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
         m_skin->Setup(g_uiLeft + 0x11f, g_uiTop + 0x82, 100, s_skinCount + 0xb);
         AddChild(m_skin);
 #endif
+        m_sfxGroup = new UIGroupBox;
+        m_sfxGroup->Setup(g_uiLeft + 276, g_uiTop + 0xbc, 150, 0x14);
+        AddChild(m_sfxGroup);
+        {
+            UIRadioBtn* rOn = new UIRadioBtn;
+            rOn->Setup(g_uiLeft + 0x118, g_uiTop + 0xbe,
+                       const_cast<char*>(noah::strings::get("val.on", "On")), 0, 0);
+            m_sfxGroup->AddChild(rOn);
+            UIRadioBtn* rOff = new UIRadioBtn;
+            rOff->Setup(g_uiLeft + 0x168, g_uiTop + 0xbe,
+                        const_cast<char*>(noah::strings::get("val.off", "Off")), 1, 0);
+            m_sfxGroup->AddChild(rOff);
+        }
+        m_musicGroup = new UIGroupBox;
+        m_musicGroup->Setup(g_uiLeft + 276, g_uiTop + 0xd6, 150, 0x14);
+        AddChild(m_musicGroup);
+        {
+            UIRadioBtn* rOn = new UIRadioBtn;
+            rOn->Setup(g_uiLeft + 0x118, g_uiTop + 0xd8,
+                       const_cast<char*>(noah::strings::get("val.on", "On")), 0, 0);
+            m_musicGroup->AddChild(rOn);
+            UIRadioBtn* rOff = new UIRadioBtn;
+            rOff->Setup(g_uiLeft + 0x168, g_uiTop + 0xd8,
+                        const_cast<char*>(noah::strings::get("val.off", "Off")), 1, 0);
+            m_musicGroup->AddChild(rOff);
+        }
         m_frameGroup = new UIGroupBox;
         m_frameGroup->Setup(g_uiLeft + 300, g_uiTop + 0xfa, 0x122, 0x14);
         AddChild(m_frameGroup);
@@ -1268,8 +1458,10 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
         m_keys = new UISpin;
         m_keys->Setup(g_uiLeft + 0x11f, g_uiTop + 0x118, 100, 6);
         AddChild(m_keys);
-        // Bug: SetPos stores the value unclamped (UIWidgets.h).
-        m_volume->SetPos(g_session.m_volume);
+        m_sfxVolume->SetPos(noah::settings::current().sfxVolume);
+        m_volume->SetPos(noah::settings::current().musicVolume);
+        m_sfxGroup->Select(noah::settings::current().soundEnabled ? 0 : 1);
+        m_musicGroup->Select(noah::settings::current().musicEnabled ? 0 : 1);
 #if defined(ARC_RELEASE_ROTP) || defined(ARC_RELEASE_CHINA)
         m_font->Set(g_session.m_font);
 #endif
@@ -1280,14 +1472,35 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
     case 0xE:
         break;
     case 2:
+        if (m_sfxVolume == sender)
+        {
+            int v = std::clamp<int>(static_cast<int>(a), 0, 100);
+            noah::settings::current().sfxVolume = v;
+            noah::settings::applyLive();
+            noah::settings::save();
+        }
         if (m_volume == sender)
         {
-            g_session.m_volume = a;
-            CMixer mixer(0x1008);
-            mixer.SetValue(a, mixer.GetMaximum() - 1);
+            int v = std::clamp<int>(static_cast<int>(a), 0, 100);
+            g_session.m_volume = v;
+            noah::settings::current().musicVolume = v;
+            noah::settings::applyLive();
+            noah::settings::save();
         }
         break;
     case 0xF:
+        if (m_sfxGroup && m_sfxGroup == sender)
+        {
+            noah::settings::current().soundEnabled = (m_sfxGroup->Get() == 0);
+            noah::settings::applyLive();
+            noah::settings::save();
+        }
+        if (m_musicGroup && m_musicGroup == sender)
+        {
+            noah::settings::current().musicEnabled = (m_musicGroup->Get() == 0);
+            noah::settings::applyLive();
+            noah::settings::save();
+        }
         if (m_skin == sender)
             g_session.m_skin = m_skin->Get();
 #if defined(ARC_RELEASE_ROTP) || defined(ARC_RELEASE_CHINA)

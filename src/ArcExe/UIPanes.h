@@ -444,7 +444,10 @@ protected:
     UISpin*      m_skin;                        // +0x28
     UISpin*      m_keys;                        // +0x2C
 #else
+    UIScrollBar* m_sfxVolume = nullptr;
     UIScrollBar* m_volume;                      // +0x18
+    UIGroupBox*  m_sfxGroup = nullptr;
+    UIGroupBox*  m_musicGroup = nullptr;
     UIGroupBox*  m_frameGroup;                  // +0x1C
 #if defined(ARC_RELEASE_ROTP) || defined(ARC_RELEASE_CHINA)
     // China and RotP have a font spin in front of the skin and key spins.

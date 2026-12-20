@@ -116,6 +116,7 @@ public:
     virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00602B02
     // Slot 10: show page `n`.
     virtual void Select(int n) { m_sel = n; }   // 0059D2E0
+    int          GetSel() const { return m_sel; }
 
 protected:
     int                      m_sel;             // +0x14 page shown

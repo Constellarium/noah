@@ -11,6 +11,7 @@
 #include "Setup.h"
 #include "platform/platform.h"
 #include <SDL3/SDL.h>
+#include "platform/settings.h"
 #include <cstdio>
 #include <cstring>
 
@@ -63,6 +64,10 @@ void PumpMessages() {
             g_quit = 1;
         } else if (ev.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
             g_quit = 1;
+        } else if (ev.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN) {
+            noah::settings::current().fullscreen = true;
+        } else if (ev.type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN) {
+            noah::settings::current().fullscreen = false;
         } else if (ev.type == SDL_EVENT_MOUSE_WHEEL) {
             noah::input::onMouseWheel(ev.wheel.y);
         } else if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat) {
@@ -70,7 +75,9 @@ void PumpMessages() {
             if (altEnter || ev.key.key == SDLK_F11) {
                 if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
                     bool isFs = (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) != 0;
-                    SDL_SetWindowFullscreen(win, !isFs);
+                    noah::settings::current().fullscreen = !isFs;
+                    noah::settings::applyLive();
+                    noah::settings::save();
                 }
             }
         }
@@ -117,6 +124,9 @@ int WaitFrame() {
         uint64_t waitNs = s_nextFrameNs - now;
         SDL_DelayNS(waitNs);
         now = SDL_GetTicksNS();
+        // Re-pump events after sleeping so CMouse::Poll() sees the freshest
+        // cursor position instead of one that is up to a full frame stale.
+        PumpMessages();
     }
     s_lastFrameNs = now;
     s_nextFrameNs += s_frameIntervalNs;

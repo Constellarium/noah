@@ -21,6 +21,7 @@ struct State3D {
     BlendMode3D blend      = BlendMode3D::Alpha;
     bool        fog        = true;
     bool        linear     = true;
+    bool        isSprite   = false;
     int         screenW    = 640;
     int         screenH    = 480;
 };
@@ -43,6 +44,7 @@ struct Vertex2D {
 };
 
 void draw3DTriangles(GLuint tex, const CScreenVertex* verts, size_t vertCount, const State3D& state);
+void setScreenSize2D(float w, float h);
 void draw2DPrimitives(GLenum mode, GLuint tex, const Vertex2D* verts, size_t vertCount,
                       bool additive = false, bool linear = false);
 

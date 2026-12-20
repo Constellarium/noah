@@ -264,6 +264,10 @@ public:
     virtual void OnWheel();                     // 005979BE
     virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00597CD1
     void Select(int n);                         // 00597761
+    int           GetTab() const        { return m_tab; }
+    UIStatusTab*  GetStatusTab() const  { return m_statusTab; }
+    UIDiaryTab*   GetDiaryTab() const   { return m_diaryTab; }
+    UITacticsTab* GetTacticsTab() const { return m_tacticsTab; }
 
 protected:
     int           m_tab;                        // +0x14 shown tab, 0-2
