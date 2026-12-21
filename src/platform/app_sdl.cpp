@@ -79,6 +79,9 @@ void PumpMessages() {
                     noah::settings::applyLive();
                     noah::settings::save();
                 }
+            } else if (ev.key.key == SDLK_TAB &&
+                       (ev.key.mod & (SDL_KMOD_ALT | SDL_KMOD_CTRL | SDL_KMOD_GUI)) == 0) {
+                noah::settings::requestOverlayToggle();
             }
         }
     }

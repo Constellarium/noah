@@ -75,6 +75,11 @@ void drawPanel2d(CRC* rc, const PanelState& state, int x, int y, int w, int h,
 void drawPanel3d(CRC* rc, const PanelState& state, int x, int y, int w, int h,
                  bool showBack, PanelTheme theme = PanelTheme::TitleDialog, bool includeAudio = false);
 
+void requestOverlayToggle();
+bool consumeOverlayToggle();
+bool isOverlayActive();
+void setOverlayActive(bool active);
+
 } // namespace settings
 
 } // namespace noah

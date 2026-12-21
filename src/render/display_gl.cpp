@@ -10,9 +10,13 @@
 #include "GameData.h"
 #include "platform/platform.h"
 #include "render/render3d_gl.h"
+#include "Input.h"
+#include "ResMgr.h"
 #include "platform/settings.h"
 extern int g_uiLeft;
 extern int g_uiTop;
+extern void DrawDialogFrame(CRC* rc, int x, int y, int width, int height, int style,
+                            DWORD colour, int zWrite);
 #include "render/gl_loader.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -347,7 +351,105 @@ void CRC::Clear(int clearColor) {
     glViewport(vx, vy, vw, vh);
 }
 
+static void runSettingsOverlay(CRC* rc) {
+    noah::settings::setOverlayActive(true);
+
+    // Snapshot the current rendered game viewport so the frozen scene stays behind the dialog.
+    GLuint bgTex = 0;
+    {
+        int fbW = 640, fbH = 480;
+        if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
+            SDL_GetWindowSizeInPixels(win, &fbW, &fbH);
+        }
+        int vx = 0, vy = 0, vw = fbW, vh = fbH;
+        noah::settings::computeViewport(fbW, fbH, vx, vy, vw, vh);
+        if (vw > 0 && vh > 0) {
+            glGenTextures(1, &bgTex);
+            glBindTexture(GL_TEXTURE_2D, bgTex);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, vx, vy, vw, vh, 0);
+            glBindTexture(GL_TEXTURE_2D, 0);
+        }
+    }
+
+    noah::settings::PanelState state;
+    const int pw = 460, ph = 340;
+    while (!g_quit) {
+        WaitFrame();
+        if (g_quit || noah::settings::consumeOverlayToggle()) {
+            break;
+        }
+        g_mouse.Poll();
+        int px = g_uiLeft + 90;
+        int py = g_uiTop + 56;
+        if (noah::settings::updatePanel(state, px, py, pw, ph, true, true, true)) {
+            break;
+        }
+
+        rc->Clear(1);
+        if (rc->BeginScene()) {
+            glDisable(GL_DEPTH_TEST);
+            if (bgTex) {
+                noah::gl::drawQuad(bgTex, 0.0f, 0.0f,
+                                   static_cast<float>(rc->m_width),
+                                   static_cast<float>(rc->m_height),
+                                   0.0f, 1.0f, 1.0f, 0.0f,
+                                   1.0f, 1.0f, 1.0f, 1.0f, false);
+            }
+            rc->Dim(0.45f);
+            px = g_uiLeft + 90;
+            py = g_uiTop + 56;
+            if (GetResMgr()) {
+                DrawDialogFrame(rc, px, py, pw / 20, ph / 20, 0, 0xFFFFFFFF, 1);
+            }
+            rc->EndScene();
+        }
+        if (rc->Lock()) {
+            noah::settings::drawPanel2d(rc, state, px, py, pw, ph, true,
+                                        noah::settings::PanelTheme::TitleDialog, true);
+            rc->Unlock();
+        }
+        if (rc->BeginScene()) {
+            noah::settings::drawPanel3d(rc, state, px, py, pw, ph, true,
+                                        noah::settings::PanelTheme::TitleDialog, true);
+            if (CResMgr* rm = GetResMgr()) {
+                rc->DrawAct(g_mouse.GetX(), g_mouse.GetY(),
+                            static_cast<CActRes*>(rm->Get("system\\cursors.act")),
+                            static_cast<CSprRes*>(rm->Get("system\\cursors.spr")),
+                            2, 0, 1.0f, 0, 0xFFFFFFFF, 1);
+            }
+            rc->EndScene();
+        }
+        rc->Present();
+    }
+
+    // Restore the frozen game frame so the outer Present() swaps back to the scene cleanly.
+    if (bgTex) {
+        rc->Clear(1);
+        if (rc->BeginScene()) {
+            glDisable(GL_DEPTH_TEST);
+            noah::gl::drawQuad(bgTex, 0.0f, 0.0f,
+                               static_cast<float>(rc->m_width),
+                               static_cast<float>(rc->m_height),
+                               0.0f, 1.0f, 1.0f, 0.0f,
+                               1.0f, 1.0f, 1.0f, 1.0f, false);
+            rc->EndScene();
+        }
+        glDeleteTextures(1, &bgTex);
+    }
+
+    noah::settings::setOverlayActive(false);
+    ResetFrameTimer();
+}
+
 void CRC::Present() {
+    if (!noah::settings::isOverlayActive() && noah::settings::consumeOverlayToggle()) {
+        runSettingsOverlay(this);
+    }
+
     static uint64_t s_fpsWindowStart = 0;
     static int      s_fpsFrames      = 0;
     static int      s_fpsDisplay     = 0;

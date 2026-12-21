@@ -300,7 +300,8 @@ void CTitleFrame::Run()
                 static noah::settings::PanelState s_titleOptState;
                 g_mouse.Poll();
                 const int px = g_uiLeft + 90, py = g_uiTop + 56, pw = 460, ph = 340;
-                if (noah::settings::updatePanel(s_titleOptState, px, py, pw, ph, true, true, true))
+                if (noah::settings::consumeOverlayToggle() ||
+                    noah::settings::updatePanel(s_titleOptState, px, py, pw, ph, true, true, true))
                 {
                     m_page = 0;
                     ResetFrameTimer();

@@ -998,4 +998,25 @@ void drawPanel3d(CRC* rc, const PanelState& state, int x, int y, int w, int /*h*
     }
 }
 
+static bool s_overlayToggleRequested = false;
+static bool s_overlayActive          = false;
+
+void requestOverlayToggle() {
+    s_overlayToggleRequested = true;
+}
+
+bool consumeOverlayToggle() {
+    bool was = s_overlayToggleRequested;
+    s_overlayToggleRequested = false;
+    return was;
+}
+
+bool isOverlayActive() {
+    return s_overlayActive;
+}
+
+void setOverlayActive(bool active) {
+    s_overlayActive = active;
+}
+
 } // namespace settings
