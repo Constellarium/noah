@@ -1028,7 +1028,8 @@ int CSession::IsEnemyStanding()
     for (int i = 0; i < 6; i++) {
         if (m_enemies[i].m_battleObj != 0
             && m_enemies[i].m_battleObj->m_state != ENEMY_DYING
-            && m_enemies[i].m_battleObj->m_state != ENEMY_GONE) {
+            && m_enemies[i].m_battleObj->m_state != ENEMY_GONE
+            && m_enemies[i].m_hp > 0) {
             return 1;
         }
     }

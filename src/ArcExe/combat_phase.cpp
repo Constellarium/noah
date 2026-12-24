@@ -659,6 +659,18 @@ void CArcturusFrame::UpdatePhase()
     }
     }
 
+    if ((m_game.m_battleView == 1 || m_game.m_battleView == 2
+         || m_game.m_battleView == 3 || m_game.m_battleView == 4)
+        && !g_session.IsEnemyStanding())
+    {
+        g_battleDesk.DeleteAll();
+        m_groundCursor = false;
+        m_4CC = 0;
+        m_4C8 = 0;
+        m_game.m_battleView = 0;
+        m_game.m_phaseStep = 0;
+    }
+
     switch (m_game.m_battleView) {
     case 8:
         if (m_game.m_phaseStep == 0) {
