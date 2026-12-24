@@ -1533,6 +1533,32 @@ void CSession::NewGame()
 // Read a .sav file.
 // The whole file is decompressed into one buffer, split into the blocks
 // of its version, and the blocks are then copied into the session.
+// The six saved fog dwords were contiguous after g_fogMode in the original
+// exe; here they are not, so copy each field instead of one 0x18-byte block.
+static int s_fogA8 = 1;
+
+static void LoadFogBlock(const int* fog)
+{
+    memcpy(&g_fogEnabled, &fog[0], 4);
+    memcpy(&g_fogMode, &fog[1], 4);
+    memcpy(&g_fogColor, &fog[2], 4);
+    memcpy(&s_fogA8, &fog[3], 4);
+    memcpy(&g_fogDensity, &fog[4], 4);
+    memcpy(&g_fogStart, &fog[5], 4);
+    memcpy(&g_fogEnd, &fog[6], 4);
+}
+
+static void StoreFogBlock(int* fog)
+{
+    memcpy(&fog[0], &g_fogEnabled, 4);
+    memcpy(&fog[1], &g_fogMode, 4);
+    memcpy(&fog[2], &g_fogColor, 4);
+    memcpy(&fog[3], &s_fogA8, 4);
+    memcpy(&fog[4], &g_fogDensity, 4);
+    memcpy(&fog[5], &g_fogStart, 4);
+    memcpy(&fog[6], &g_fogEnd, 4);
+}
+
 bool CSession::LoadGame(const char* path)
 {
     int music[2];
@@ -1642,8 +1668,7 @@ bool CSession::LoadGame(const char* path)
     if (versiont > 1) {
         memcpy(fogx, bufx + pos, 0x1C);
         pos += 0x1C;
-        memcpy(&g_fogEnabled, fogx, 4);
-        memcpy(&g_fogMode, &fogx[1], 0x18);
+        LoadFogBlock(fogx);
     }
     if (versiont > 1) {
         memcpy(music, bufx + pos, 8);
@@ -2027,8 +2052,7 @@ bool CSession::SaveGame(const char* path)
     size += 0x100;
 
     // Fog and music.
-    memcpy(fogm, &g_fogEnabled, 4);
-    memcpy(&fogm[1], &g_fogMode, 0x18);
+    StoreFogBlock(fogm);
     size += 0x1C;
     mus[0] = g_musicGroup;
     mus[1] = g_musicTrack;
