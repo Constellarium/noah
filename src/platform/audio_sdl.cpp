@@ -542,7 +542,6 @@ int __fastcall FindMusicFile(int group, int track) {
 }
 
 void __fastcall PlayMusic(int group, int track) {
-    if (!noah::audio::s_musicEnabled.load(std::memory_order_relaxed)) return;
     if (g_musicTrack == track && g_musicGroup == group) return;
     int fileNo = FindMusicFile(group, track);
     g_adpcm.Close();
