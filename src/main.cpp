@@ -27,6 +27,7 @@
 #include "3dContext.h"
 #include "platform/platform.h"
 #include "platform/settings.h"
+#include "platform/crash_handler.h"
 #include "render/renderer.h"
 
 #include <SDL3/SDL.h>
@@ -160,6 +161,41 @@ static void LoadEditionResources(const std::string& edition) {
     }
 }
 
+#if defined(__ANDROID__)
+#include <SDL3/SDL_main.h>
+#include <unistd.h>
+
+// Shared storage first, then the app's own external files directory.
+static std::string findAndroidDataDir() {
+    std::vector<std::string> candidates;
+    candidates.push_back("/storage/emulated/0/Arcturus/");
+    if (const char* ext = SDL_GetAndroidExternalStoragePath()) {
+        candidates.push_back(std::string(ext) + "/");
+    }
+    for (;;) {
+        for (const std::string& dir : candidates) {
+            if (access((dir + "data.pak").c_str(), R_OK) == 0) return dir;
+        }
+        std::string msg = "data.pak was not found.\n\nCopy your Arcturus folder to\n" + candidates[0] +
+                          "\n(allow \"All files access\" for NOAH when asked)";
+        if (candidates.size() > 1) msg += "\n\nor to\n" + candidates[1];
+        msg += "\n\nthen tap Retry.";
+        const SDL_MessageBoxButtonData buttons[] = {
+            {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Retry"},
+            {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Quit"},
+        };
+        SDL_MessageBoxData box{};
+        box.flags = SDL_MESSAGEBOX_WARNING;
+        box.title = "NOAH: game data not found";
+        box.message = msg.c_str();
+        box.numbuttons = 2;
+        box.buttons = buttons;
+        int hit = 0;
+        if (!SDL_ShowMessageBox(&box, &hit) || hit != 1) return {};
+    }
+}
+#endif
+
 int main(int argc, char** argv) {
     bool smokeTest = false;
     std::string dataDir;
@@ -175,6 +211,22 @@ int main(int argc, char** argv) {
                 dataDir.push_back('/');
         }
     }
+#if defined(__ANDROID__)
+    if (dataDir.empty()) {
+        dataDir = findAndroidDataDir();
+        if (dataDir.empty()) return 1;
+    }
+    if (std::freopen((dataDir + "noah-log.txt").c_str(), "w", stdout)) {
+        dup2(fileno(stdout), fileno(stderr));
+    }
+    std::setvbuf(stdout, nullptr, _IOLBF, 0);
+    std::setvbuf(stderr, nullptr, _IONBF, 0);
+    chdir(dataDir.c_str());
+#endif
+#if !defined(__SANITIZE_ADDRESS__)
+    noah::installCrashHandler();
+#endif
+    noah::logBuildInfo("NOAH 0.2.0");
     if (!dataDir.empty()) {
         noah::setDataDir(dataDir);
     }

@@ -14,6 +14,11 @@ Platform::~Platform()
 
 bool Platform::Init(const WindowConfig& config)
 {
+#if defined(__ANDROID__)
+    SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+#endif
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "1");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS)) {
         std::fprintf(stderr, "NOAH: SDL_Init failed: %s\n", SDL_GetError());
         return false;
@@ -21,6 +26,9 @@ bool Platform::Init(const WindowConfig& config)
     m_sdlInitialized = true;
 
     SDL_WindowFlags flags = SDL_WINDOW_OPENGL;
+#if defined(__ANDROID__)
+    flags |= SDL_WINDOW_FULLSCREEN;
+#endif
     if (config.fullscreen) {
         flags |= SDL_WINDOW_FULLSCREEN;
     }
@@ -32,7 +40,9 @@ bool Platform::Init(const WindowConfig& config)
     const GLRequest desktop{3, 3, SDL_GL_CONTEXT_PROFILE_CORE, "OpenGL 3.3 Core"};
     const GLRequest gles{3, 0, SDL_GL_CONTEXT_PROFILE_ES, "OpenGL ES 3.0"};
     std::vector<GLRequest> attempts;
-#if !defined(_WIN32)
+#if defined(__ANDROID__)
+    attempts.push_back(gles);
+#elif !defined(_WIN32)
     const char* forceEs = SDL_getenv("NOAH_GLES");
     if (!(forceEs && forceEs[0] == '1')) attempts.push_back(desktop);
     attempts.push_back(gles);

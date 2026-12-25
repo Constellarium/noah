@@ -18,6 +18,16 @@ void onMouseWheel(float y) {
     if (y > 0.0f) s_wheelDelta += 120;
     else if (y < 0.0f) s_wheelDelta -= 120;
 }
+
+// Android Back acts as Escape, held while the key is down and for two polls after release.
+static constexpr int kHeld = 1 << 30;
+static int s_backFrames = 0;
+
+void onBackKey(bool down) {
+    s_backFrames = down ? kHeld : 2;
+}
+
+bool backActive() { return s_backFrames > 0; }
 } // namespace noah::input
 
 static SDL_Scancode vkToScancode(int vk) {
@@ -87,6 +97,9 @@ SHORT GetAsyncKeyState(int vk) {
                     (SDL_SCANCODE_RALT < numKeys && keys[SDL_SCANCODE_RALT]);
         return down ? static_cast<SHORT>(0x8000) : 0;
     }
+    if (vk == VK_ESCAPE && noah::input::backActive()) {
+        return static_cast<SHORT>(0x8000);
+    }
     SDL_Scancode sc = vkToScancode(vk);
     if (sc != SDL_SCANCODE_UNKNOWN && static_cast<int>(sc) < numKeys && keys[sc]) {
         return static_cast<SHORT>(0x8000);
@@ -153,6 +166,8 @@ void CMouse::Poll() {
     int cur[2];
     cur[0] = (buttons & SDL_BUTTON_LMASK) ? 1 : 0;
     cur[1] = (buttons & SDL_BUTTON_RMASK) ? 1 : 0;
+    if (noah::input::s_backFrames > 0 && noah::input::s_backFrames != noah::input::kHeld)
+        --noah::input::s_backFrames;
 
     for (int i = 0; i < 2; ++i) {
         if (cur[i] && !m_down[i]) m_edge[i] = KEY_PRESSED;

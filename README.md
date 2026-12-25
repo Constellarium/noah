@@ -53,6 +53,30 @@ cmake --build build
 
 When cross-compiling from Linux with a standalone FFmpeg package, point `PKG_CONFIG_LIBDIR` at its `lib/pkgconfig` directory and pass `-DCMAKE_EXE_LINKER_FLAGS="-L<ffmpeg>/lib"` to CMake so `pkg-config` and the MinGW linker find the import libraries.
 
+### Android (APK)
+
+NOAH runs on Android 6.0 (API 23) and newer, on devices with OpenGL ES 3.0. The APK contains `arm64-v8a`, `armeabi-v7a` and `x86_64` builds.
+
+`android/build.sh` builds the APK without Gradle or `aapt2`, so it also works on ARM64 Linux hosts, where Google ships no `aapt2`. It needs:
+- CMake 3.20+, Python 3, `zip`, `curl`, `xz`
+- A JDK 17+ (`javac`, `javap`, `keytool`)
+- The Android NDK (r28 or newer; on ARM64 hosts use an NDK with a `linux-arm64` prebuilt toolchain)
+- An SDK platform (`platforms/android-*/android.jar`) and build-tools (only `lib/d8.jar` and `lib/apksigner.jar` are used)
+
+```bash
+ANDROID_HOME=~/Android/Sdk JAVA_HOME=/path/to/jdk android/build.sh
+# -> android/build/noah.apk  (set ABIS="arm64-v8a" to build only one ABI)
+```
+
+The script downloads SDL3 and FFmpeg (checksum-verified) into `android/deps/`, and builds FFmpeg as shared LGPL libraries for movies and cutscenes. It signs the APK with the debug key in `~/.android/debug.keystore` and creates that key if it is missing.
+
+To play on Android:
+1. Install `noah.apk` and open it once. On Android 11+ it asks for *All files access*. Allow it, so NOAH can read your game files and write saves in shared storage.
+2. Copy your *Arcturus* folder (with `data.pak`) to `/storage/emulated/0/Arcturus`. Without that permission, the app's own folder `Android/data/org.noah.arcturus/files/` also works.
+3. Start NOAH. If it can't find `data.pak` yet, it says where it looked and offers *Retry*. Console output goes to `noah-log.txt` in the game folder.
+
+A tap acts as a left click, and the Back button acts as `Escape`.
+
 ## Running
 
 Place `noah` (Linux) or `noah.exe` and `SDL3.dll` — plus the five FFmpeg DLLs if built with FFmpeg — (Windows) in your *Arcturus* directory alongside `data.pak`, or pass `--data-dir`:
@@ -64,6 +88,10 @@ Place `noah` (Linux) or `noah.exe` and `SDL3.dll` — plus the five FFmpeg DLLs 
 On Linux, NOAH uses OpenGL 3.3 Core when the GPU supports it and otherwise falls back to OpenGL ES 3.0 (for example on Raspberry Pi 4/5 and other ARM boards). Set `NOAH_GLES=1` to force the OpenGL ES path.
 
 Run `noah --help` for all command-line options (`--fullscreen`, `--windowed`, `--width`, `--height`, `--scale`, `--aspect`, `--ui-scale`, `--filter`, `--vsync`/`--no-vsync`, `--fps`, `--no-sound`, `--no-music`, `--mute`, `--sfx-volume`, `--music-volume`, `--skip-intro`, `--skip-logo`, `--edition`, `--mod`). Press `Alt+Enter` or `F11` at any time to toggle fullscreen.
+
+## Debugging
+
+On Linux and Android, a crash writes a `NOAH-CRASH` backtrace to stderr. On Android, stderr goes to `noah-log.txt` in the game folder. The log starts with a `NOAH: ... abi=... build-id=...` line. Run `android/tools/symbolize.sh noah-log.txt` to turn the backtrace into functions and source lines, using the unstripped libraries in `android/build/symbols/`.
 
 ## Community
 

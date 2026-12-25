@@ -293,6 +293,7 @@ public:
     // (0 to 3) picks one of the saved copies. The menus use them to keep
     // the field picture around the 640 x 480 menu area.
     // Both return 1.
+    int  DrawStoredBattleFrame();
     int  SaveRect(int slot, int left, int top, int right, int bottom);     // 0044EB6F
     int  RestoreRect(int slot, int left, int top, int right, int bottom);  // 0044ECE1
 

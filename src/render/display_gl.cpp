@@ -357,6 +357,33 @@ void CRC::Clear(int clearColor) {
     glViewport(vx, vy, vw, vh);
 }
 
+static GLuint s_battleFrameTex = 0;
+static bool s_battleFrameValid = false;
+
+static void captureBattleFrame() {
+    int fbW = 640, fbH = 480;
+    if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
+        SDL_GetWindowSizeInPixels(win, &fbW, &fbH);
+    }
+    int vx = 0, vy = 0, vw = fbW, vh = fbH;
+    noah::settings::computeViewport(fbW, fbH, vx, vy, vw, vh);
+    if (vw <= 0 || vh <= 0) {
+        return;
+    }
+    if (!s_battleFrameTex) {
+        glGenTextures(1, &s_battleFrameTex);
+    }
+    glBindTexture(GL_TEXTURE_2D, s_battleFrameTex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glReadBuffer(GL_BACK);
+    glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, vx, vy, vw, vh, 0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    s_battleFrameValid = true;
+}
+
 static void captureOverlayBackground(GLuint& bgTex) {
     int fbW = 640, fbH = 480;
     if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
@@ -558,6 +585,10 @@ void CRC::Present() {
     clearViewportMargins(w, h, vx, vy, vw, vh);
     m_frame++;
     g_facesDrawn = 0;
+    if (!noah::settings::isOverlayActive()
+        && noah::settings::backgroundScreen() == noah::settings::BackgroundScreen::Battle) {
+        captureBattleFrame();
+    }
     g_h.ShowFrame();
 }
 
@@ -881,6 +912,23 @@ static void freeSavedRectTextures() {
     }
 }
 
+
+int CRC::DrawStoredBattleFrame() {
+    if (!s_battleFrameValid || !s_battleFrameTex || !glIsTexture(s_battleFrameTex)) {
+        return 0;
+    }
+    Clear(1);
+    if (BeginScene()) {
+        glDisable(GL_DEPTH_TEST);
+        noah::gl::drawQuad(s_battleFrameTex, 0.0f, 0.0f,
+                           static_cast<float>(m_width), static_cast<float>(m_height),
+                           0.0f, 1.0f, 1.0f, 0.0f,
+                           1.0f, 1.0f, 1.0f, 1.0f, false);
+        EndScene();
+    }
+    return 1;
+}
+
 int CRC::SaveRect(int slot, int left, int top, int right, int bottom) {
     if (slot < 0 || slot >= 4) return 0;
     s_savedRectW[slot] = right - left;
@@ -908,23 +956,20 @@ int CRC::SaveRect(int slot, int left, int top, int right, int bottom) {
     int ph = pyBot - pyTop;
     if (pw <= 0 || ph <= 0) return 1;
 
-    std::vector<uint8_t> pixels(static_cast<size_t>(pw) * ph * 4);
-    glReadBuffer(GL_BACK);
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(px0, vy + (vh - pyBot), pw, ph, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-
     glActiveTexture(GL_TEXTURE0);
     if (!s_savedRectTex[slot] || !glIsTexture(s_savedRectTex[slot])) {
         s_savedRectTex[slot] = 0;
         glGenTextures(1, &s_savedRectTex[slot]);
     }
     glBindTexture(GL_TEXTURE_2D, s_savedRectTex[slot]);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, pw, ph, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glReadBuffer(GL_BACK);
+    // GL_RGB: the default framebuffer has no alpha, and OpenGL ES rejects
+    // copying more components than the source has.
+    glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, px0, vy + (vh - pyBot), pw, ph, 0);
     glBindTexture(GL_TEXTURE_2D, 0);
     return 1;
 }

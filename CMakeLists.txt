@@ -11,8 +11,23 @@ if(NOT MSVC)
     add_compile_options(-fsigned-char)
 endif()
 
-find_package(SDL3 REQUIRED)
-find_package(OpenGL REQUIRED)
+# Android builds SDL3 from source (android/build.sh). The game is a shared
+# library, libmain.so, loaded by SDL's Java activity. GL is OpenGL ES 3.0.
+set(NOAH_SDL3_SOURCE_DIR "" CACHE PATH "Build SDL3 from this source tree instead of using an installed SDL3")
+if(NOAH_SDL3_SOURCE_DIR)
+    set(SDL_SHARED ON CACHE BOOL "" FORCE)
+    set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+    set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+    set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+    set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(SDL_ANDROID_JAR OFF CACHE BOOL "" FORCE)
+    add_subdirectory(${NOAH_SDL3_SOURCE_DIR} ${CMAKE_BINARY_DIR}/SDL3 EXCLUDE_FROM_ALL)
+else()
+    find_package(SDL3 REQUIRED)
+endif()
+if(NOT ANDROID)
+    find_package(OpenGL REQUIRED)
+endif()
 
 add_library(noah_platform STATIC
     src/platform/platform_sdl.cpp
@@ -22,6 +37,7 @@ add_library(noah_platform STATIC
     src/platform/app_sdl.cpp
     src/platform/audio_sdl.cpp
     src/platform/settings.cpp
+    src/platform/crash_handler.cpp
 )
 target_include_directories(noah_platform PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -36,9 +52,18 @@ target_link_libraries(noah_platform PUBLIC
     SDL3::SDL3
 )
 
-find_package(PkgConfig QUIET)
-if(PkgConfig_FOUND)
-    pkg_check_modules(FFMPEG QUIET IMPORTED_TARGET libavformat libavcodec libswscale libswresample libavutil)
+if(ANDROID)
+    # Host pkg-config would find the build machine's FFmpeg, not an Android one.
+    set(NOAH_FFMPEG_ROOT "" CACHE PATH "Android FFmpeg install prefix built by android/build.sh")
+    if(NOT NOAH_FFMPEG_ROOT)
+        message(FATAL_ERROR "Android builds need NOAH_FFMPEG_ROOT (android/build.sh sets it)")
+    endif()
+    set(FFMPEG_FOUND TRUE)
+else()
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(FFMPEG QUIET IMPORTED_TARGET libavformat libavcodec libswscale libswresample libavutil)
+    endif()
 endif()
 
 add_library(noah_render STATIC
@@ -61,7 +86,14 @@ endif()
 if(FFMPEG_FOUND)
     message(STATUS "NOAH: FFmpeg found - movie and AVI playback enabled")
     target_compile_definitions(noah_render PRIVATE NOAH_HAVE_FFMPEG=1)
-    target_link_libraries(noah_render PRIVATE PkgConfig::FFMPEG)
+    if(ANDROID)
+        target_include_directories(noah_render PRIVATE ${NOAH_FFMPEG_ROOT}/include)
+        # PUBLIC: noah_render is static, so the directory has to reach libmain.so.
+        target_link_directories(noah_render PUBLIC ${NOAH_FFMPEG_ROOT}/lib)
+        target_link_libraries(noah_render PRIVATE avformat avcodec swscale swresample avutil)
+    else()
+        target_link_libraries(noah_render PRIVATE PkgConfig::FFMPEG)
+    endif()
 else()
     message(STATUS "NOAH: FFmpeg dev libraries not found - movie and AVI playback disabled")
 endif()
@@ -169,9 +201,16 @@ if(NOT WIN32)
     )
 endif()
 
-add_executable(noah
-    src/main.cpp
-)
+if(ANDROID)
+    add_library(noah SHARED src/main.cpp)
+    set_target_properties(noah PROPERTIES OUTPUT_NAME main)
+    target_link_libraries(noah PRIVATE log android)
+    target_link_options(noah PRIVATE "-Wl,-z,max-page-size=16384")
+else()
+    add_executable(noah
+        src/main.cpp
+    )
+endif()
 target_link_libraries(noah PRIVATE
     noah_game
     noah_render

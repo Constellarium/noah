@@ -25,3 +25,9 @@ compile_commands.json
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Android build inputs/outputs
+/android/deps/
+/android/build/
+*.apk
+*.keystore

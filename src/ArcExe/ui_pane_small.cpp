@@ -30,6 +30,7 @@ int         s_menuFbH      = 0;
 noah::FilterMode s_menuTexFilter = noah::FilterMode::Nearest;
 noah::FilterMode s_menuSprFilter = noah::FilterMode::Nearest;
 bool s_menuFog = true;
+bool s_menuFullscreen = false;
 UIItemMode* s_menuItemMode = nullptr;
 
 void getCurrentFbSize(int& fbW, int& fbH) {
@@ -92,7 +93,8 @@ void CArcturusFrame::UpdateMenu()
                         || curFbW != s_menuFbW || curFbH != s_menuFbH);
     bool filterChanged = (curTexFilter != s_menuTexFilter || curSprFilter != s_menuSprFilter);
     bool fogChanged = (curFog != s_menuFog);
-    if (sizeChanged || filterChanged || fogChanged)
+    bool fullscreenChanged = (noah::settings::current().fullscreen != s_menuFullscreen);
+    if (sizeChanged || filterChanged || fogChanged || fullscreenChanged)
     {
         s_menuW   = m_rc->m_width;
         s_menuH   = m_rc->m_height;
@@ -101,6 +103,7 @@ void CArcturusFrame::UpdateMenu()
         s_menuTexFilter = curTexFilter;
         s_menuSprFilter = curSprFilter;
         s_menuFog = curFog;
+        s_menuFullscreen = noah::settings::current().fullscreen;
         g_uiLeft = m_rc->m_halfWidth - 320;
         g_uiTop  = m_rc->m_halfHeight - 240;
 
@@ -247,6 +250,7 @@ void CArcturusFrame::EnterMenu()
     s_menuTexFilter = noah::settings::current().textureFilter;
     s_menuSprFilter = noah::settings::current().spriteFilter;
     s_menuFog = noah::settings::current().fogEnabled;
+    s_menuFullscreen = noah::settings::current().fullscreen;
     g_uiLeft = m_rc->m_halfWidth - 320;
     g_uiTop  = m_rc->m_halfHeight - 240;
 

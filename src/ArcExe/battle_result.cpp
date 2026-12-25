@@ -42,6 +42,9 @@ void CArcturusFrame::SnapshotResults()
     rect.bottom = m_rc->m_height;
     rect.left = 0;
     rect.right = m_rc->m_width;
+    // The last battle frame is kept before the swap. On Android the back
+    // buffer is undefined after the swap, so darkening it here is wrong.
+    m_rc->DrawStoredBattleFrame();
     if (m_rc->BeginScene())
     {
         m_rc->FillRect(&rect, 0x77000000, 0x77000000);

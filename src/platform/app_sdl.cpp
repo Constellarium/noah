@@ -17,6 +17,7 @@
 
 namespace noah::input {
 void onMouseWheel(float y);
+void onBackKey(bool down);
 }
 
 // App & window globals
@@ -70,6 +71,9 @@ void PumpMessages() {
             noah::settings::current().fullscreen = false;
         } else if (ev.type == SDL_EVENT_MOUSE_WHEEL) {
             noah::input::onMouseWheel(ev.wheel.y);
+        } else if ((ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_KEY_UP) &&
+                   ev.key.scancode == SDL_SCANCODE_AC_BACK) {
+            noah::input::onBackKey(ev.type == SDL_EVENT_KEY_DOWN);
         } else if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat) {
             bool altEnter = (ev.key.key == SDLK_RETURN && (ev.key.mod & SDL_KMOD_ALT) != 0);
             if (altEnter || ev.key.key == SDLK_F11) {
