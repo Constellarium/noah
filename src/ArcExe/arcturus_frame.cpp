@@ -627,6 +627,8 @@ void CArcturusFrame::ScrollMessage()
 // Empty the message window.
 void CArcturusFrame::CloseMessage()
 {
+    m_messageFlow.clear();
+    m_messageOverflowRepeat = false;
     for (int i = 0; i < 5; i++)
         m_messageLines[i] = std::string(g_closeBlank);
     m_messageLine = 0;
@@ -640,12 +642,15 @@ void CArcturusFrame::CloseMessage()
 void CArcturusFrame::AddChar(int c)
 {
     m_messageLines[m_messageLine] += (char)c;
+    m_messageFlow += (char)c;
 }
 
 void CArcturusFrame::AddChar(int lead, int trail)
 {
     m_messageLines[m_messageLine] += (char)lead;
     m_messageLines[m_messageLine] += (char)trail;
+    m_messageFlow += (char)lead;
+    m_messageFlow += (char)trail;
 }
 
 // RotP, China and the 2001 family have neither AddCharToPrevLine nor
@@ -658,11 +663,15 @@ void CArcturusFrame::AddCharToPrevLine(int lead, int trail)
     {
         m_messageLines[m_messageLine - 1] += (char)lead;
         m_messageLines[m_messageLine - 1] += (char)trail;
+        m_messageFlow += (char)lead;
+        m_messageFlow += (char)trail;
     }
     else
     {
         m_messageLines[0] += (char)lead;
         m_messageLines[0] += (char)trail;
+        m_messageFlow += (char)lead;
+        m_messageFlow += (char)trail;
     }
 }
 
@@ -696,6 +705,237 @@ int __fastcall IsKinsoku(int lead, int trail)
 
 #endif
 
+static int PortraitWrapLimit(CRC* rc, int extra)
+{
+    int extraWidth = rc->m_halfWidth - 320;
+    if (extraWidth > 270)
+        extraWidth = 270;
+    return extraWidth + extra;
+}
+
+static bool FieldLineTooWide(CRC* rc, const std::string& portrait, int width)
+{
+    if (portrait.empty())
+        return width > 562;
+    return width > PortraitWrapLimit(rc, 292);
+}
+
+static bool BattleLineTooWide(CRC* rc, const std::string& portrait, int width)
+{
+    if (portrait.empty())
+        return width > 570;
+    return width > PortraitWrapLimit(rc, 300);
+}
+
+void CArcturusFrame::ReflowMessage(bool battle)
+{
+    std::string lines[5];
+    int line = 0;
+    int last = 0;
+    int wrapped = 0;
+    const std::string& flow = m_messageFlow;
+    size_t i = 0;
+
+    auto scrollOnce = [&]() {
+        for (int k = 0; k < 4; k++)
+            lines[k] = lines[k + 1];
+        lines[4].clear();
+        line = 3;
+    };
+    auto overflow = [&]() {
+        if (battle)
+        {
+            scrollOnce();
+        }
+        else
+        {
+            scrollOnce();
+            scrollOnce();
+            line = 2;
+        }
+    };
+    auto add1 = [&](unsigned char c) {
+        lines[line] += (char)c;
+    };
+    auto add2 = [&](unsigned char lead, unsigned char trail) {
+        lines[line] += (char)lead;
+        lines[line] += (char)trail;
+    };
+    auto addPrev = [&](unsigned char lead, unsigned char trail) {
+        if (line > 0)
+        {
+            lines[line - 1] += (char)lead;
+            lines[line - 1] += (char)trail;
+        }
+        else
+        {
+            lines[0] += (char)lead;
+            lines[0] += (char)trail;
+        }
+    };
+    auto tooWide = [&](int width) {
+        return battle ? BattleLineTooWide(m_rc, m_portrait, width)
+                      : FieldLineTooWide(m_rc, m_portrait, width);
+    };
+
+    while (i < flow.size())
+    {
+        unsigned char c = (unsigned char)flow[i];
+        if (c == 0)
+        {
+            if (battle)
+                last = 0;
+            line++;
+            bool overflowed = false;
+            if (line == 5)
+            {
+                line = 4;
+                overflow();
+                overflowed = true;
+            }
+            // The scroll leaves the finished line in the box, and the
+            // typewriter then advances once more. That second advance is
+            // not stored, because it depends on the width at the time.
+            if (overflowed && !(m_messageState == 3 && m_messageChar >= (int)m_messageText.size()))
+            {
+                line++;
+                if (line == 5)
+                {
+                    line = 4;
+                    overflow();
+                }
+            }
+            i++;
+            continue;
+        }
+
+        bool pair = c >= 0x80 || c == '&';
+        bool haveTrail = pair && i + 1 < flow.size() && (unsigned char)flow[i + 1] != 0;
+        unsigned char c2 = haveTrail ? (unsigned char)flow[i + 1] : 0;
+
+        if (noah::settings::current().wordWrapLookahead)
+        {
+            int width = GetStringWidth(lines[line].c_str());
+            bool startWord = battle
+                ? ((last == 0x20 && c != 0x20) || (last != 0x80 && tooWide(width)))
+                : ((last == 0x20 && c != 0x20) || (last != 0x80 && tooWide(width)));
+            if (startWord)
+            {
+                int prev = 0;
+                for (size_t j = i + 1; j < flow.size(); j++)
+                {
+                    if ((unsigned char)flow[j] == 0)
+                        break;
+                    std::string trial = lines[line] + flow.substr(i, j - i + 1);
+                    int ch = (unsigned char)flow[j];
+                    if ((ch >= 0x80 || ch == 0x26) && j + 1 < flow.size() && (unsigned char)flow[j + 1] != 0)
+                        j++;
+                    bool end = j == flow.size() - 1 || (j + 1 < flow.size() && (unsigned char)flow[j + 1] == 0);
+                    if ((prev == 0x20 && ch != 0x20) || end)
+                    {
+                        if (tooWide(GetStringWidth(trial.c_str())))
+                        {
+                            line++;
+                            if (!battle)
+                                wrapped = 1;
+                            if (line == 5)
+                            {
+                                line = 4;
+                                overflow();
+                            }
+                        }
+                        break;
+                    }
+                    prev = ch;
+                }
+            }
+        }
+
+        if (!battle)
+        {
+            int width = GetStringWidth(lines[line].c_str());
+            if (tooWide(width))
+            {
+                line++;
+                wrapped = 1;
+                if (line == 5)
+                {
+                    line = 4;
+                    overflow();
+                }
+            }
+            last = c;
+            if (pair)
+            {
+                if (haveTrail)
+                {
+                    if (wrapped)
+                    {
+                        if (IsKinsoku(c, c2))
+                            addPrev(c, c2);
+                        else
+                            add2(c, c2);
+                    }
+                    else
+                        add2(c, c2);
+                    i += 2;
+                }
+                else
+                {
+                    add1(c);
+                    i++;
+                }
+            }
+            else
+            {
+                add1(c);
+                i++;
+            }
+            wrapped = 0;
+        }
+        else
+        {
+            last = c;
+            if (pair)
+            {
+                if (haveTrail)
+                {
+                    add2(c, c2);
+                    i += 2;
+                }
+                else
+                {
+                    add1(c);
+                    i++;
+                }
+            }
+            else
+            {
+                add1(c);
+                i++;
+            }
+            int width = GetStringWidth(lines[line].c_str());
+            if (tooWide(width))
+            {
+                line++;
+                if (line == 5)
+                {
+                    line = 4;
+                    overflow();
+                }
+            }
+        }
+    }
+
+    for (int k = 0; k < 5; k++)
+        m_messageLines[k] = lines[k];
+    m_messageLine = line;
+    if (m_messageState == 3)
+        m_messageState = 2;
+    g_lastMessageChar = last;
+    g_messageWrapped = 0;
+}
+
 // The message window typewriter, a state machine on m_messageState.
 void CArcturusFrame::UpdateMessage()
 {
@@ -707,6 +947,14 @@ void CArcturusFrame::UpdateMessage()
     // loop's i (-0x1c) and prev (-0x20), so it belongs to this scope.
     int ch;
 #endif
+
+    if (m_rc && (m_messageLayoutWidth != m_rc->m_width || m_messageLayoutHeight != m_rc->m_height))
+    {
+        if (m_messageLayoutWidth != 0 && m_messageState > 1 && m_messageState != 4 && !m_messageFlow.empty())
+            ReflowMessage(false);
+        m_messageLayoutWidth = m_rc->m_width;
+        m_messageLayoutHeight = m_rc->m_height;
+    }
 
     switch (m_messageState)
     {
@@ -729,12 +977,17 @@ void CArcturusFrame::UpdateMessage()
         {
             if (m_messageChar >= m_messageText.size())
             {
+                if (m_messageOverflowRepeat)
+                    m_messageOverflowRepeat = false;
+                else
+                    m_messageFlow.push_back('\0');
                 m_messageLine++;
                 if (m_messageLine == 5)
                 {
                     m_messageLine = 4;
                     m_messageTimer = 0;
                     m_messageState = 3;
+                    m_messageOverflowRepeat = true;
                     break;
                 }
                 m_messageChar = 0;
@@ -844,12 +1097,17 @@ void CArcturusFrame::UpdateMessage()
         {
             if (m_messageChar >= m_messageText.size())
             {
+                if (m_messageOverflowRepeat)
+                    m_messageOverflowRepeat = false;
+                else
+                    m_messageFlow.push_back('\0');
                 m_messageLine++;
                 if (m_messageLine == 5)
                 {
                     m_messageLine = 4;
                     m_messageTimer = 0;
                     m_messageState = 3;
+                    m_messageOverflowRepeat = true;
                     break;
                 }
                 m_messageChar = 0;
@@ -992,6 +1250,14 @@ void CArcturusFrame::UpdateBattleMessage()
     int width;
     unsigned char c;
 
+    if (m_rc && (m_messageLayoutWidth != m_rc->m_width || m_messageLayoutHeight != m_rc->m_height))
+    {
+        if (m_messageLayoutWidth != 0 && m_messageState > 1 && m_messageState != 4 && !m_messageFlow.empty())
+            ReflowMessage(true);
+        m_messageLayoutWidth = m_rc->m_width;
+        m_messageLayoutHeight = m_rc->m_height;
+    }
+
     switch (m_messageState)
     {
     case 0:
@@ -1009,12 +1275,17 @@ void CArcturusFrame::UpdateBattleMessage()
     next:
         if (m_messageChar >= m_messageText.size())
         {
+            if (m_messageOverflowRepeat)
+                m_messageOverflowRepeat = false;
+            else
+                m_messageFlow.push_back('\0');
             m_messageLine++;
             if (m_messageLine == 5)
             {
                 m_messageLine = 4;
                 m_messageTimer = 0;
                 m_messageState = 3;
+                m_messageOverflowRepeat = true;
                 break;
             }
             m_messageChar = 0;

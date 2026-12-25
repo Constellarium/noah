@@ -1942,6 +1942,8 @@ void CArcturusFrame::UpdateBattle()
                 {
                     m_messageState = 2;
                     m_messageLine--;
+                    while (!m_messageFlow.empty() && m_messageFlow.back() == '\0')
+                        m_messageFlow.pop_back();
                     m_messageTimer = 0;
                 }
                 else

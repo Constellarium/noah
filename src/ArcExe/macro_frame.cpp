@@ -1155,6 +1155,8 @@ void CArcturusFrame::UpdateMacro()
                 g_keyPad->Consume(5);
             m_messageState = 2;
             m_messageLine--;
+            while (!m_messageFlow.empty() && m_messageFlow.back() == '\0')
+                m_messageFlow.pop_back();
             m_messageTimer = 0;
         }
         if (m_macroTick < m_startTick)

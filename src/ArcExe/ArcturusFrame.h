@@ -296,6 +296,7 @@ public:
     void CloseMessage();
     // Scroll the window up one line; typing goes on in line 3.
     void ScrollMessage();
+    void ReflowMessage(bool battle);
     // Add a byte, or a two-byte character, to the
     // current line. Another adds the character to the line before it,
     // for a character that must not start a line (kinsoku).
@@ -413,6 +414,10 @@ public:
     int   m_messageLine;            // +0x8F8
     int   m_messageChar = 0;            // +0x8FC cleared when a message starts
     std::string m_messageText;      // +0x900 the whole text of the message
+    std::string m_messageFlow;      // shown text of this window, '\0' between finished says
+    int   m_messageLayoutWidth = 0;
+    int   m_messageLayoutHeight = 0;
+    bool  m_messageOverflowRepeat = false;
     int   m_messageState;           // +0x910 0 closed, 5 and 7 wait for a key
     int   m_messageTimer;           // +0x914
     int   m_messageFast;            // +0x918 type the rest at once (a key, or a shout)
