@@ -24,7 +24,7 @@ public:
     void ReadLine(std::istream& in);
     // Split `line` into words, replacing the old words.
     void Tokenize(const std::string& line);
-    void ToLower();
+    void ToLower(bool battleEvent = false);
     void ToUpper();
 
     // BUG-RSA-020: out-of-range word indices read past the end of the word list.

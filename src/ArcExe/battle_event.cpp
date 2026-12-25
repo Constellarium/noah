@@ -583,7 +583,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
     while (1)
     {
         tok.Split(lines->GetLine(line));
-        tok.ToLower();
+        tok.ToLower(true);
         if (tok.size())
         {
             if (tok[0] == "inc")
@@ -618,7 +618,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                         line++;
                         tok.Split(lines->GetLine(line));
                     }
-                    tok.ToLower();
+                    tok.ToLower(true);
                     while (tok[0] != "endevent")
                     {
                         line++;
@@ -628,7 +628,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                             line++;
                             tok.Split(lines->GetLine(line));
                         }
-                        tok.ToLower();
+                        tok.ToLower(true);
                     }
                     line--;
                 }
@@ -696,7 +696,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                         line++;
                         tok.Split(lines->GetLine(line));
                     }
-                    tok.ToLower();
+                    tok.ToLower(true);
                     while ((tok[0] != "else" && tok[0] != "elseif" && tok[0] != "endif") || depth > 0)
                     {
                         if (tok[0] == "if")
@@ -710,7 +710,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                             line++;
                             tok.Split(lines->GetLine(line));
                         }
-                        tok.ToLower();
+                        tok.ToLower(true);
                     }
                     line--;
                 }
@@ -734,7 +734,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                             line++;
                             tok.Split(lines->GetLine(line));
                         }
-                        tok.ToLower();
+                        tok.ToLower(true);
                     }
                     ifStack->pop();
                 }
@@ -758,7 +758,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                             line++;
                             tok.Split(lines->GetLine(line));
                         }
-                        tok.ToLower();
+                        tok.ToLower(true);
                     }
                     ifStack->pop();
                     line++;
@@ -778,7 +778,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                         line++;
                         tok.Split(lines->GetLine(line));
                     }
-                    tok.ToLower();
+                    tok.ToLower(true);
                     int depth = 0;
                     while ((tok[0] != "else" && tok[0] != "elseif" && tok[0] != "endif") || depth > 0)
                     {
@@ -793,7 +793,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                             line++;
                             tok.Split(lines->GetLine(line));
                         }
-                        tok.ToLower();
+                        tok.ToLower(true);
                     }
                     line--;
                 }

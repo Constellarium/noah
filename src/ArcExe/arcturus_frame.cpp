@@ -35,6 +35,7 @@
 #include "BitmapRes.h"
 #include "BattleTotals.h"
 #include "Tokenizer.h"
+#include "platform/settings.h"
 #include "BattleActor.h"
 #include "BattleUI.h"
 #include "MenuTable.h"
@@ -864,6 +865,46 @@ void CArcturusFrame::UpdateMessage()
             if (m_messageChar == m_messageText.size())
                 Trace(999);
             c = m_messageText[m_messageChar++];
+            if (noah::settings::current().wordWrapLookahead)
+            {
+                width = GetStringWidth(m_messageLines[m_messageLine].c_str());
+                if ((g_lastMessageChar == 0x20 && c != 0x20) ||
+                    (g_lastMessageChar != 0x80 &&
+                     ((m_portrait.empty() && width > 562) ||
+                      (!m_portrait.empty() &&
+                       width > (m_rc->m_halfWidth - 320 > 270 ? 270 : m_rc->m_halfWidth - 320) + 292))))
+                {
+                    int prev = 0;
+                    for (unsigned i = m_messageChar; i < m_messageText.size(); i++)
+                    {
+                        std::string trial = m_messageLines[m_messageLine]
+                            + m_messageText.substr(m_messageChar - 1, i - m_messageChar + 1);
+                        int ch = m_messageText[i];
+                        if (((unsigned char)ch >= 0x80 || ch == 0x26) && i + 1 < m_messageText.size())
+                            i++;
+                        if ((prev == 0x20 && ch != 0x20) || i == m_messageText.size() - 1)
+                        {
+                            int tw = GetStringWidth(trial.c_str());
+                            if ((m_portrait.empty() && tw > 562) ||
+                                (!m_portrait.empty() &&
+                                 tw > (m_rc->m_halfWidth - 320 > 270 ? 270 : m_rc->m_halfWidth - 320) + 292))
+                            {
+                                m_messageLine++;
+                                g_messageWrapped = 1;
+                                if (m_messageLine == 5)
+                                {
+                                    m_messageTimer = 0;
+                                    m_messageState = 3;
+                                    m_messageChar--;
+                                    goto wrapped;
+                                }
+                            }
+                            break;
+                        }
+                        prev = ch;
+                    }
+                }
+            }
             width = GetStringWidth(m_messageLines[m_messageLine].c_str());
             if ((m_portrait.empty() && width > 562) ||
                 (!m_portrait.empty() &&
@@ -982,6 +1023,52 @@ void CArcturusFrame::UpdateBattleMessage()
             return;
         }
         c = m_messageText[m_messageChar++];
+        if (noah::settings::current().wordWrapLookahead)
+        {
+            static int battlePrev = 0;
+            if (m_messageChar == 1)
+                battlePrev = 0;
+            width = GetStringWidth(m_messageLines[m_messageLine].c_str());
+            if ((battlePrev == 0x20 && c != 0x20) ||
+                (battlePrev != 0x80 &&
+                 ((m_portrait.empty() && width > 570) ||
+                  (!m_portrait.empty() &&
+                   width > (m_rc->m_halfWidth - 320 > 270 ? 270 : m_rc->m_halfWidth - 320) + 300))))
+            {
+                int prev = 0;
+                for (unsigned i = m_messageChar; i < m_messageText.size(); i++)
+                {
+                    std::string trial = m_messageLines[m_messageLine]
+                        + m_messageText.substr(m_messageChar - 1, i - m_messageChar + 1);
+                    int ch = m_messageText[i];
+                    if (((unsigned char)ch >= 0x80 || ch == 0x26) && i + 1 < m_messageText.size())
+                        i++;
+                    if ((prev == 0x20 && ch != 0x20) || i == m_messageText.size() - 1)
+                    {
+                        int tw = GetStringWidth(trial.c_str());
+                        if ((m_portrait.empty() && tw > 570) ||
+                            (!m_portrait.empty() &&
+                             tw > (m_rc->m_halfWidth - 320 > 270 ? 270 : m_rc->m_halfWidth - 320) + 300))
+                        {
+                            m_messageLine++;
+                            if (m_messageLine == 5)
+                            {
+                                m_messageLine = 4;
+                                m_messageTimer = 0;
+                                m_messageState = 3;
+                                m_messageChar--;
+                                break;
+                            }
+                        }
+                        break;
+                    }
+                    prev = ch;
+                }
+                if (m_messageState == 3)
+                    break;
+            }
+            battlePrev = c;
+        }
         if (c >= 0x80 || c == '&')
         {
             c2 = m_messageText[m_messageChar++];

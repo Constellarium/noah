@@ -33,6 +33,9 @@ struct Settings {
     bool        musicEnabled = true;
     int         sfxVolume    = 100;
     int         musicVolume  = 100;
+    bool        fogEnabled   = true;
+    bool        scriptUppercase = false;
+    bool        wordWrapLookahead = false;
 };
 
 namespace strings {

@@ -36,6 +36,7 @@
 #include "Player.h"
 #include "TextRes.h"
 #include "Tokenizer.h"
+#include "platform/settings.h"
 #include "ResMgr.h"
 #include "Music.h"
 #include "Wave.h"
@@ -909,6 +910,19 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                 for (int i = 0; i < count; i++)
                 {
                     std::string tag = GetTag(m_messageText.c_str(), i);
+                    if (noah::settings::current().scriptUppercase)
+                    {
+                        for (size_t j = 0; j < tag.size(); j++)
+                        {
+                            if (tag[j] > 0)
+                            {
+                                if (isupper((unsigned char)tag[j]))
+                                    tag[j] = (char)(tag[j] + 0x20);
+                            }
+                            else
+                                j++;
+                        }
+                    }
                     // BUG-DIARY-001: an unknown <%keyword%> gives -1.
                     int index = g_scrapDict.Find(tag);
                     if (index >= 0 && g_session.m_scrapDiary[index] < 1)

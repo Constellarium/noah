@@ -207,7 +207,7 @@ void draw3DTriangles(GLuint tex, const CScreenVertex* verts, size_t vertCount, c
     glUniform1i(s_uTex, 0);
     glUniform1f(s_uAlphaRef, state.alphaRef);
 
-    bool fogOn = state.fog && g_fogRender && g_fogEnabled;
+    bool fogOn = state.fog && g_fogRender && g_fogEnabled && noah::settings::current().fogEnabled;
     glUniform1i(s_uFogEnable, fogOn ? 1 : 0);
     if (fogOn) {
         float fr = static_cast<float>((g_fogColor >> 16) & 0xFF) / 255.0f;

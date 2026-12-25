@@ -18,6 +18,7 @@
 #include "App.h"
 #include "DataFile.h"
 #include "Tokenizer.h"
+#include "platform/settings.h"
 #include "Music.h"
 #if !defined(ARC_FAMILY_2001)
 // The 2001 releases build without UI.h, so inlined string assigns push -1
@@ -140,8 +141,13 @@ void CTokenizer::Tokenize(const std::string& line)
 // The fan translation's ArcExe.exe patches this function to return at once
 // (RET), so uppercase letters stay in its translations. This file builds
 // the unpatched function.
-void CTokenizer::ToLower()
+void CTokenizer::ToLower(bool battleEvent)
 {
+    const bool keepCase = noah::settings::current().scriptUppercase;
+    std::vector<std::string> original;
+    if (keepCase)
+        original = m_words;
+
     for (int i = 0; i < m_words.size(); i++)
     {
         std::string& w = m_words[i];
@@ -156,6 +162,26 @@ void CTokenizer::ToLower()
                 j++;
         }
     }
+
+    if (!keepCase || m_words.empty())
+        return;
+
+    auto restore = [&](size_t i) {
+        if (i < m_words.size() && i < original.size())
+            m_words[i] = original[i];
+    };
+    const std::string& cmd = m_words[0];
+    if (cmd == "say" || cmd == "shout" || cmd == "ear" || cmd == "monologue")
+        restore(battleEvent ? 2 : 1);
+    else if (cmd == "choose")
+    {
+        for (size_t i = 1; i < m_words.size(); i++)
+            restore(i);
+    }
+    else if (cmd == "header" || cmd == "error")
+        restore(1);
+    else if (cmd == "msg" && !battleEvent)
+        restore(1);
 }
 
 // Unused, but present in the original.
