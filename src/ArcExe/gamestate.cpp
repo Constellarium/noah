@@ -15,6 +15,7 @@
 //
 
 #include "Common.h"
+#include "platform/settings.h"
 #include "App.h"
 #include "Input.h"
 #include "Controller.h"
@@ -35,6 +36,8 @@ void CArcturusFrame::UpdateGameOver()
     int x = g_mouse.GetX();
     int y = g_mouse.GetY();
 
+    if (!noah::settings::redrawingBackground)
+    {
     TakeSnapshot();
 
     // The row picked in the menu (EnterGameOver gives the ids 0, 1, 2).
@@ -100,6 +103,8 @@ void CArcturusFrame::UpdateGameOver()
     else if (g_mouse.GetRightButton() == KEY_RELEASED)
         m_desktop->OnLeftUp();
 
+    }
+
     // The opacity of the white overlay: up over frames 0-75, full until
     // 150, down over 150-225, then none.
     float alpha = 1.0f;
@@ -116,6 +121,22 @@ void CArcturusFrame::UpdateGameOver()
         alpha = 0.0f;
     if (alpha > 1.0f)
         alpha = 1.0f;
+
+    if (noah::settings::redrawingBackground)
+    {
+        m_rc->Clear(0);
+        if (m_rc->BeginScene())
+        {
+            m_rc->m_frame++;
+            ((C3dView*)GetView())->Draw(m_rc);
+            m_rc->EndScene();
+        }
+        if (m_rc->Lock())
+        {
+            m_rc->SaveRect(0, 0, 0, m_rc->m_width, m_rc->m_height);
+            m_rc->Unlock();
+        }
+    }
 
     // The field picture saved by EnterGameOver, at half brightness.
     if (m_rc->Lock())
@@ -182,8 +203,12 @@ void CArcturusFrame::UpdateGameOver()
         m_rc->EndScene();
     }
 
-    CheckScreenshot();
-    m_rc->Present();
+    if (!noah::settings::redrawingBackground)
+    {
+        CheckScreenshot();
+        noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::GameOver);
+        m_rc->Present();
+    }
 }
 
 // The menu rows, in Korean (EUC-KR). They are keys for Translate.

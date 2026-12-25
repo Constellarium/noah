@@ -1070,4 +1070,15 @@ void setOverlayActive(bool active) {
     s_overlayActive = active;
 }
 
+bool redrawingBackground = false;
+static BackgroundScreen s_backgroundScreen = BackgroundScreen::None;
+
+void noteBackgroundScreen(BackgroundScreen screen) {
+    s_backgroundScreen = screen;
+}
+
+BackgroundScreen backgroundScreen() {
+    return s_backgroundScreen;
+}
+
 } // namespace settings

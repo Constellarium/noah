@@ -15,6 +15,7 @@
 
 #include <stdio.h>
 #include "Common.h"
+#include "platform/settings.h"
 #include "App.h"
 #include "Input.h"
 #include "Controller.h"
@@ -36,6 +37,8 @@ void CArcturusFrame::UpdateSystemScreen()
     mouseX = g_mouse.GetX();
     mouseY = g_mouse.GetY();
 
+    if (!noah::settings::redrawingBackground)
+    {
     TakeSnapshot();
 
     if (IsKeyDown(VK_F1) || IsKeyDown(VK_F5))
@@ -57,6 +60,23 @@ void CArcturusFrame::UpdateSystemScreen()
         m_desktop->OnRightUp();
     if (g_mouse.GetWheel())
         m_desktop->OnWheel();
+    }
+
+    if (noah::settings::redrawingBackground)
+    {
+        m_rc->Clear(0);
+        if (m_rc->BeginScene())
+        {
+            m_rc->m_frame++;
+            ((C3dView*)GetView())->Draw(m_rc);
+            m_rc->EndScene();
+        }
+        if (m_rc->Lock())
+        {
+            m_rc->SaveRect(0, 0, 0, m_rc->m_width, m_rc->m_height);
+            m_rc->Unlock();
+        }
+    }
 
     if (m_rc->Lock())
     {
@@ -101,10 +121,14 @@ void CArcturusFrame::UpdateSystemScreen()
         m_rc->EndScene();
     }
 
-    CheckScreenshot();
-    m_rc->Present();
+    if (!noah::settings::redrawingBackground)
+    {
+        CheckScreenshot();
+        noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::System);
+        m_rc->Present();
+    }
 
-    if (m_desktop->m_open == 0)
+    if (!noah::settings::redrawingBackground && m_desktop->m_open == 0)
     {
         ResetFrameTimer();
         ChangeState(m_prevState);
@@ -215,6 +239,8 @@ void CArcturusFrame::UpdateScenarioSelect()
     mouseY = g_mouse.GetY();
     region = 0;
 
+    if (!noah::settings::redrawingBackground)
+    {
 #if defined(ARC_FAMILY_2001)
     // The 2001 family only: F1 or F5 leaves the screen at once, as in
     // UpdateShop.
@@ -226,8 +252,10 @@ void CArcturusFrame::UpdateScenarioSelect()
     }
 #endif
 
+    }
+
     // The frame pacer: nothing is drawn on a late frame.
-    if (WaitFrame())
+    if (noah::settings::redrawingBackground || WaitFrame())
     {
         m_rc->Clear(1);
         if (m_rc->BeginScene())
@@ -384,7 +412,7 @@ void CArcturusFrame::UpdateScenarioSelect()
 
             // A click on a region starts that scenario's map. Every act
             // other than 1 is treated as act 2.
-            if (g_mouse.GetLeftButton() == KEY_PRESSED && region)
+            if (!noah::settings::redrawingBackground && g_mouse.GetLeftButton() == KEY_PRESSED && region)
             {
                 if (m_game.m_scenarioAct == 1)
                 {
@@ -421,6 +449,10 @@ void CArcturusFrame::UpdateScenarioSelect()
                           2, 0, 1.0f, 0, 0xFFFFFFFF, 1);
             m_rc->EndScene();
         }
-        m_rc->Present();
+        if (!noah::settings::redrawingBackground)
+        {
+            noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::Scenario);
+            m_rc->Present();
+        }
     }
 }

@@ -8,6 +8,7 @@
 // of the saved one, the game returns to the field (state 0).
 
 #include "Common.h"
+#include "platform/settings.h"
 #include <math.h>
 #include "App.h"
 #include "Input.h"
@@ -40,6 +41,9 @@ void CArcturusFrame::UpdateOverview()
 {
     int mouseX;
     int mouseY;
+
+    if (!noah::settings::redrawingBackground)
+    {
 
     if (IsKeyDown(VK_ESCAPE) && ConfirmQuit() == IDYES)
     {
@@ -122,7 +126,9 @@ void CArcturusFrame::UpdateOverview()
         m_overviewTime != -1.0f ? 50.0f : 150.0f);
     UpdateEffects();
 
-    if (WaitFrame())
+    }
+
+    if (noah::settings::redrawingBackground || WaitFrame())
     {
         m_rc->Clear(1);
         if (m_rc->BeginScene())
@@ -144,8 +150,12 @@ void CArcturusFrame::UpdateOverview()
             DrawTimeAttack();
             m_rc->EndScene();
         }
-        CheckScreenshot();
-        m_rc->Present();
+        if (!noah::settings::redrawingBackground)
+        {
+            CheckScreenshot();
+            noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::Overview);
+            m_rc->Present();
+        }
     }
 }
 

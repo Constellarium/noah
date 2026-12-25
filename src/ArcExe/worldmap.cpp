@@ -7,6 +7,7 @@
 
 
 #include "Common.h"
+#include "platform/settings.h"
 #include <strstream>
 #include <set>
 #include "App.h"
@@ -245,6 +246,157 @@ void CWorldMapFrame::Begin()
 // scrolls the map (drag it, or push the cursor against a screen edge),
 // and a left click on a flag travels there. Escape asks to quit to the
 // title screen.
+static int s_worldMapFlagFrame = 0;
+
+static int drawWorldMapScreen(CWorldMapFrame* self, int frame, int mx, int my)
+{
+    int hover = -1;
+self->m_rc->Clear(1);
+if (self->m_rc->BeginScene())
+{
+    // The 4 x 4 tiles of the map, skipping those off screen.
+    // The rectangle's top is the larger y: DrawTexture puts
+    // texture row 0 at rect->bottom.
+    int i;
+    for (i = 0; i < 4; i++)
+    {
+        for (int j = 0; j < 4; j++)
+        {
+            RECT tile;
+            tile.top = i * 0x100 + 0x100 - self->m_scrollY;
+            tile.bottom = i * 0x100 - self->m_scrollY;
+            tile.left = j * 0x140 - self->m_scrollX;
+            tile.right = j * 0x140 + 0x140 - self->m_scrollX;
+            if (tile.bottom > self->m_rc->m_height)
+                continue;
+            if (tile.top < 0)
+                continue;
+            if (tile.left > self->m_rc->m_width)
+                continue;
+            if (tile.right < 0)
+                continue;
+            self->m_rc->DrawTexture(&tile, s_tiles[i * 4 + j], 1.0f,
+                              0xFFFFFFFF, 1, 1);
+        }
+    }
+
+    // The glow under the location the cursor is on. The
+    // field locations (type 3) have none.
+    hover = self->HitTest(mx + self->m_scrollX, my + self->m_scrollY);
+    if (hover != -1 && g_worldMapPoints[hover].type != 3)
+    {
+        RECT glow;
+        glow.top = g_worldMapPoints[hover].y - self->m_scrollY - 0x40;
+        glow.bottom = g_worldMapPoints[hover].y - self->m_scrollY + 0x40;
+        glow.left = g_worldMapPoints[hover].x - self->m_scrollX - 0x56;
+        glow.right = g_worldMapPoints[hover].x - self->m_scrollX + 0x56;
+        self->m_rc->DrawTexture(&glow,
+            g_tgaTextures.Get(g_worldMapPoints[hover].highlightBmp.c_str()),
+            1.0f, 0xFFFFFFFF, 1, 1);
+    }
+
+    // The flags. The party leader stands on the location of
+    // the current map; the flag under the cursor waves.
+    for (i = 0; i < g_worldMapVisibleCount; i++)
+    {
+        int index = g_worldMapVisible[i];
+        int fildCel;            // the fild.act frame
+        CActRes* act;
+        int flagCel;            // the flag01/02.act frame
+        CSprRes* spr;
+        flagCel = 0;
+        fildCel = 0;
+        if (g_mapName == g_worldMapPoints[index].map)
+        {
+            act = (CActRes*)GetResMgr()->Get("system\\battle.act");
+            spr = (CSprRes*)GetResMgr()->Get("system\\battle.spr");
+            int leader = g_session.m_party[0];
+            self->m_rc->DrawAct(g_worldMapPoints[index].x - self->m_scrollX,
+                          g_worldMapPoints[index].y - self->m_scrollY,
+                          act, spr, leader + 6, 0, 0.6f, 0,
+                          0xFFFFFFFF, 1);
+        }
+        switch (g_worldMapPoints[index].type)
+        {
+        case 1:
+#if defined(ARC_RELEASE_CHINA) || defined(ARC_FAMILY_2001)
+            // China and the 2001 family use the Korean file names.
+            act = (CActRes*)GetResMgr()->Get("\xb1\xea\xb9\xdf" "01.act");
+            spr = (CSprRes*)GetResMgr()->Get("\xb1\xea\xb9\xdf" "01.spr");
+#else
+            act = (CActRes*)GetResMgr()->Get("flag01.act");
+            spr = (CSprRes*)GetResMgr()->Get("flag01.spr");
+#endif
+            if (index == hover)
+                flagCel = (frame / 5) % act->GetFrameCount(0);
+            self->m_rc->DrawAct(g_worldMapPoints[index].x - self->m_scrollX,
+                          g_worldMapPoints[index].y - self->m_scrollY,
+                          act, spr, 0, flagCel, 1.0f, 0,
+                          0xFFFFFFFF, 1);
+            break;
+        case 2:
+#if defined(ARC_RELEASE_CHINA) || defined(ARC_FAMILY_2001)
+            // China and the 2001 family use the Korean file names.
+            act = (CActRes*)GetResMgr()->Get("\xb1\xea\xb9\xdf" "02.act");
+            spr = (CSprRes*)GetResMgr()->Get("\xb1\xea\xb9\xdf" "02.spr");
+#else
+            act = (CActRes*)GetResMgr()->Get("flag02.act");
+            spr = (CSprRes*)GetResMgr()->Get("flag02.spr");
+#endif
+            if (index == hover)
+                flagCel = (frame / 5) % act->GetFrameCount(0);
+            self->m_rc->DrawAct(g_worldMapPoints[index].x - self->m_scrollX,
+                          g_worldMapPoints[index].y - self->m_scrollY,
+                          act, spr, 0, flagCel, 1.0f, 0,
+                          0xFFFFFFFF, 1);
+            break;
+        case 3:
+#if defined(ARC_RELEASE_CHINA) || defined(ARC_FAMILY_2001)
+            // China and the 2001 family use the Korean file names.
+            act = (CActRes*)GetResMgr()->Get("\xc7\xca\xb5\xe5.act");
+            spr = (CSprRes*)GetResMgr()->Get("\xc7\xca\xb5\xe5.spr");
+#else
+            act = (CActRes*)GetResMgr()->Get("fild.act");
+            spr = (CSprRes*)GetResMgr()->Get("fild.spr");
+#endif
+            if (index == hover)
+                fildCel = (frame / 6) % act->GetFrameCount(0);
+            self->m_rc->DrawAct(g_worldMapPoints[index].x - self->m_scrollX,
+                          g_worldMapPoints[index].y - self->m_scrollY,
+                          act, spr, 0, fildCel, 1.0f, 0,
+                          0xFFFFFFFF, 1);
+            break;
+        default:
+            // "It dies": an unknown type shows a message box
+            // every frame.
+            ShowError("\xc1\xd7\xb4\xc2\xb4\xd9");
+        }
+    }
+
+    self->m_rc->DrawAct(mx, my,
+                  (CActRes*)GetResMgr()->Get("system\\cursors.act"),
+                  (CSprRes*)GetResMgr()->Get("system\\cursors.spr"),
+                  2, 0, 1.0f, 0, 0xFFFFFFFF, 1);
+
+    // The location's name label next to the cursor.
+    if (hover != -1 && g_worldMapPoints[hover].type != 3)
+    {
+        RECT label;
+        label.top = my - 0x40;
+        label.bottom = my + 0x40;
+        label.left = mx;
+        label.right = mx + 0x80;
+        self->m_rc->DrawTexture(&label,
+            g_tgaTextures.Get(g_worldMapPoints[hover].nameBmp.c_str()),
+            1.0f, 0xFFFFFFFF, 1, 1);
+    }
+    if (!noah::settings::redrawingBackground)
+        self->CheckScreenshot();
+    self->m_rc->EndScene();
+}
+    return hover;
+}
+
 void CWorldMapFrame::Run()
 {
     // The declaration order below only fixes where VC6 puts the locals
@@ -276,151 +428,15 @@ void CWorldMapFrame::Run()
 
         int mx = g_mouse.GetX();
         int my = g_mouse.GetY();
-        if (WaitFrame())
+        if (noah::settings::redrawingBackground || WaitFrame())
         {
-            m_rc->Clear(1);
-            if (m_rc->BeginScene())
+            hover = drawWorldMapScreen(this, frame, mx, my);
+            if (!noah::settings::redrawingBackground)
             {
-                // The 4 x 4 tiles of the map, skipping those off screen.
-                // The rectangle's top is the larger y: DrawTexture puts
-                // texture row 0 at rect->bottom.
-                int i;
-                for (i = 0; i < 4; i++)
-                {
-                    for (int j = 0; j < 4; j++)
-                    {
-                        RECT tile;
-                        tile.top = i * 0x100 + 0x100 - m_scrollY;
-                        tile.bottom = i * 0x100 - m_scrollY;
-                        tile.left = j * 0x140 - m_scrollX;
-                        tile.right = j * 0x140 + 0x140 - m_scrollX;
-                        if (tile.bottom > m_rc->m_height)
-                            continue;
-                        if (tile.top < 0)
-                            continue;
-                        if (tile.left > m_rc->m_width)
-                            continue;
-                        if (tile.right < 0)
-                            continue;
-                        m_rc->DrawTexture(&tile, s_tiles[i * 4 + j], 1.0f,
-                                          0xFFFFFFFF, 1, 1);
-                    }
-                }
-
-                // The glow under the location the cursor is on. The
-                // field locations (type 3) have none.
-                hover = HitTest(mx + m_scrollX, my + m_scrollY);
-                if (hover != -1 && g_worldMapPoints[hover].type != 3)
-                {
-                    RECT glow;
-                    glow.top = g_worldMapPoints[hover].y - m_scrollY - 0x40;
-                    glow.bottom = g_worldMapPoints[hover].y - m_scrollY + 0x40;
-                    glow.left = g_worldMapPoints[hover].x - m_scrollX - 0x56;
-                    glow.right = g_worldMapPoints[hover].x - m_scrollX + 0x56;
-                    m_rc->DrawTexture(&glow,
-                        g_tgaTextures.Get(g_worldMapPoints[hover].highlightBmp.c_str()),
-                        1.0f, 0xFFFFFFFF, 1, 1);
-                }
-
-                // The flags. The party leader stands on the location of
-                // the current map; the flag under the cursor waves.
-                for (i = 0; i < g_worldMapVisibleCount; i++)
-                {
-                    int index = g_worldMapVisible[i];
-                    int fildCel;            // the fild.act frame
-                    CActRes* act;
-                    int flagCel;            // the flag01/02.act frame
-                    CSprRes* spr;
-                    flagCel = 0;
-                    fildCel = 0;
-                    if (g_mapName == g_worldMapPoints[index].map)
-                    {
-                        act = (CActRes*)GetResMgr()->Get("system\\battle.act");
-                        spr = (CSprRes*)GetResMgr()->Get("system\\battle.spr");
-                        int leader = g_session.m_party[0];
-                        m_rc->DrawAct(g_worldMapPoints[index].x - m_scrollX,
-                                      g_worldMapPoints[index].y - m_scrollY,
-                                      act, spr, leader + 6, 0, 0.6f, 0,
-                                      0xFFFFFFFF, 1);
-                    }
-                    switch (g_worldMapPoints[index].type)
-                    {
-                    case 1:
-#if defined(ARC_RELEASE_CHINA) || defined(ARC_FAMILY_2001)
-                        // China and the 2001 family use the Korean file names.
-                        act = (CActRes*)GetResMgr()->Get("\xb1\xea\xb9\xdf" "01.act");
-                        spr = (CSprRes*)GetResMgr()->Get("\xb1\xea\xb9\xdf" "01.spr");
-#else
-                        act = (CActRes*)GetResMgr()->Get("flag01.act");
-                        spr = (CSprRes*)GetResMgr()->Get("flag01.spr");
-#endif
-                        if (index == hover)
-                            flagCel = (frame / 5) % act->GetFrameCount(0);
-                        m_rc->DrawAct(g_worldMapPoints[index].x - m_scrollX,
-                                      g_worldMapPoints[index].y - m_scrollY,
-                                      act, spr, 0, flagCel, 1.0f, 0,
-                                      0xFFFFFFFF, 1);
-                        break;
-                    case 2:
-#if defined(ARC_RELEASE_CHINA) || defined(ARC_FAMILY_2001)
-                        // China and the 2001 family use the Korean file names.
-                        act = (CActRes*)GetResMgr()->Get("\xb1\xea\xb9\xdf" "02.act");
-                        spr = (CSprRes*)GetResMgr()->Get("\xb1\xea\xb9\xdf" "02.spr");
-#else
-                        act = (CActRes*)GetResMgr()->Get("flag02.act");
-                        spr = (CSprRes*)GetResMgr()->Get("flag02.spr");
-#endif
-                        if (index == hover)
-                            flagCel = (frame / 5) % act->GetFrameCount(0);
-                        m_rc->DrawAct(g_worldMapPoints[index].x - m_scrollX,
-                                      g_worldMapPoints[index].y - m_scrollY,
-                                      act, spr, 0, flagCel, 1.0f, 0,
-                                      0xFFFFFFFF, 1);
-                        break;
-                    case 3:
-#if defined(ARC_RELEASE_CHINA) || defined(ARC_FAMILY_2001)
-                        // China and the 2001 family use the Korean file names.
-                        act = (CActRes*)GetResMgr()->Get("\xc7\xca\xb5\xe5.act");
-                        spr = (CSprRes*)GetResMgr()->Get("\xc7\xca\xb5\xe5.spr");
-#else
-                        act = (CActRes*)GetResMgr()->Get("fild.act");
-                        spr = (CSprRes*)GetResMgr()->Get("fild.spr");
-#endif
-                        if (index == hover)
-                            fildCel = (frame / 6) % act->GetFrameCount(0);
-                        m_rc->DrawAct(g_worldMapPoints[index].x - m_scrollX,
-                                      g_worldMapPoints[index].y - m_scrollY,
-                                      act, spr, 0, fildCel, 1.0f, 0,
-                                      0xFFFFFFFF, 1);
-                        break;
-                    default:
-                        // "It dies": an unknown type shows a message box
-                        // every frame.
-                        ShowError("\xc1\xd7\xb4\xc2\xb4\xd9");
-                    }
-                }
-
-                m_rc->DrawAct(mx, my,
-                              (CActRes*)GetResMgr()->Get("system\\cursors.act"),
-                              (CSprRes*)GetResMgr()->Get("system\\cursors.spr"),
-                              2, 0, 1.0f, 0, 0xFFFFFFFF, 1);
-
-                // The location's name label next to the cursor.
-                if (hover != -1 && g_worldMapPoints[hover].type != 3)
-                {
-                    RECT label;
-                    label.top = my - 0x40;
-                    label.bottom = my + 0x40;
-                    label.left = mx;
-                    label.right = mx + 0x80;
-                    m_rc->DrawTexture(&label,
-                        g_tgaTextures.Get(g_worldMapPoints[hover].nameBmp.c_str()),
-                        1.0f, 0xFFFFFFFF, 1, 1);
-                }
-                CheckScreenshot();
-                m_rc->EndScene();
+                s_worldMapFlagFrame = frame;
+                noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::WorldMap);
+                m_rc->Present();
             }
-            m_rc->Present();
         }
 
         switch (g_mouse.GetLeftButton())
@@ -566,8 +582,17 @@ int CWorldMapFrame::ConfirmQuit()
         }
         if (m_rc->Lock())
             m_rc->Unlock();
-        m_rc->Present();
+        if (!noah::settings::redrawingBackground)
+        {
+            noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::WorldMapQuit);
+            m_rc->Present();
+        }
     }
     m_rc->SetFog(oldFog);
     return choice ? IDYES : IDNO;
+}
+
+void redrawWorldMapBackground(CWorldMapFrame* frame)
+{
+    drawWorldMapScreen(frame, s_worldMapFlagFrame, g_mouse.GetX(), g_mouse.GetY());
 }

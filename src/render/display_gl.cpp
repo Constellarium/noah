@@ -357,29 +357,77 @@ void CRC::Clear(int clearColor) {
     glViewport(vx, vy, vw, vh);
 }
 
+static void captureOverlayBackground(GLuint& bgTex) {
+    int fbW = 640, fbH = 480;
+    if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
+        SDL_GetWindowSizeInPixels(win, &fbW, &fbH);
+    }
+    int vx = 0, vy = 0, vw = fbW, vh = fbH;
+    noah::settings::computeViewport(fbW, fbH, vx, vy, vw, vh);
+    if (vw <= 0 || vh <= 0) {
+        return;
+    }
+    if (!bgTex) {
+        glGenTextures(1, &bgTex);
+    }
+    glBindTexture(GL_TEXTURE_2D, bgTex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, vx, vy, vw, vh, 0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+struct OverlayBackgroundKey {
+    noah::FilterMode textureFilter;
+    noah::FilterMode spriteFilter;
+    bool fogEnabled;
+    bool fullscreen;
+    int monitor;
+    noah::AspectRatio aspect;
+    int windowWidth;
+    int windowHeight;
+    int uiScale;
+    int fbW;
+    int fbH;
+};
+
+static OverlayBackgroundKey overlayBackgroundKey() {
+    const noah::Settings& s = noah::settings::current();
+    OverlayBackgroundKey key{};
+    key.textureFilter = s.textureFilter;
+    key.spriteFilter = s.spriteFilter;
+    key.fogEnabled = s.fogEnabled;
+    key.fullscreen = s.fullscreen;
+    key.monitor = s.monitor;
+    key.aspect = s.aspect;
+    key.windowWidth = s.windowWidth;
+    key.windowHeight = s.windowHeight;
+    key.uiScale = s.uiScale;
+    key.fbW = 0;
+    key.fbH = 0;
+    if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
+        SDL_GetWindowSizeInPixels(win, &key.fbW, &key.fbH);
+    }
+    return key;
+}
+
+static bool overlayBackgroundChanged(const OverlayBackgroundKey& a, const OverlayBackgroundKey& b) {
+    return a.textureFilter != b.textureFilter || a.spriteFilter != b.spriteFilter
+        || a.fogEnabled != b.fogEnabled || a.fullscreen != b.fullscreen
+        || a.monitor != b.monitor || a.aspect != b.aspect
+        || a.windowWidth != b.windowWidth || a.windowHeight != b.windowHeight
+        || a.uiScale != b.uiScale || a.fbW != b.fbW || a.fbH != b.fbH;
+}
+
 static void runSettingsOverlay(CRC* rc) {
     noah::settings::setOverlayActive(true);
 
     // Snapshot the current rendered game viewport so the frozen scene stays behind the dialog.
     GLuint bgTex = 0;
-    {
-        int fbW = 640, fbH = 480;
-        if (SDL_Window* win = SDL_GL_GetCurrentWindow()) {
-            SDL_GetWindowSizeInPixels(win, &fbW, &fbH);
-        }
-        int vx = 0, vy = 0, vw = fbW, vh = fbH;
-        noah::settings::computeViewport(fbW, fbH, vx, vy, vw, vh);
-        if (vw > 0 && vh > 0) {
-            glGenTextures(1, &bgTex);
-            glBindTexture(GL_TEXTURE_2D, bgTex);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, vx, vy, vw, vh, 0);
-            glBindTexture(GL_TEXTURE_2D, 0);
-        }
-    }
+    captureOverlayBackground(bgTex);
+    OverlayBackgroundKey backgroundKey = overlayBackgroundKey();
 
     noah::settings::PanelState state;
     const int pw = 460, ph = 340;
@@ -393,6 +441,17 @@ static void runSettingsOverlay(CRC* rc) {
         int py = g_uiTop + 56;
         if (noah::settings::updatePanel(state, px, py, pw, ph, true, true, true)) {
             break;
+        }
+
+        OverlayBackgroundKey nowKey = overlayBackgroundKey();
+        if (overlayBackgroundChanged(backgroundKey, nowKey)) {
+            noah::settings::redrawingBackground = true;
+            rc->m_frame++;
+            if (noah::settings::redrawNotedBackground()) {
+                captureOverlayBackground(bgTex);
+            }
+            noah::settings::redrawingBackground = false;
+            backgroundKey = overlayBackgroundKey();
         }
 
         rc->Clear(1);

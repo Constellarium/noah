@@ -8,6 +8,7 @@
 // world and replays from the start, skipping the waits until the tick.
 
 #include "Common.h"
+#include "platform/settings.h"
 #include "App.h"
 // No <vfw.h> here. Its unreferenced `static DWORD
 // dwICValue` still takes 4 nameless bytes at the start of this TU's .bss.
@@ -92,6 +93,8 @@ void CArcturusFrame::StartMacro(int tick)
 
 void CArcturusFrame::UpdateMacro()
 {
+    if (!noah::settings::redrawingBackground)
+    {
     if (IsKeyDown(VK_ESCAPE) && ConfirmQuit() == IDYES)
     {
         g_sceneManager.ChangeScene("title");
@@ -1175,8 +1178,9 @@ void CArcturusFrame::UpdateMacro()
     UpdateWeather();
     ((CArcturusView*)GetView())->UpdateCutscene();
     ++s_frames;
+    }
 
-    if (WaitFrame())
+    if (noah::settings::redrawingBackground || WaitFrame())
     {
         if (m_dispBmpOn)
             g_dispBmp.Draw();
@@ -1208,14 +1212,15 @@ void CArcturusFrame::UpdateMacro()
             {
                 if (m_moviePlaying)
                 {
-                    if (m_avi.IsFinished())
+                    if (!noah::settings::redrawingBackground && m_avi.IsFinished())
                     {
                         m_moviePlaying = 0;
                         m_avi.Stop();
                     }
                     else
                     {
-                        m_avi.DecodeFrame();
+                        if (!noah::settings::redrawingBackground)
+                            m_avi.DecodeFrame();
                         RECT rc;
                         rc.top = 0;
                         rc.bottom = m_rc->m_height;
@@ -1273,7 +1278,11 @@ void CArcturusFrame::UpdateMacro()
             m_rc->EndScene();
         }
 
-        CheckScreenshot();
-        m_rc->Present();
+        if (!noah::settings::redrawingBackground)
+        {
+            CheckScreenshot();
+            noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::Macro);
+            m_rc->Present();
+        }
     }
 }

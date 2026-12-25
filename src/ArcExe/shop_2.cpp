@@ -8,6 +8,7 @@
 // updated, so it stands still.
 
 #include "Common.h"
+#include "platform/settings.h"
 #include "App.h"
 #include "Input.h"
 #include "Controller.h"
@@ -22,6 +23,8 @@
 
 void CArcturusFrame::UpdateShop()
 {
+    if (!noah::settings::redrawingBackground)
+    {
     g_shopList.m_frames++;
 
     if (IsKeyDown(VK_ESCAPE) && ConfirmQuit() == IDYES)
@@ -50,8 +53,10 @@ void CArcturusFrame::UpdateShop()
     if (g_mouse.GetWheel())
         m_desktop->OnWheel();
 
+    }
+
     // The frame pacer: nothing is drawn on a late frame.
-    if (WaitFrame())
+    if (noah::settings::redrawingBackground || WaitFrame())
     {
         m_rc->Clear(1);
 
@@ -96,10 +101,14 @@ void CArcturusFrame::UpdateShop()
             m_rc->EndScene();
         }
 
-        CheckScreenshot();
-        m_rc->Present();
+        if (!noah::settings::redrawingBackground)
+        {
+            CheckScreenshot();
+            noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::Shop);
+            m_rc->Present();
+        }
 
-        if (m_desktop->m_open == 0)
+        if (!noah::settings::redrawingBackground && m_desktop->m_open == 0)
         {
             ResetFrameTimer();
             ChangeState(0);

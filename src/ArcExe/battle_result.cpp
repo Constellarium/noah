@@ -8,6 +8,7 @@
 // the skill or spell a member learns at a level.
 
 #include "Common.h"
+#include "platform/settings.h"
 #include <stdio.h>
 #include <string.h>
 #include "App.h"
@@ -438,6 +439,9 @@ void CArcturusFrame::UpdateResults()
     int top = (m_rc->m_height - 480) / 2;
     int cx = g_mouse.GetX();
     int cy = g_mouse.GetY();
+
+    if (!noah::settings::redrawingBackground)
+    {
 
     if (g_battleTotals.m_result == 1 || g_battleTotals.m_exp <= 0)
     {
@@ -1305,6 +1309,8 @@ void CArcturusFrame::UpdateResults()
         }
     }
 
+    }
+
     RECT scr;
     RECT rect;
     scr.top = 0;
@@ -1313,7 +1319,12 @@ void CArcturusFrame::UpdateResults()
     scr.right = m_rc->m_width;
     CActRes* anim = (CActRes*)GetResMgr()->Get("system\\cursors.act");
     CSprRes* ptr = (CSprRes*)GetResMgr()->Get("system\\cursors.spr");
-    if (WaitFrame())
+    if (noah::settings::redrawingBackground)
+    {
+        UpdateBattle();
+        SnapshotResults();
+    }
+    if (noah::settings::redrawingBackground || WaitFrame())
     {
 
         m_rc->Clear(1);
@@ -2103,7 +2114,11 @@ void CArcturusFrame::UpdateResults()
             m_rc->DrawAct(cx, cy, anim, ptr, 2, 0, 1.0f, 0, 0xFFFFFFFF, 1);
             m_rc->EndScene();
         }
-        CheckScreenshot();
-        m_rc->Present();
+        if (!noah::settings::redrawingBackground)
+        {
+            CheckScreenshot();
+            noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::Results);
+            m_rc->Present();
+        }
     }
 }

@@ -3,6 +3,7 @@
 // function). The phase is m_game.m_battleView (+0x94).
 
 #include "Common.h"
+#include "platform/settings.h"
 #include "ArcturusFrame.h"
 #include "ArcturusActor.h"
 #include "BattleActor.h"
@@ -1690,6 +1691,8 @@ void CArcturusFrame::DrawBattleFaces()
 // the flash, fade and wipe effects of messages 4, 14 and 13.
 void CArcturusFrame::UpdateBattle()
 {
+    if (!noah::settings::redrawingBackground)
+    {
     m_turning = 0;
 
     if (IsKeyDown(VK_ESCAPE) && ConfirmQuit() == IDYES)
@@ -1977,6 +1980,8 @@ void CArcturusFrame::UpdateBattle()
         && m_game.m_targets[m_game.m_targetCursor] != 0)
         m_game.m_targets[m_game.m_targetCursor]->m_68 = 2;
 
+    }
+
     RECT scr;
     scr.top = 0;
     scr.bottom = m_rc->m_height;
@@ -1987,7 +1992,7 @@ void CArcturusFrame::UpdateBattle()
     if (m_game.m_battleView == 6)
     {
         // The results are coming: the scene under a dark veil.
-        if (WaitFrame())
+        if (noah::settings::redrawingBackground || WaitFrame())
         {
             m_rc->Clear(1);
             if (m_rc->BeginScene())
@@ -1996,11 +2001,15 @@ void CArcturusFrame::UpdateBattle()
                 m_rc->FillRect(&scr, 0xAA000000, 0xAA000000);
                 m_rc->EndScene();
             }
-            CheckScreenshot();
-            m_rc->Present();
+            if (!noah::settings::redrawingBackground)
+            {
+                CheckScreenshot();
+                noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::Battle);
+                m_rc->Present();
+            }
         }
     }
-    else if (WaitFrame())
+    else if (noah::settings::redrawingBackground || WaitFrame())
     {
         m_rc->Clear(1);
         if (m_rc->BeginScene())
@@ -2169,7 +2178,8 @@ void CArcturusFrame::UpdateBattle()
                     m_rc->FillRect(&scr, 0xEEFFFFFF, 0xEEFFFFFF);
                 m_rc->EndScene();
             }
-            m_4D0--;
+            if (!noah::settings::redrawingBackground)
+                m_4D0--;
         }
 
         // Message 14: fade in from white over m_500 frames.
@@ -2192,9 +2202,12 @@ void CArcturusFrame::UpdateBattle()
                 m_rc->FillRect(&rect, hue, hue);
                 m_rc->EndScene();
             }
-            if (m_4FC > m_500)
-                m_4F8 = 0;
-            m_4FC++;
+            if (!noah::settings::redrawingBackground)
+            {
+                if (m_4FC > m_500)
+                    m_4F8 = 0;
+                m_4FC++;
+            }
         }
 
         // Message 13, first slot: a triangle closes in from the top right
@@ -2255,9 +2268,12 @@ void CArcturusFrame::UpdateBattle()
                     m_rc->EndScene();
                 }
             }
-            m_4E4++;
-            if (m_4E4 > m_4F0)
-                m_4DC = 0;
+            if (!noah::settings::redrawingBackground)
+            {
+                m_4E4++;
+                if (m_4E4 > m_4F0)
+                    m_4DC = 0;
+            }
         }
 
         // The second slot: the same from the top left corner.
@@ -2316,12 +2332,19 @@ void CArcturusFrame::UpdateBattle()
                     m_rc->EndScene();
                 }
             }
-            m_4E8++;
-            if (m_4E8 > m_4F0)
-                m_4E0 = 0;
+            if (!noah::settings::redrawingBackground)
+            {
+                m_4E8++;
+                if (m_4E8 > m_4F0)
+                    m_4E0 = 0;
+            }
         }
 
-        CheckScreenshot();
-        m_rc->Present();
+        if (!noah::settings::redrawingBackground)
+        {
+            CheckScreenshot();
+            noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::Battle);
+            m_rc->Present();
+        }
     }
 }

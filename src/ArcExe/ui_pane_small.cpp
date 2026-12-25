@@ -29,6 +29,7 @@ int         s_menuFbW      = 0;
 int         s_menuFbH      = 0;
 noah::FilterMode s_menuTexFilter = noah::FilterMode::Nearest;
 noah::FilterMode s_menuSprFilter = noah::FilterMode::Nearest;
+bool s_menuFog = true;
 UIItemMode* s_menuItemMode = nullptr;
 
 void getCurrentFbSize(int& fbW, int& fbH) {
@@ -47,6 +48,8 @@ void CArcturusFrame::UpdateMenu()
     mouseX = g_mouse.GetX();
     mouseY = g_mouse.GetY();
 
+    if (!noah::settings::redrawingBackground)
+    {
     // F1 or F5 closes the menu at once.
     if (IsKeyDown(VK_F1) || IsKeyDown(VK_F5))
     {
@@ -71,6 +74,7 @@ void CArcturusFrame::UpdateMenu()
         m_desktop->OnRightUp();
     if (g_mouse.GetWheel())
         m_desktop->OnWheel();
+    }
 
     // Sync CRC logical dimensions with any display change (Alt+Enter, resolution,
     // aspect ratio, or UI scale). If the menu layout size changed, re-render the
@@ -83,10 +87,12 @@ void CArcturusFrame::UpdateMenu()
     getCurrentFbSize(curFbW, curFbH);
     auto curTexFilter = noah::settings::current().textureFilter;
     auto curSprFilter = noah::settings::current().spriteFilter;
+    bool curFog = noah::settings::current().fogEnabled;
     bool sizeChanged = (m_rc->m_width != s_menuW || m_rc->m_height != s_menuH
                         || curFbW != s_menuFbW || curFbH != s_menuFbH);
     bool filterChanged = (curTexFilter != s_menuTexFilter || curSprFilter != s_menuSprFilter);
-    if (sizeChanged || filterChanged)
+    bool fogChanged = (curFog != s_menuFog);
+    if (sizeChanged || filterChanged || fogChanged)
     {
         s_menuW   = m_rc->m_width;
         s_menuH   = m_rc->m_height;
@@ -94,6 +100,7 @@ void CArcturusFrame::UpdateMenu()
         s_menuFbH = curFbH;
         s_menuTexFilter = curTexFilter;
         s_menuSprFilter = curSprFilter;
+        s_menuFog = curFog;
         g_uiLeft = m_rc->m_halfWidth - 320;
         g_uiTop  = m_rc->m_halfHeight - 240;
 
@@ -214,10 +221,14 @@ void CArcturusFrame::UpdateMenu()
         m_rc->EndScene();
     }
 
-    CheckScreenshot();
-    m_rc->Present();
+    if (!noah::settings::redrawingBackground)
+    {
+        CheckScreenshot();
+        noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::Menu);
+        m_rc->Present();
+    }
 
-    if (m_desktop->m_open == 0)
+    if (!noah::settings::redrawingBackground && m_desktop->m_open == 0)
     {
         s_menuItemMode = nullptr;
         ResetFrameTimer();
@@ -235,6 +246,7 @@ void CArcturusFrame::EnterMenu()
     getCurrentFbSize(s_menuFbW, s_menuFbH);
     s_menuTexFilter = noah::settings::current().textureFilter;
     s_menuSprFilter = noah::settings::current().spriteFilter;
+    s_menuFog = noah::settings::current().fogEnabled;
     g_uiLeft = m_rc->m_halfWidth - 320;
     g_uiTop  = m_rc->m_halfHeight - 240;
 

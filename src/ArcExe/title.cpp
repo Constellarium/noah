@@ -200,7 +200,11 @@ void CTitleFrame::InsertDisc()
         }
         if (m_rc->Lock())
             m_rc->Unlock();
-        m_rc->Present();
+        if (!noah::settings::redrawingBackground)
+        {
+            noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::TitleDisc);
+            m_rc->Present();
+        }
     }
 }
 
@@ -271,11 +275,17 @@ int CTitleFrame::ConfirmQuit()
         }
         if (m_rc->Lock())
             m_rc->Unlock();
-        m_rc->Present();
+        if (!noah::settings::redrawingBackground)
+        {
+            noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::TitleQuit);
+            m_rc->Present();
+        }
     }
     m_rc->SetFog(oldFog);
     return choice ? IDYES : IDNO;
 }
+
+static noah::settings::PanelState s_titleOptState;
 
 // Slot 4: one page per frame until the scene changes.
 void CTitleFrame::Run()
@@ -297,7 +307,6 @@ void CTitleFrame::Run()
             break;
         case 2:
             {
-                static noah::settings::PanelState s_titleOptState;
                 g_mouse.Poll();
                 const int px = g_uiLeft + 90, py = g_uiTop + 56, pw = 460, ph = 340;
                 if (noah::settings::consumeOverlayToggle() ||
@@ -329,7 +338,11 @@ void CTitleFrame::Run()
                                   2, 0, 1.0f, 0, 0xFFFFFFFF, 1);
                     m_rc->EndScene();
                 }
-                m_rc->Present();
+                if (!noah::settings::redrawingBackground)
+                {
+                    noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::TitleOptions);
+                    m_rc->Present();
+                }
             }
             break;
         }
@@ -631,6 +644,8 @@ void CTitleFrame::UpdateMenuPage()
     DWORD colour;
     CBitmapRes* copyright;
 
+    if (!noah::settings::redrawingBackground)
+    {
     if (m_desktop)
     {
         delete m_desktop;
@@ -638,6 +653,7 @@ void CTitleFrame::UpdateMenuPage()
     }
     g_mouse.Poll();
     HandleInput();
+    }
 
     // Load the three logo textures now (the drawing below fetches them
     // again by name).
@@ -714,7 +730,11 @@ void CTitleFrame::UpdateMenuPage()
                       2, 0, 1.0f, 0, 0xFFFFFFFF, 1);
         m_rc->EndScene();
     }
-    m_rc->Present();
+    if (!noah::settings::redrawingBackground)
+    {
+        noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::TitleMenu);
+        m_rc->Present();
+    }
 }
 
 // One frame of page 1, the load window. The same steps as the
@@ -725,6 +745,8 @@ void CTitleFrame::UpdateLoadPage()
     int mouseX = g_mouse.GetX();
     int mouseY = g_mouse.GetY();
 
+    if (!noah::settings::redrawingBackground)
+    {
     g_mouse.Poll();
     if (IsKeyDown(VK_ESCAPE))
     {
@@ -746,6 +768,7 @@ void CTitleFrame::UpdateLoadPage()
         m_desktop->OnRightUp();
     if (g_mouse.GetWheel())
         m_desktop->OnWheel();
+    }
 
     m_rc->Clear(1);
     if (m_rc->BeginScene())
@@ -784,9 +807,13 @@ void CTitleFrame::UpdateLoadPage()
                       2, 0, 1.0f, 0, 0xFFFFFFFF, 1);
         m_rc->EndScene();
     }
-    m_rc->Present();
+    if (!noah::settings::redrawingBackground)
+    {
+        noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::TitleLoad);
+        m_rc->Present();
+    }
 
-    if (m_desktop->m_open == 0)
+    if (!noah::settings::redrawingBackground && m_desktop->m_open == 0)
     {
         // BUG-TITLE-003: leaving the load window did not restart the title music.
         m_page = 0;
@@ -835,6 +862,10 @@ void CLogoFrame::Begin()
 // Slot 4: 150 frames each of gravity.bmp and sonnori.bmp, faded in and
 // out, then notice.bmp, faded in and kept. An action button or a click
 // skips to the title; after frame 600 the intro movie follows.
+static CBitmapRes* s_logoPicture = 0;
+static CBitmapRes* s_logoOldBmp = 0;
+static float s_logoOpacity = 0.0f;
+
 void CLogoFrame::Run()
 {
     int result = 0;                 // set and never read
@@ -846,11 +877,12 @@ void CLogoFrame::Run()
 
     while (m_running && !g_quit)
     {
-        m_frameCount++;
+        if (!noah::settings::redrawingBackground)
+            m_frameCount++;
         PumpMessages();
         g_pads.Update();
         g_mouse.Poll();
-        if (WaitFrame())
+        if (noah::settings::redrawingBackground || WaitFrame())
         {
             m_rc->Clear(1);
             opacity = 1.0f;
@@ -961,14 +993,15 @@ void CLogoFrame::Run()
             if (opacity > 1.0f)
                 opacity = 1.0f;
 
-            if (g_keyPad->GetButton(BUTTON_ACTION0) == KEY_PRESSED ||
+            if (!noah::settings::redrawingBackground &&
+                (g_keyPad->GetButton(BUTTON_ACTION0) == KEY_PRESSED ||
                 g_keyPad->GetButton(BUTTON_ACTION1) == KEY_PRESSED ||
-                g_mouse.GetLeftButton() == KEY_PRESSED)
+                g_mouse.GetLeftButton() == KEY_PRESSED))
             {
                 opacity = 1.0f;
                 g_sceneManager.ChangeScene("title");
             }
-            if (m_frameCount > 600)
+            if (!noah::settings::redrawingBackground && m_frameCount > 600)
 #if defined(ARC_FAMILY_2001)
             {
                 // The 2001 family stores opacity = 1.0 here too, before
@@ -980,6 +1013,18 @@ void CLogoFrame::Run()
                 g_sceneManager.ChangeScene("movie");
 #endif
 
+            if (noah::settings::redrawingBackground)
+            {
+                picture = s_logoPicture;
+                opacity = s_logoOpacity;
+                oldBmp = s_logoOldBmp;
+            }
+            else
+            {
+                s_logoPicture = picture;
+                s_logoOpacity = opacity;
+                s_logoOldBmp = oldBmp;
+            }
             if (oldBmp != picture)
                 g_dispBmp.Load(picture);
             g_dispBmp.Draw();
@@ -993,9 +1038,76 @@ void CLogoFrame::Run()
                 m_rc->FillRect(&area, fillColour, fillColour);
                 m_rc->EndScene();
             }
-            m_rc->Present();
+            if (!noah::settings::redrawingBackground)
+            {
+                noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::Logo);
+                m_rc->Present();
+            }
             oldBmp = picture;
         }
     }
     g_dispBmp.Release();
+}
+
+void redrawTitleOptionsBackground(CTitleFrame* frame)
+{
+    const int px = g_uiLeft + 90, py = g_uiTop + 56, pw = 460, ph = 340;
+    frame->m_rc->Clear(1);
+    g_dispBmp.Draw();
+    if (frame->m_rc->BeginScene())
+    {
+        frame->m_rc->Dim(0.45f);
+        DrawDialogFrame(frame->m_rc, px, py, pw / 20, ph / 20, 0, 0xFFFFFFFF, 1);
+        frame->m_rc->EndScene();
+    }
+    if (frame->m_rc->Lock())
+    {
+        noah::settings::drawPanel2d(frame->m_rc, s_titleOptState, px, py, pw, ph, true, noah::settings::PanelTheme::TitleDialog, true);
+        frame->m_rc->Unlock();
+    }
+    if (frame->m_rc->BeginScene())
+    {
+        noah::settings::drawPanel3d(frame->m_rc, s_titleOptState, px, py, pw, ph, true, noah::settings::PanelTheme::TitleDialog, true);
+        frame->m_rc->DrawAct(g_mouse.GetX(), g_mouse.GetY(),
+                             (CActRes*)GetResMgr()->Get("system\\cursors.act"),
+                             (CSprRes*)GetResMgr()->Get("system\\cursors.spr"),
+                             2, 0, 1.0f, 0, 0xFFFFFFFF, 1);
+        frame->m_rc->EndScene();
+    }
+}
+
+void redrawLogoBackground(CLogoFrame* frame)
+{
+    frame->m_rc->Clear(1);
+    if (s_logoOldBmp != s_logoPicture && s_logoPicture)
+        g_dispBmp.Load(s_logoPicture);
+    g_dispBmp.Draw();
+    if (frame->m_rc->BeginScene())
+    {
+        RECT area;
+        area.top = 0;
+        area.bottom = frame->m_rc->m_height;
+        area.left = 0;
+        area.right = frame->m_rc->m_width;
+        DWORD fillColour = ((int)(s_logoOpacity * 255.0f) << 24) + 0xFFFFFF;
+        frame->m_rc->FillRect(&area, fillColour, fillColour);
+        frame->m_rc->EndScene();
+    }
+}
+
+void redrawPictureBackground(CRC* rc, bool disc)
+{
+    int x = g_mouse.GetX();
+    int y = g_mouse.GetY();
+    g_dispBmp.Draw();
+    if (!disc)
+        rc->ApplyFog();
+    if (rc->BeginScene())
+    {
+        if (disc)
+            DrawCursorAct8(rc, x, y);
+        else
+            DrawCursor(rc, x, y);
+        rc->EndScene();
+    }
 }

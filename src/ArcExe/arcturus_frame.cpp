@@ -7,6 +7,7 @@
 #include "Common.h"
 #include "App.h"
 #include "ArcturusFrame.h"
+#include "TitleFrame.h"
 #include "ArcturusView.h"
 #include "3dContext.h"
 #include "Actor2d.h"
@@ -392,6 +393,8 @@ void CArcturusFrame::UpdateFade()
     case 1:
         colour = (int)(k * 255.0f) << 24;
         m_rc->FillRect(&rect, colour, colour);
+        if (!noah::settings::redrawingBackground)
+        {
         if (m_game.m_fadeTime >= 25)
         {
             ((CArcturusView*)GetView())->SetYawNow(m_game.m_warpAngle);
@@ -402,10 +405,13 @@ void CArcturusFrame::UpdateFade()
             GetWorld()->m_focus->Message(0, 3, (int)m_game.m_warp.x, (int)m_game.m_warp.z, (int)m_game.m_warp.y);
         }
         m_game.m_fadeTime++;
+        }
         break;
     case 2:
         colour = (int)(k * 255.0f) << 24;
         m_rc->FillRect(&rect, colour, colour);
+        if (!noah::settings::redrawingBackground)
+        {
         m_game.m_fadeTime++;
         if (m_game.m_fadeTime > 25)
         {
@@ -416,10 +422,13 @@ void CArcturusFrame::UpdateFade()
             ((CArcturusView*)GetView())->SetYawNow(m_game.m_warpAngle);
             g_sceneManager.ChangeScene(m_game.m_warpMap);
         }
+        }
         break;
     case 3:
         colour = m_game.m_fadeColor + ((int)((1.0f - k) * 255.0f) << 24);
         m_rc->FillRect(&rect, colour, colour);
+        if (!noah::settings::redrawingBackground)
+        {
         if (m_game.m_fadeTime > 25)
             m_game.m_fade = 0;
         if (m_game.m_state == 6)
@@ -429,13 +438,17 @@ void CArcturusFrame::UpdateFade()
         }
         else
             m_game.m_fadeTime++;
+        }
         break;
     case 4:
         colour = m_game.m_fadeColor + ((int)(k * 255.0f) << 24);
         m_rc->FillRect(&rect, colour, colour);
+        if (!noah::settings::redrawingBackground)
+        {
         m_game.m_fadeTime++;
         if (m_game.m_fadeTime > 25)
             m_game.m_fade = 5;
+        }
         break;
     case 5:
         colour = m_game.m_fadeColor - 0x1000000;
@@ -444,16 +457,22 @@ void CArcturusFrame::UpdateFade()
     case 6:
         colour = ((int)((1.0f - k) * 255.0f) << 24) + 0xFFFFFF;
         m_rc->FillRect(&rect, colour, colour);
+        if (!noah::settings::redrawingBackground)
+        {
         if (m_game.m_fadeTime > 25)
             m_game.m_fade = 0;
         m_game.m_fadeTime++;
+        }
         break;
     case 7:
         colour = ((int)(k * 255.0f) << 24) + 0xFFFFFF;
         m_rc->FillRect(&rect, colour, colour);
+        if (!noah::settings::redrawingBackground)
+        {
         m_game.m_fadeTime++;
         if (m_game.m_fadeTime > 25)
             m_game.m_fade = 8;
+        }
         break;
     case 8:
         colour = 0xFFFFFFFF;
@@ -462,9 +481,12 @@ void CArcturusFrame::UpdateFade()
     case 9:
         colour = ((int)(k * 255.0f) << 24) + 0xFFFFFF;
         m_rc->FillRect(&rect, colour, colour);
+        if (!noah::settings::redrawingBackground)
+        {
         m_game.m_fadeTime++;
         if (m_game.m_fadeTime > 25)
             g_sceneManager.ChangeScene("logo");
+        }
         break;
     case 10:
         if (m_game.m_darkTo > m_game.m_darkFrom)
@@ -472,12 +494,14 @@ void CArcturusFrame::UpdateFade()
         else
             colour = 0 - ((int)((m_game.m_darkFrom - m_game.m_darkTo) * k) << 24) + (m_game.m_darkFrom << 24);
         m_rc->FillRect(&rect, colour, colour);
-        if (m_game.m_fadeTime < 25)
+        if (!noah::settings::redrawingBackground && m_game.m_fadeTime < 25)
             m_game.m_fadeTime++;
         break;
     case 11:
         colour = (int)((1.0f - k) * m_game.m_darkTo) << 24;
         m_rc->FillRect(&rect, colour, colour);
+        if (!noah::settings::redrawingBackground)
+        {
         if (m_game.m_fadeTime < 25)
             m_game.m_fadeTime++;
         else
@@ -485,6 +509,7 @@ void CArcturusFrame::UpdateFade()
             m_game.m_fade = 0;
             m_game.m_darkTo = 0;
             m_game.m_darkFrom = 0;
+        }
         }
         break;
     }
@@ -569,10 +594,14 @@ void CArcturusFrame::Run()
                 m_rc->FillRect(&rect, colour, colour);
                 m_rc->EndScene();
             }
-            m_rc->Present();
-            if (m_7C4 == 3)
-                m_7AC = 0;
-            m_7C4--;
+            if (!noah::settings::redrawingBackground)
+            {
+                noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::FieldFade);
+                m_rc->Present();
+                if (m_7C4 == 3)
+                    m_7AC = 0;
+                m_7C4--;
+            }
         }
         else if (m_7C4 == 1)
         {
@@ -588,8 +617,12 @@ void CArcturusFrame::Run()
                 m_rc->EndScene();
                 g_dispBmp.Release();
             }
-            m_rc->Present();
-            m_7C4--;
+            if (!noah::settings::redrawingBackground)
+            {
+                noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::FieldWhite);
+                m_rc->Present();
+                m_7C4--;
+            }
         }
         else
         {
@@ -2673,7 +2706,7 @@ void CArcturusFrame::DrawActionMode()
         CSprRes* spr = (CSprRes*)GetResMgr()->Get("system/Action_mode.spr");
         int x = m_rc->m_width - 65;
         int y = 43;
-        if (g_actionModeTick++ >= 0)
+        if (!noah::settings::redrawingBackground && g_actionModeTick++ >= 0)
         {
             g_actionModeTick = 0;
             g_actionModeFrame++;
@@ -2787,7 +2820,11 @@ void CArcturusFrame::AskDisc(int disc)
         }
         if (m_rc->Lock())
             m_rc->Unlock();
-        m_rc->Present();
+        if (!noah::settings::redrawingBackground)
+        {
+            noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::Disc);
+            m_rc->Present();
+        }
     }
 }
 
@@ -2859,7 +2896,11 @@ int CArcturusFrame::ConfirmQuit()
         }
         if (m_rc->Lock())
             m_rc->Unlock();
-        m_rc->Present();
+        if (!noah::settings::redrawingBackground)
+        {
+            noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::Quit);
+            m_rc->Present();
+        }
     }
     m_rc->SetFog(oldFog);
     return choice ? IDYES : IDNO;
@@ -2933,3 +2974,122 @@ void CPickList::AddModel(int x0, int x1, int y0, int y1, int kind, CActor* model
     rect->object = 0;
     push_back(rect);
 }
+
+void redrawTitleOptionsBackground(CTitleFrame* frame);
+void redrawLogoBackground(CLogoFrame* frame);
+void redrawPictureBackground(CRC* rc, bool disc);
+void redrawWorldMapBackground(CWorldMapFrame* frame);
+
+namespace noah {
+namespace settings {
+
+bool redrawNotedBackground()
+{
+    C3dFrame* frame = reinterpret_cast<C3dFrame*>(g_gameFrame);
+    if (!frame || !frame->m_rc)
+        return false;
+    CArcturusFrame* game = reinterpret_cast<CArcturusFrame*>(g_gameFrame);
+    CRC* rc = frame->m_rc;
+
+    switch (backgroundScreen())
+    {
+    case BackgroundScreen::Field:
+        game->UpdateField();
+        return true;
+    case BackgroundScreen::Menu:
+        game->UpdateMenu();
+        return true;
+    case BackgroundScreen::Battle:
+        game->UpdateBattle();
+        return true;
+    case BackgroundScreen::Results:
+        game->UpdateResults();
+        return true;
+    case BackgroundScreen::Shop:
+        game->UpdateShop();
+        return true;
+    case BackgroundScreen::System:
+        game->UpdateSystemScreen();
+        return true;
+    case BackgroundScreen::Scenario:
+        game->UpdateScenarioSelect();
+        return true;
+    case BackgroundScreen::GameOver:
+        game->UpdateGameOver();
+        return true;
+    case BackgroundScreen::Macro:
+        game->UpdateMacro();
+        return true;
+    case BackgroundScreen::Overview:
+        game->UpdateOverview();
+        return true;
+    case BackgroundScreen::FieldFade:
+    {
+        float fade = 1.0f;
+        if (game->m_7C4 < 50)
+            fade = game->m_7C4 / 50.0f;
+        if (game->m_7C4 > 250)
+            fade = (300 - game->m_7C4) / 50.0f;
+        if (fade < 0.0f)
+            fade = 0.0f;
+        if (fade > 1.0f)
+            fade = 1.0f;
+        fade = 1.0f - fade;
+        g_dispBmp.Draw();
+        if (rc->BeginScene())
+        {
+            RECT rect;
+            rect.top = 0;
+            rect.bottom = rc->m_height;
+            rect.left = 0;
+            rect.right = rc->m_width;
+            DWORD colour = ((int)(fade * 255.0f) << 24) + 0xFFFFFF;
+            rc->FillRect(&rect, colour, colour);
+            rc->EndScene();
+        }
+        return true;
+    }
+    case BackgroundScreen::FieldWhite:
+        if (rc->BeginScene())
+        {
+            RECT rect;
+            rect.top = 0;
+            rect.bottom = rc->m_height;
+            rect.left = 0;
+            rect.right = rc->m_width;
+            rc->FillRect(&rect, 0xFFFFFFFF, 0xFFFFFFFF);
+            rc->EndScene();
+        }
+        return true;
+    case BackgroundScreen::Quit:
+    case BackgroundScreen::TitleQuit:
+    case BackgroundScreen::WorldMapQuit:
+        redrawPictureBackground(rc, false);
+        return true;
+    case BackgroundScreen::Disc:
+    case BackgroundScreen::TitleDisc:
+        redrawPictureBackground(rc, true);
+        return true;
+    case BackgroundScreen::TitleMenu:
+        reinterpret_cast<CTitleFrame*>(g_gameFrame)->UpdateMenuPage();
+        return true;
+    case BackgroundScreen::TitleLoad:
+        reinterpret_cast<CTitleFrame*>(g_gameFrame)->UpdateLoadPage();
+        return true;
+    case BackgroundScreen::TitleOptions:
+        redrawTitleOptionsBackground(reinterpret_cast<CTitleFrame*>(g_gameFrame));
+        return true;
+    case BackgroundScreen::Logo:
+        redrawLogoBackground(reinterpret_cast<CLogoFrame*>(g_gameFrame));
+        return true;
+    case BackgroundScreen::WorldMap:
+        redrawWorldMapBackground(reinterpret_cast<CWorldMapFrame*>(g_gameFrame));
+        return true;
+    case BackgroundScreen::None:
+        break;
+    }
+    return false;
+}
+
+} // namespace settings
+} // namespace noah

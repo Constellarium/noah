@@ -83,6 +83,37 @@ bool consumeOverlayToggle();
 bool isOverlayActive();
 void setOverlayActive(bool active);
 
+enum class BackgroundScreen : int {
+    None = 0,
+    Field,
+    Menu,
+    Battle,
+    Results,
+    Shop,
+    System,
+    Scenario,
+    GameOver,
+    Macro,
+    Overview,
+    FieldFade,
+    FieldWhite,
+    Quit,
+    Disc,
+    TitleMenu,
+    TitleLoad,
+    TitleOptions,
+    TitleQuit,
+    TitleDisc,
+    Logo,
+    WorldMap,
+    WorldMapQuit,
+};
+
+extern bool redrawingBackground;
+void noteBackgroundScreen(BackgroundScreen screen);
+BackgroundScreen backgroundScreen();
+bool redrawNotedBackground();
+
 } // namespace settings
 
 } // namespace noah

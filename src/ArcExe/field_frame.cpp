@@ -10,6 +10,7 @@
 
 
 #include "Common.h"
+#include "platform/settings.h"
 #include "App.h"
 #include "Input.h"
 #include "Controller.h"
@@ -349,10 +350,12 @@ void CArcturusFrame::UpdateField()
     CSprRes* sprSet;
     CActRes* actObj;
 
-    ++s_frames;
-    m_turning = 0;
     mouseX = g_mouse.GetX();
     mouseY = g_mouse.GetY();
+    if (!noah::settings::redrawingBackground)
+    {
+    ++s_frames;
+    m_turning = 0;
 
     if (s_request == 1)
     {
@@ -511,7 +514,8 @@ void CArcturusFrame::UpdateField()
     static float s_fieldCursorZ;
     GroundCursor(&s_fieldCursorX, &s_fieldCursorZ);
 #endif
-    if (WaitFrame())
+    }
+    if (noah::settings::redrawingBackground || WaitFrame())
     {
         if (m_dispBmpOn)
             g_dispBmp.Draw();
@@ -544,14 +548,15 @@ void CArcturusFrame::UpdateField()
                 g_pickList.Clear();
                 if (m_moviePlaying)
                 {
-                    if (m_avi.IsFinished())
+                    if (!noah::settings::redrawingBackground && m_avi.IsFinished())
                     {
                         m_moviePlaying = 0;
                         m_avi.Stop();
                     }
                     else
                     {
-                        m_avi.DecodeFrame();
+                        if (!noah::settings::redrawingBackground)
+                            m_avi.DecodeFrame();
                         RECT rc;
                         rc.top = 0;
                         rc.bottom = m_rc->m_height;
@@ -644,7 +649,11 @@ void CArcturusFrame::UpdateField()
             m_rc->EndScene();
         }
 
-        CheckScreenshot();
-        m_rc->Present();
+        if (!noah::settings::redrawingBackground)
+        {
+            CheckScreenshot();
+            noah::settings::noteBackgroundScreen(noah::settings::BackgroundScreen::Field);
+            m_rc->Present();
+        }
     }
 }
