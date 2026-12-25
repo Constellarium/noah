@@ -31,6 +31,8 @@
 #include "BitmapRes.h"
 
 // The two static CBitmapRes objects that register the prototypes.
+void ReleaseBitmapTexture(const CBitmapRes* bmp);
+
 IMPLEMENT_RESOURCE(CBitmapRes, "bmp", "bmp\\")
 static CBitmapRes s_resourceIcon(CRegistrar(), std::string("ico"), std::string("item\\"));
 
@@ -45,6 +47,7 @@ CBitmapRes::~CBitmapRes()
 
 void CBitmapRes::Unload()
 {
+    ReleaseBitmapTexture(this);
     m_width = 0;
     m_height = 0;
     for (UINT i = 0; i < m_rows.size(); i++)

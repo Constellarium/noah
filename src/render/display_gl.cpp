@@ -986,11 +986,24 @@ HRESULT CRC::MakeThumbnail() {
 // 3D scene bucket flushes implemented in render3d_gl.cpp
 
 // --- CRC565 / CRC555 concrete virtuals ---
-static void drawBitmapCommon(int x, int y, CBitmapRes* bmp, int /*scale*/, float r, float g, float b, float a) {
-    if (!bmp || bmp->m_width <= 0 || bmp->m_height <= 0) return;
+static std::unordered_map<const CBitmapRes*, GLuint> s_bitmapCache;
+
+void ReleaseBitmapTexture(const CBitmapRes* bmp) {
+    auto it = s_bitmapCache.find(bmp);
+    if (it == s_bitmapCache.end()) return;
+    if (SDL_GL_GetCurrentContext())
+        noah::gl::deleteTexture(it->second);
+    s_bitmapCache.erase(it);
+}
+
+static GLuint cachedBitmapTexture(CBitmapRes* bmp) {
+    auto it = s_bitmapCache.find(bmp);
+    if (it != s_bitmapCache.end()) return it->second;
+
     int w = bmp->m_width;
     int h = bmp->m_height;
     std::vector<uint8_t> rgba(static_cast<size_t>(w) * h * 4, 0);
+    uint8_t* out = rgba.data();
     for (int row = 0; row < h && row < static_cast<int>(bmp->m_rows.size()); ++row) {
         const BYTE* p = bmp->m_rows[row];
         if (!p) continue;
@@ -1006,40 +1019,49 @@ static void drawBitmapCommon(int x, int y, CBitmapRes* bmp, int /*scale*/, float
                     uint8_t pa = p[0], pb = p[1], pg = p[2], pr = p[3];
                     p += 4;
                     size_t dst = (static_cast<size_t>(row) * w + cx) * 4;
-                    rgba[dst + 0] = pr;
-                    rgba[dst + 1] = pg;
-                    rgba[dst + 2] = pb;
-                    rgba[dst + 3] = pa;
+                    out[dst + 0] = pr;
+                    out[dst + 1] = pg;
+                    out[dst + 2] = pb;
+                    out[dst + 3] = pa;
                 }
             } else if (op == 2) {
                 for (int i = 0; i < count && cx < w; ++i, ++cx) {
                     WORD px = static_cast<WORD>(p[0] | (p[1] << 8));
                     p += 2;
                     size_t dst = (static_cast<size_t>(row) * w + cx) * 4;
-                    rgba[dst + 0] = static_cast<uint8_t>(((px >> 11) & 0x1F) * 255 / 31);
-                    rgba[dst + 1] = static_cast<uint8_t>(((px >> 5) & 0x3F) * 255 / 63);
-                    rgba[dst + 2] = static_cast<uint8_t>((px & 0x1F) * 255 / 31);
-                    rgba[dst + 3] = 255;
+                    out[dst + 0] = static_cast<uint8_t>(((px >> 11) & 0x1F) * 255 / 31);
+                    out[dst + 1] = static_cast<uint8_t>(((px >> 5) & 0x3F) * 255 / 63);
+                    out[dst + 2] = static_cast<uint8_t>((px & 0x1F) * 255 / 31);
+                    out[dst + 3] = 255;
                 }
             } else if (op == 3) {
                 for (int i = 0; i < count && cx < w; ++i, ++cx) {
                     uint8_t pa = *p++;
                     size_t dst = (static_cast<size_t>(row) * w + cx) * 4;
-                    rgba[dst + 0] = 255;
-                    rgba[dst + 1] = 255;
-                    rgba[dst + 2] = 255;
-                    rgba[dst + 3] = pa;
+                    out[dst + 0] = 255;
+                    out[dst + 1] = 255;
+                    out[dst + 2] = 255;
+                    out[dst + 3] = pa;
                 }
             } else {
                 break;
             }
         }
     }
-    GLuint tex = noah::gl::uploadRGBA(rgba.data(), w, h, false);
+    GLuint tex = noah::gl::uploadRGBA(out, w, h, false);
+    if (tex) s_bitmapCache.emplace(bmp, tex);
+    return tex;
+}
+
+static void drawBitmapCommon(int x, int y, CBitmapRes* bmp, int /*scale*/, float r, float g, float b, float a) {
+    if (!bmp || bmp->m_width <= 0 || bmp->m_height <= 0) return;
+    GLuint tex = cachedBitmapTexture(bmp);
+    if (!tex) return;
+    int w = bmp->m_width;
+    int h = bmp->m_height;
     noah::gl::drawQuad(tex, static_cast<float>(x), static_cast<float>(y),
                        static_cast<float>(x + w), static_cast<float>(y + h),
                        0.0f, 0.0f, 1.0f, 1.0f, r, g, b, a, false);
-    noah::gl::deleteTexture(tex);
 }
 
 static void drawGlyph2Common(int x, int y, int glyph, int r, int g, int b, int clip, int screenH) {
