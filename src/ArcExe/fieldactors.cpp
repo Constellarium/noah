@@ -9,6 +9,7 @@
 // itself to the pick list when drawn.
 
 #include "Common.h"
+#include "platform/dialogue_history.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -366,6 +367,7 @@ void CArcturusActor::Message(CActor* sender, int msg, intptr_t a, intptr_t b, in
             CSysexCrowd* balloon = new CSysexCrowd;
             balloon->Reset();
             balloon->m_text = (const char*)a;
+            noah::dialogue::rememberPlate(balloon->m_text, (int)b, 1);
             balloon->m_textX = 320;
             balloon->m_textY = 240;
             balloon->m_owner = this;

@@ -5,6 +5,7 @@
 // files (macro_frame.cpp, battle_event.cpp, the field and menu files).
 
 #include "Common.h"
+#include "platform/dialogue_history.h"
 #include "App.h"
 #include "ArcturusFrame.h"
 #include "TitleFrame.h"
@@ -660,6 +661,8 @@ void CArcturusFrame::ScrollMessage()
 // Empty the message window.
 void CArcturusFrame::CloseMessage()
 {
+    if (m_messageState == 4)
+        noah::dialogue::endWindow();
     m_messageFlow.clear();
     m_messageOverflowRepeat = false;
     for (int i = 0; i < 5; i++)
@@ -1653,7 +1656,7 @@ void CArcturusFrame::DrawCaptions()
 
     // The five `header` captions fade in, hold and fade out over
     // three times their time.
-    for (c = 0; c < 5; c++)
+    for (c = 0; c < 5 && !noah::dialogue::hideMessageBox(); c++)
     {
         if (m_capOn[c] > 0)
         {
@@ -1717,7 +1720,7 @@ void CArcturusFrame::DrawCaptions()
     }
 
     // The six fixed crowd texts, on a name plate.
-    for (c = 0; c < 6; c++)
+    for (c = 0; c < 6 && !noah::dialogue::hideMessageBox(); c++)
     {
         w = GetStringWidth(m_crowdText[c].c_str()) + 40;
         if (m_crowdTime[c] > 0)
@@ -1755,7 +1758,7 @@ void CArcturusFrame::DrawCaptions()
 
     // The speech balloons, kept on screen.
     std::list<CSysexCrowd*>::iterator crowdIt = m_crowds.begin();
-    while (crowdIt != m_crowds.end())
+    while (crowdIt != m_crowds.end() && !noah::dialogue::hideMessageBox())
     {
         crowd = *crowdIt;
         minEdge = m_rc->m_width * 20 / 640;
@@ -1789,7 +1792,7 @@ void CArcturusFrame::DrawCrowdText()
     int y2;
     int minEdge;
 
-    for (idx = 0; idx < 6; idx++)
+    for (idx = 0; idx < 6 && !noah::dialogue::hideMessageBox(); idx++)
     {
         w = GetStringWidth(m_crowdText[idx].c_str()) + 40;
         if (m_crowdTime[idx] > 0)
@@ -1826,7 +1829,7 @@ void CArcturusFrame::DrawCrowdText()
     }
 
     std::list<CSysexCrowd*>::iterator crowdIt = m_crowds.begin();
-    while (crowdIt != m_crowds.end())
+    while (crowdIt != m_crowds.end() && !noah::dialogue::hideMessageBox())
     {
         crowd = *crowdIt;
         minEdge = m_rc->m_width * 20 / 640;
@@ -1857,13 +1860,14 @@ void CArcturusFrame::DrawCompass()
 
     if (m_messageState > 0
         && ((m_messageState != 5 && m_messageState != 4) || m_messageLine != 0)
-        && m_game.m_state != 8)
+        && m_game.m_state != 8
+        && !noah::dialogue::hideMessageBox())
     {
         DrawMessageFrame(m_rc, m_rc->m_halfWidth - 300, m_rc->m_height - 100,
                          14, 5, m_messageStyle, 0xCCFFFFFF);
     }
 
-    if (m_headerTimer != 0 && m_game.m_state != 8)
+    if (m_headerTimer != 0 && m_game.m_state != 8 && !noah::dialogue::hideMessageBox())
     {
         DrawFrameRow(m_rc,
                      m_rc->m_width / 2 - GetStringWidth(m_headerText.c_str()) / 40 * 20 - 20,
@@ -1871,7 +1875,7 @@ void CArcturusFrame::DrawCompass()
                      GetStringWidth(m_headerText.c_str()) / 40, 0, 0xFFFFFFFF);
     }
 
-    if (!m_message.empty() && m_game.m_state != 8)
+    if (!m_message.empty() && m_game.m_state != 8 && !noah::dialogue::hideMessageBox())
     {
         DrawFrameRow(m_rc,
                      m_rc->m_width / 2 - GetStringWidth(m_message.c_str()) / 40 * 20 - 20,
@@ -2083,13 +2087,13 @@ void CArcturusFrame::DrawBattleCaption()
         }
     }
 
-    if (m_headerTimer != 0)
+    if (m_headerTimer != 0 && !noah::dialogue::hideMessageBox())
     {
         m_rc->DrawStringInv((m_rc->m_width - GetStringWidth(m_headerText.c_str())) / 2,
                             m_headerFlag * 100 + 40, m_headerText.c_str(), 0, 255, 255, 255);
     }
 
-    if (!m_message.empty())
+    if (!m_message.empty() && !noah::dialogue::hideMessageBox())
     {
         if (m_980 != -1)
         {
@@ -2107,7 +2111,7 @@ void CArcturusFrame::DrawBattleCaption()
         }
     }
 
-    if (m_messageState > 1 && m_messageState != 4)
+    if (m_messageState > 1 && m_messageState != 4 && !noah::dialogue::hideMessageBox())
     {
         if (!m_portrait.empty())
         {

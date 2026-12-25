@@ -22,6 +22,7 @@
 #include "Input.h"
 #include "RC.h"
 #include "Session.h"
+#include "platform/settings.h"
 
 // The leader's point on the screen, written by
 // AddPickRect each frame; the mouse steering measures from it.
@@ -496,7 +497,7 @@ int CPlayer::StateStep(int state)
             // The distance also sets the camera distance.
             if (dist > 200.0f)
             {
-                speed = 1.2f;
+                speed = 1.0f;
                 ((C3dView*)GetFrame()->GetView())->SetGoalDistance(320.0f);
             }
             else if (dist < 50.0f)
@@ -603,6 +604,14 @@ int CPlayer::StateStep(int state)
         m_facing -= 360.0f;
     if (m_facing < 0.0f)
         m_facing += 360.0f;
+
+    if (speed > 0)
+    {
+        bool shift = IsKeyDown(VK_SHIFT) != 0;
+        bool running = noah::settings::current().autoRun ? !shift : shift;
+        if (running)
+            speed *= 1.2f;
+    }
 
     // Carrying too much slows the walk to a third.
     if (g_session.IsOverweight())

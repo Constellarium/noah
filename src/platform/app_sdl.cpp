@@ -12,6 +12,7 @@
 #include "platform/platform.h"
 #include <SDL3/SDL.h>
 #include "platform/settings.h"
+#include "platform/dialogue_history.h"
 #include <cstdio>
 #include <cstring>
 
@@ -86,6 +87,9 @@ void PumpMessages() {
             } else if (ev.key.key == SDLK_TAB &&
                        (ev.key.mod & (SDL_KMOD_ALT | SDL_KMOD_CTRL | SDL_KMOD_GUI)) == 0) {
                 noah::settings::requestOverlayToggle();
+            } else if (ev.key.key == SDLK_F6 &&
+                       (ev.key.mod & (SDL_KMOD_ALT | SDL_KMOD_CTRL | SDL_KMOD_GUI)) == 0) {
+                noah::dialogue::requestToggle();
             }
         }
     }

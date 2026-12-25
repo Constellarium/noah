@@ -37,6 +37,7 @@ add_library(noah_platform STATIC
     src/platform/app_sdl.cpp
     src/platform/audio_sdl.cpp
     src/platform/settings.cpp
+    src/platform/dialogue_history.cpp
     src/platform/crash_handler.cpp
 )
 target_include_directories(noah_platform PUBLIC

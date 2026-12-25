@@ -12,6 +12,7 @@
 // interpreter already defines the same helpers under the plain names.
 
 #include "Common.h"
+#include "platform/dialogue_history.h"
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
@@ -905,6 +906,7 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                     g_dialogTime = timeGetTime();
                 }
                 m_messageText = tok[1];
+                noah::dialogue::remember(m_messageText, m_messageStyle, m_portrait, m_messageState == 1);
                 // Every <%word%> in the line opens its diary scrap.
                 int count = CountTags(m_messageText.c_str());
                 for (int i = 0; i < count; i++)
@@ -969,6 +971,7 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
             {
                 m_headerTimer = 100;
                 m_headerText = tok[1];
+                noah::dialogue::rememberPlate(m_headerText, 0, 2);
                 if (tok.size() == 3)
                     m_headerFlag = 1;
                 else
@@ -1453,6 +1456,7 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                     {
                         m_crowdType[pos] = type;
                         m_crowdText[pos] = tok[4];
+                        noah::dialogue::rememberPlate(m_crowdText[pos], m_crowdType[pos], 1);
                         if (tok.size() == 6)
                             m_crowdTime[pos] = tok.GetInt(5);
                         else

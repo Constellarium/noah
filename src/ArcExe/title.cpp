@@ -308,7 +308,7 @@ void CTitleFrame::Run()
         case 2:
             {
                 g_mouse.Poll();
-                const int px = g_uiLeft + 90, py = g_uiTop + 56, pw = 460, ph = 340;
+                const int px = g_uiLeft + 90, py = g_uiTop + 56, pw = 460, ph = 360;
                 if (noah::settings::consumeOverlayToggle() ||
                     noah::settings::updatePanel(s_titleOptState, px, py, pw, ph, true, true, true))
                 {
@@ -453,8 +453,8 @@ void CTitleFrame::DrawMenuText()
     }
 #endif
 
-    m_rc->DrawStringInv(1, m_rc->m_height - 19, "NOAH Ver. 0.3.0", 0, 255, 255, 255);
-    m_rc->DrawString(0, m_rc->m_height - 20, "NOAH Ver. 0.3.0", 0, 255, 255, 255);
+    m_rc->DrawStringInv(1, m_rc->m_height - 19, "NOAH Ver. 0.3.1", 0, 255, 255, 255);
+    m_rc->DrawString(0, m_rc->m_height - 20, "NOAH Ver. 0.3.1", 0, 255, 255, 255);
 }
 
 // What the mouse is over. A row number (0 and up) on the
@@ -1051,7 +1051,7 @@ void CLogoFrame::Run()
 
 void redrawTitleOptionsBackground(CTitleFrame* frame)
 {
-    const int px = g_uiLeft + 90, py = g_uiTop + 56, pw = 460, ph = 340;
+    const int px = g_uiLeft + 90, py = g_uiTop + 56, pw = 460, ph = 360;
     frame->m_rc->Clear(1);
     g_dispBmp.Draw();
     if (frame->m_rc->BeginScene())

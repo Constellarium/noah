@@ -1,3 +1,4 @@
+#include "platform/dialogue_history.h"
 // field_frame.cpp - the field (game state 0) of CArcturusFrame.
 //
 // State 0 is where the player walks around a map. Every frame,
@@ -608,7 +609,7 @@ void CArcturusFrame::UpdateField()
         {
             DrawActionMode();
             DrawTimeAttack();
-            if (m_messageState == 5 || m_messageState == 7)
+            if ((m_messageState == 5 || m_messageState == 7) && !noah::dialogue::hideMessageBox())
                 DrawMoreMark(m_rc, m_rc->m_width - 40, m_rc->m_height - 30);
 
             // BUG-UI-006: draw the field cursor with zWrite=0 so a rotated cursor does not stamp z=1e-6 into the depth buffer.

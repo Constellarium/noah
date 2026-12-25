@@ -13,6 +13,7 @@
 #include "Input.h"
 #include "ResMgr.h"
 #include "platform/settings.h"
+#include "platform/dialogue_history.h"
 extern int g_uiLeft;
 extern int g_uiTop;
 extern void DrawDialogFrame(CRC* rc, int x, int y, int width, int height, int style,
@@ -459,7 +460,7 @@ static void runSettingsOverlay(CRC* rc) {
     OverlayBackgroundKey backgroundKey = overlayBackgroundKey();
 
     noah::settings::PanelState state;
-    const int pw = 460, ph = 340;
+    const int pw = 460, ph = 360;
     while (!g_quit) {
         WaitFrame();
         if (g_quit || noah::settings::consumeOverlayToggle()) {
@@ -540,8 +541,11 @@ static void runSettingsOverlay(CRC* rc) {
 }
 
 void CRC::Present() {
-    if (!noah::settings::isOverlayActive() && noah::settings::consumeOverlayToggle()) {
+    if (!noah::settings::isOverlayActive() && !noah::dialogue::isHistoryActive() && noah::settings::consumeOverlayToggle()) {
         runSettingsOverlay(this);
+    }
+    if (!noah::settings::isOverlayActive() && !noah::dialogue::isHistoryActive() && noah::dialogue::consumeToggle()) {
+        noah::dialogue::runHistory(this);
     }
 
     static uint64_t s_fpsWindowStart = 0;

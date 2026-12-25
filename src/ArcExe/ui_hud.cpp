@@ -570,7 +570,7 @@ void DrawCursor(CRC* rc, int x, int y)
 // height rows 20 pixels apart. Style 2 also fades in the name tab
 // (action 13) over half a second after g_dialogTime.
 void DrawMessageFrame(CRC* rc, int x, int y, int width, int height,
-                      int style, DWORD colour)
+                      int style, DWORD colour, bool bubbles)
 {
     int i;
     int j;
@@ -608,7 +608,7 @@ void DrawMessageFrame(CRC* rc, int x, int y, int width, int height,
     rc->DrawAct(x + i * 40, (int)(y + j / 2.0f * 40.0f - 3.0f), frameAct,
                 frameSpr, style, 8, 1.0f, 0, colour, 1);
 
-    if (style == 2)
+    if (style == 2 && bubbles)
     {
         alphaColor = (colour & 0x00FFFFFF)
                    | (((timeGetTime() - g_dialogTime) * 204 / 500 < 204

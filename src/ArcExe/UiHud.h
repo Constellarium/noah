@@ -41,7 +41,8 @@ void __fastcall DrawBitmapText(CRC* rc, int x, int y, const char* text,
 void __fastcall DrawBitmap(CRC* rc, int x, int y, const char* name,
                            int scale, DWORD rgb);                  // 00580168
 void __fastcall DrawMessageFrame(CRC* rc, int x, int y, int width,
-                                 int height, int style, DWORD colour); // 0057F102
+                                 int height, int style, DWORD colour,
+                                 bool bubbles = true); // 0057F102
 void __fastcall DrawTgaDialogBox(CRC* rc, int x, int y);       // 0057F4B0
 void __fastcall DrawFrameRow(CRC* rc, int x, int y, int width, int style,
                              DWORD colour);                      // 0057F589

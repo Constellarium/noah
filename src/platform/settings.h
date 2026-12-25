@@ -36,6 +36,7 @@ struct Settings {
     bool        fogEnabled   = true;
     bool        scriptUppercase = true;
     bool        wordWrapLookahead = true;
+    bool        autoRun = true;
 };
 
 namespace strings {

@@ -4,6 +4,7 @@
 // CBattleMsg and its damage digit CBattleNumber.
 
 #include "Common.h"
+#include "platform/dialogue_history.h"
 #include "BattleActor.h"
 #include "Effect2d.h"
 #include "Session.h"
@@ -1144,6 +1145,7 @@ void CBattleActor::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intp
             CSysexCrowd* balloon = new CSysexCrowd;
             balloon->Reset();
             balloon->m_text = (const char*)a;
+            noah::dialogue::rememberPlate(balloon->m_text, (int)b, 1);
             balloon->m_textX = 320;
             balloon->m_textY = 240;
             balloon->m_owner = this;

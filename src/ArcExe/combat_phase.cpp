@@ -3,6 +3,7 @@
 // function). The phase is m_game.m_battleView (+0x94).
 
 #include "Common.h"
+#include "platform/dialogue_history.h"
 #include "platform/settings.h"
 #include "ArcturusFrame.h"
 #include "ArcturusActor.h"
@@ -2029,11 +2030,12 @@ void CArcturusFrame::UpdateBattle()
         if (m_rc->BeginScene())
         {
             DrawCaptions();
-            if (!m_message.empty())
+            if (!m_message.empty() && !noah::dialogue::hideMessageBox())
                 DrawFrameRow(m_rc, m_rc->m_width / 2 - GetStringWidth(m_message.c_str()) / 40 * 20 - 20,
                              153, GetStringWidth(m_message.c_str()) / 40, 0, 0xFFFFFFFF);
             if (m_messageState > 0
-                && ((m_messageState != 5 && m_messageState != 4) || m_messageLine != 0))
+                && ((m_messageState != 5 && m_messageState != 4) || m_messageLine != 0)
+                && !noah::dialogue::hideMessageBox())
                 DrawMessageFrame(m_rc, m_rc->m_halfWidth - 300, m_rc->m_height - 100, 14, 5,
                                  m_messageStyle, 0xCCFFFFFF);
             m_rc->EndScene();
@@ -2042,7 +2044,7 @@ void CArcturusFrame::UpdateBattle()
         if (m_rc->Lock())
         {
             DrawCrowdText();
-            if (!m_message.empty())
+            if (!m_message.empty() && !noah::dialogue::hideMessageBox())
             {
                 // RotP, China and the 2001 family use 145 for this Y;
                 // the DVD is 135. A macro, not a local: a function-scope
@@ -2068,7 +2070,7 @@ void CArcturusFrame::UpdateBattle()
                 }
 #undef kBattleMsgY
             }
-            if (m_messageState > 1 && m_messageState != 4)
+            if (m_messageState > 1 && m_messageState != 4 && !noah::dialogue::hideMessageBox())
             {
                 if (!m_portrait.empty())
                 {
@@ -2106,7 +2108,7 @@ void CArcturusFrame::UpdateBattle()
                 DrawFrameRow(m_rc, m_rc->m_width / 2 - GetStringWidth(m_headerText.c_str()) / 40 * 20 - 20,
                              (int)(m_rc->m_height * (115.0f / 480.0f)),
                              GetStringWidth(m_headerText.c_str()) / 40, 0, 0xFFFFFFFF);
-            if (m_messageState == 5 || m_messageState == 7)
+            if ((m_messageState == 5 || m_messageState == 7) && !noah::dialogue::hideMessageBox())
                 DrawMoreMark(m_rc, m_rc->m_width - 40, m_rc->m_height - 30);
             DrawTimeAttack();
 

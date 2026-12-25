@@ -245,6 +245,8 @@ void load() {
             s_settings.scriptUppercase = parseBool(v, s_settings.scriptUppercase);
         } else if (k == "word_wrap") {
             s_settings.wordWrapLookahead = parseBool(v, s_settings.wordWrapLookahead);
+        } else if (k == "auto_run") {
+            s_settings.autoRun = parseBool(v, s_settings.autoRun);
         }
     }
     std::fclose(f);
@@ -281,6 +283,7 @@ void save() {
         "fog = %s\n"
         "uppercase = %s\n"
         "word_wrap = %s\n"
+        "auto_run = %s\n"
         "\n"
         "[audio]\n"
         "sound = %s\n"
@@ -301,6 +304,7 @@ void save() {
         s_settings.fogEnabled ? "true" : "false",
         s_settings.scriptUppercase ? "true" : "false",
         s_settings.wordWrapLookahead ? "true" : "false",
+        s_settings.autoRun ? "true" : "false",
         s_settings.soundEnabled ? "true" : "false",
         s_settings.musicEnabled ? "true" : "false",
         s_settings.sfxVolume,
@@ -442,7 +446,7 @@ void computeLogicalResolution(int vw, int vh, int& lw, int& lh) {
 
 namespace {
 
-constexpr int kDisplayRows = 12;
+constexpr int kDisplayRows = 13;
 constexpr int kAudioRows   = 4;
 constexpr int kTotalAudioRows = kDisplayRows + kAudioRows;
 
@@ -533,16 +537,19 @@ void stepRow(int row, int delta) {
     case 11: // Word Wrap
         s.wordWrapLookahead = !s.wordWrapLookahead;
         break;
-    case 12: // Sound Effects toggle (Title Screen)
+    case 12: // Auto-Run
+        s.autoRun = !s.autoRun;
+        break;
+    case 13: // Sound Effects toggle (Title Screen)
         s.soundEnabled = !s.soundEnabled;
         break;
-    case 13: // SFX Volume (Title Screen)
+    case 14: // SFX Volume (Title Screen)
         s.sfxVolume = std::clamp(s.sfxVolume + (delta >= 0 ? 5 : -5), 0, 100);
         break;
-    case 14: // Music toggle (Title Screen)
+    case 15: // Music toggle (Title Screen)
         s.musicEnabled = !s.musicEnabled;
         break;
-    case 15: // Music Volume (Title Screen)
+    case 16: // Music Volume (Title Screen)
         s.musicVolume = std::clamp(s.musicVolume + (delta >= 0 ? 5 : -5), 0, 100);
         break;
     default:
@@ -567,10 +574,11 @@ const char* rowLabel(int row, int optionRows) {
     case 9:  return strings::get("opt.fog",            "Fog");
     case 10: return strings::get("opt.uppercase",      "Uppercase");
     case 11: return strings::get("opt.word_wrap",      "Word Wrap");
-    case 12: return strings::get("opt.sfx",            "Sound Effects");
-    case 13: return strings::get("opt.sfx_volume",     "SFX Volume");
-    case 14: return strings::get("opt.music",          "Music");
-    case 15: return strings::get("opt.music_volume",   "Music Volume");
+    case 12: return strings::get("opt.auto_run",       "Auto-Run");
+    case 13: return strings::get("opt.sfx",            "Sound Effects");
+    case 14: return strings::get("opt.sfx_volume",     "SFX Volume");
+    case 15: return strings::get("opt.music",          "Music");
+    case 16: return strings::get("opt.music_volume",   "Music Volume");
     default: return strings::get("opt.back",           "Back");
     }
 }
@@ -604,11 +612,11 @@ enum class RowKind { Radio2, ScaleMulti, Stepper, RopeSlider };
 
 RowKind rowKind(int row) {
     switch (row) {
-    case 0: case 2: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 14:
+    case 0: case 2: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 15:
         return RowKind::Radio2;
     case 4:
         return RowKind::ScaleMulti;
-    case 13: case 15:
+    case 14: case 16:
         return RowKind::RopeSlider;
     default:
         return RowKind::Stepper;
@@ -666,9 +674,14 @@ void radio2Labels(int row, const char*& a, const char*& b, int& active) {
     case 12:
         a = strings::get("val.on", "On");
         b = strings::get("val.off", "Off");
+        active = s.autoRun ? 0 : 1;
+        break;
+    case 13:
+        a = strings::get("val.on", "On");
+        b = strings::get("val.off", "Off");
         active = s.soundEnabled ? 0 : 1;
         break;
-    case 14:
+    case 15:
         a = strings::get("val.on", "On");
         b = strings::get("val.off", "Off");
         active = s.musicEnabled ? 0 : 1;
@@ -731,10 +744,14 @@ void setRadio2(int row, int choice) {
         s.wordWrapLookahead = (choice == 0);
         break;
     case 12:
+        if (s.autoRun == (choice == 0)) return;
+        s.autoRun = (choice == 0);
+        break;
+    case 13:
         if (s.soundEnabled == (choice == 0)) return;
         s.soundEnabled = (choice == 0);
         break;
-    case 14:
+    case 15:
         if (s.musicEnabled == (choice == 0)) return;
         s.musicEnabled = (choice == 0);
         break;
@@ -746,12 +763,12 @@ void setRadio2(int row, int choice) {
 }
 
 int getRopeVolume(int row) {
-    return (row == 13) ? s_settings.sfxVolume : s_settings.musicVolume;
+    return (row == 14) ? s_settings.sfxVolume : s_settings.musicVolume;
 }
 
 void setRopeVolume(int row, int vol) {
     vol = std::clamp(vol, 0, 100);
-    int& dst = (row == 13) ? s_settings.sfxVolume : s_settings.musicVolume;
+    int& dst = (row == 14) ? s_settings.sfxVolume : s_settings.musicVolume;
     if (dst == vol) return;
     dst = vol;
     applyLive();

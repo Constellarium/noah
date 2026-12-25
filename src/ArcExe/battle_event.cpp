@@ -6,6 +6,7 @@
 // error box helpers do.
 
 #include "Common.h"
+#include "platform/dialogue_history.h"
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
@@ -1010,6 +1011,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                 else
                     m_messageState = 2;
                 m_messageText = tok[2];
+                noah::dialogue::remember(m_messageText, m_messageStyle, m_portrait, m_messageState == 1);
                 m_messageChar = 0;
                 m_messageTimer = 0;
                 return;
@@ -1038,6 +1040,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
             {
                 m_headerTimer = 100;
                 m_headerText = tok[1];
+                noah::dialogue::rememberPlate(m_headerText, 0, 2);
                 if (tok.size() == 4)
                     m_headerFlag = 1;
                 else
@@ -1239,6 +1242,7 @@ void CArcturusFrame::RunBattleEvent(int line, std::stack<int>* ifStack, std::sta
                         // BUG-BEV-003: sysex crowd read word 6 when tok.size() == 6 instead of 7.
                         m_crowdType[pos] = type;
                         m_crowdText[pos] = tok[5];
+                        noah::dialogue::rememberPlate(m_crowdText[pos], m_crowdType[pos], 1);
                         if (tok.size() == 7)
                             m_crowdTime[pos] = tok.GetInt(6);
                         else

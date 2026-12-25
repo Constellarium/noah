@@ -8,6 +8,7 @@
 // world and replays from the start, skipping the waits until the tick.
 
 #include "Common.h"
+#include "platform/dialogue_history.h"
 #include "platform/settings.h"
 #include "App.h"
 // No <vfw.h> here. Its unreferenced `static DWORD
@@ -156,6 +157,7 @@ void CArcturusFrame::UpdateMacro()
                     g_dialogTime = timeGetTime();
                 }
                 m_messageText = tok[1];
+                noah::dialogue::remember(m_messageText, m_messageStyle, m_portrait, m_messageState == 1);
                 // Every <%word%> in the line opens its diary scrap.
                 int cnt = CountTags(m_messageText.c_str());
                 for (int i = 0; i < cnt; i++)
@@ -483,6 +485,7 @@ void CArcturusFrame::UpdateMacro()
             {
                 m_headerTimer = 100;
                 m_headerText = tok[1];
+                noah::dialogue::rememberPlate(m_headerText, 0, 2);
                 if (tok.size() == 3)
                     m_headerFlag = 1;
                 else
@@ -689,6 +692,7 @@ void CArcturusFrame::UpdateMacro()
                     {
                         m_crowdType[pos] = type;
                         m_crowdText[pos] = tok[4];
+                        noah::dialogue::rememberPlate(m_crowdText[pos], m_crowdType[pos], 1);
                         if (tok.size() == 6)
                             m_crowdTime[pos] = atoi(tok[5].c_str());
                         else
@@ -1266,7 +1270,7 @@ void CArcturusFrame::UpdateMacro()
             m_rc->Unlock();
         }
 
-        if ((m_messageState == 5 || m_macroState == 2) && m_rc->BeginScene())
+        if ((m_messageState == 5 || m_macroState == 2) && !noah::dialogue::hideMessageBox() && m_rc->BeginScene())
         {
             DrawMoreMark(m_rc, m_rc->m_width - 40, m_rc->m_height - 30);
             m_rc->EndScene();
