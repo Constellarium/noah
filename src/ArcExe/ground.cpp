@@ -808,6 +808,19 @@ scanned:
     int zz;
     float mate, yes, spot;
     int two;
+    float waveSin[361];
+    bool waveSinReady[361] = {};
+    auto cachedWaveSin = [&](int angle) {
+        while (angle > 360)
+            angle -= 360;
+        if (angle < 0 || angle > 360)
+            return sin(DegToRad(angle));
+        if (!waveSinReady[angle]) {
+            waveSin[angle] = sin(DegToRad(angle));
+            waveSinReady[angle] = true;
+        }
+        return waveSin[angle];
+    };
     for (zz = tmp; zz <= lo; zz++) {
         for (int xx = num; xx <= ok; xx++) {
             // The water heights at the cell's row and the rows before and
@@ -816,15 +829,15 @@ scanned:
                 two = s_wavePhase + (zz + xx) * m_wavePitch;
                 while (two > 360)
                     two -= 360;
-                mate = waterLevel + sin(DegToRad(two)) * (waveAmp * m_waterHeight / 100);
+                mate = waterLevel + cachedWaveSin(two) * (waveAmp * m_waterHeight / 100);
                 two = s_wavePhase + (zz - 1 + xx) * m_wavePitch;
                 while (two > 360)
                     two -= 360;
-                spot = waterLevel + sin(DegToRad(two)) * (waveAmp * m_waterHeight / 100);
+                spot = waterLevel + cachedWaveSin(two) * (waveAmp * m_waterHeight / 100);
                 two = s_wavePhase + (zz + 1 + xx) * m_wavePitch;
                 while (two > 360)
                     two -= 360;
-                yes = waterLevel + sin(DegToRad(two)) * (waveAmp * m_waterHeight / 100);
+                yes = waterLevel + cachedWaveSin(two) * (waveAmp * m_waterHeight / 100);
             } else {
                 mate = spot = yes = waterLevel;
             }

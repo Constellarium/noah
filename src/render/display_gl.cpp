@@ -134,6 +134,7 @@ static void drawGlyphBitmap(uint32_t cacheKey, int x, int y, int w, int h,
     if (it != s_glyphCache.end() && glIsTexture(it->second)) {
         tex = it->second;
     } else {
+        if (!alphaBuf) return;
         std::vector<uint8_t> rgba(static_cast<size_t>(w) * h * 4, 0);
         for (int yy = 0; yy < h; ++yy) {
             for (int xx = 0; xx < w; ++xx) {
@@ -159,6 +160,11 @@ static void drawGlyphBitmap(uint32_t cacheKey, int x, int y, int w, int h,
              static_cast<float>(g) / 255.0f,
              static_cast<float>(b) / 255.0f,
              1.0f, false);
+}
+
+bool glyphTextureCached(uint32_t cacheKey) {
+    auto it = s_glyphCache.find(cacheKey);
+    return it != s_glyphCache.end() && glIsTexture(it->second);
 }
 
 } // namespace noah::gl
@@ -1068,14 +1074,18 @@ static void drawGlyph2Common(int x, int y, int glyph, int r, int g, int b, int c
     if (glyph < 0) return;
     size_t base = static_cast<size_t>(glyph) * 0x144;
     if (base + 16 * 18 > sizeof(g_glyphs2)) return;
-    uint8_t alpha[16 * 18];
-    for (int yy = 0; yy < 18; ++yy) {
-        for (int cx = 0; cx < 16; ++cx) {
-            alpha[yy * 16 + cx] = g_glyphs2[base + cx * 0x12 + yy];
-        }
-    }
     uint32_t key = 0x80000000u | static_cast<uint32_t>(glyph);
-    noah::gl::drawGlyphBitmap(key, x, y, 16, 18, alpha, r, g, b, clip, screenH);
+    uint8_t alpha[16 * 18];
+    const uint8_t* src = nullptr;
+    if (!noah::gl::glyphTextureCached(key)) {
+        for (int yy = 0; yy < 18; ++yy) {
+            for (int cx = 0; cx < 16; ++cx) {
+                alpha[yy * 16 + cx] = g_glyphs2[base + cx * 0x12 + yy];
+            }
+        }
+        src = alpha;
+    }
+    noah::gl::drawGlyphBitmap(key, x, y, 16, 18, src, r, g, b, clip, screenH);
 }
 
 static void drawGlyph1Common(int x, int y, int ch, int r, int g, int b, int clip, int screenH) {
@@ -1084,14 +1094,18 @@ static void drawGlyph1Common(int x, int y, int ch, int r, int g, int b, int clip
     if (adv <= 0 || adv > 15) return;
     size_t base = static_cast<size_t>(c) * 0x10E;
     if (base + static_cast<size_t>(adv) * 18 > sizeof(g_glyphs1)) return;
-    std::vector<uint8_t> alpha(static_cast<size_t>(adv) * 18);
-    for (int yy = 0; yy < 18; ++yy) {
-        for (int cx = 0; cx < adv; ++cx) {
-            alpha[static_cast<size_t>(yy) * adv + cx] = g_glyphs1[base + cx * 0x12 + yy];
-        }
-    }
     uint32_t key = static_cast<uint32_t>(c) | (static_cast<uint32_t>(adv) << 8);
-    noah::gl::drawGlyphBitmap(key, x, y, adv, 18, alpha.data(), r, g, b, clip, screenH);
+    uint8_t alpha[15 * 18];
+    const uint8_t* src = nullptr;
+    if (!noah::gl::glyphTextureCached(key)) {
+        for (int yy = 0; yy < 18; ++yy) {
+            for (int cx = 0; cx < adv; ++cx) {
+                alpha[static_cast<size_t>(yy) * adv + cx] = g_glyphs1[base + cx * 0x12 + yy];
+            }
+        }
+        src = alpha;
+    }
+    noah::gl::drawGlyphBitmap(key, x, y, adv, 18, src, r, g, b, clip, screenH);
 }
 
 static int saveScreenshotCommon(const char* path) {
