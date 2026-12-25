@@ -61,6 +61,8 @@ Place `noah` (Linux) or `noah.exe` and `SDL3.dll` — plus the five FFmpeg DLLs 
 ./noah --data-dir /path/to/Arcturus
 ```
 
+On Linux, NOAH uses OpenGL 3.3 Core when the GPU supports it and otherwise falls back to OpenGL ES 3.0 (for example on Raspberry Pi 4/5 and other ARM boards). Set `NOAH_GLES=1` to force the OpenGL ES path.
+
 Run `noah --help` for all command-line options (`--fullscreen`, `--windowed`, `--width`, `--height`, `--scale`, `--aspect`, `--ui-scale`, `--filter`, `--vsync`/`--no-vsync`, `--fps`, `--no-sound`, `--no-music`, `--mute`, `--sfx-volume`, `--music-volume`, `--skip-intro`, `--skip-logo`, `--edition`, `--mod`). Press `Alt+Enter` or `F11` at any time to toggle fullscreen.
 
 ## Community

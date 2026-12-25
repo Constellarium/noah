@@ -375,7 +375,9 @@ static void captureOverlayBackground(GLuint& bgTex) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, vx, vy, vw, vh, 0);
+    // GL_RGB: the default framebuffer has no alpha, and OpenGL ES rejects
+    // copying more components than the source has.
+    glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, vx, vy, vw, vh, 0);
     glBindTexture(GL_TEXTURE_2D, 0);
 }
 
@@ -1028,20 +1030,21 @@ HRESULT CRC::MakeThumbnail() {
         SDL_GetWindowSizeInPixels(win, &fbW, &fbH);
     }
     if (fbW <= 0 || fbH <= 0) return 0;
-    std::vector<uint8_t> fb(static_cast<size_t>(fbW) * fbH * 3);
+    // RGBA is the only format OpenGL ES guarantees for glReadPixels.
+    std::vector<uint8_t> fb(static_cast<size_t>(fbW) * fbH * 4);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(0, 0, fbW, fbH, GL_RGB, GL_UNSIGNED_BYTE, fb.data());
+    glReadPixels(0, 0, fbW, fbH, GL_RGBA, GL_UNSIGNED_BYTE, fb.data());
     // glReadPixels is already bottom-up; downsample to 220x180 bottom-up BGR
     s_thumbBgr.resize(static_cast<size_t>(kThumbW) * kThumbH * 3);
     for (int y = 0; y < kThumbH; ++y) {
         int sy = y * fbH / kThumbH;
-        const uint8_t* srcRow = fb.data() + static_cast<size_t>(sy) * fbW * 3;
+        const uint8_t* srcRow = fb.data() + static_cast<size_t>(sy) * fbW * 4;
         uint8_t* dstRow = s_thumbBgr.data() + static_cast<size_t>(y) * kThumbW * 3;
         for (int x = 0; x < kThumbW; ++x) {
             int sx = x * fbW / kThumbW;
-            dstRow[x * 3 + 0] = srcRow[sx * 3 + 2]; // B
-            dstRow[x * 3 + 1] = srcRow[sx * 3 + 1]; // G
-            dstRow[x * 3 + 2] = srcRow[sx * 3 + 0]; // R
+            dstRow[x * 3 + 0] = srcRow[sx * 4 + 2]; // B
+            dstRow[x * 3 + 1] = srcRow[sx * 4 + 1]; // G
+            dstRow[x * 3 + 2] = srcRow[sx * 4 + 0]; // R
         }
     }
     s_thumbCachedPath.clear();

@@ -20,7 +20,6 @@
 #include "SceneManager.h"
 #include "render/render3d_gl.h"
 
-#include <GL/gl.h>
 #include <SDL3/SDL.h>
 
 #include <algorithm>

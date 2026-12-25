@@ -4,6 +4,7 @@
 #include "Texture.h"
 #include "Sprite.h"
 #include "render/gl_loader.h"
+#include <string>
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <cmath>
@@ -63,7 +64,7 @@ GLuint compileShader3D(GLenum type, const char* src) {
 void ensure3DInit() {
     if (s_prog3d) return;
 
-    const char* vsSrc = "#version 330 core\n" R"GLSL(
+    const char* vsBody = R"GLSL(
 layout(location = 0) in vec4 aPosRhw;
 layout(location = 1) in vec2 aUV;
 layout(location = 2) in vec4 aCol;
@@ -84,7 +85,7 @@ void main() {
 }
 )GLSL";
 
-    const char* fsSrc = "#version 330 core\n" R"GLSL(
+    const char* fsBody = R"GLSL(
 in vec2 vUV;
 in vec4 vCol;
 in float vEyeZ;
@@ -108,6 +109,14 @@ void main() {
     FragColor = col;
 }
 )GLSL";
+
+    const char* header = noah::gl::isGLES()
+        ? "#version 300 es\nprecision highp float;\nprecision highp int;\n"
+        : "#version 330 core\n";
+    const std::string vsStr = std::string(header) + vsBody;
+    const std::string fsStr = std::string(header) + fsBody;
+    const char* vsSrc = vsStr.c_str();
+    const char* fsSrc = fsStr.c_str();
 
     GLuint vs = compileShader3D(GL_VERTEX_SHADER, vsSrc);
     GLuint fs = compileShader3D(GL_FRAGMENT_SHADER, fsSrc);

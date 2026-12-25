@@ -142,7 +142,9 @@ bool CBitmapRes::Load(const char* name)
                 {
                     while (value < 1 && x + count < m_width)
                     {
-                        value = *in++;
+                        // Do not read past the end of the row.
+                        value = (x + count + 1 < m_width) ? *in : 0;
+                        in++;
                         count++;
                     }
                     block[size++] = 0;
@@ -155,7 +157,8 @@ bool CBitmapRes::Load(const char* name)
                 {
                     while (value >= 1 && x + count < m_width)
                     {
-                        value = *in++;
+                        value = (x + count + 1 < m_width) ? *in : 0;
+                        in++;
                         count++;
                     }
                     block[size++] = 3;
@@ -328,7 +331,8 @@ bool CBitmapRes::Load(const char* name)
                 {
                     while (alpha < 1 && x + count < m_width)
                     {
-                        alpha = *ap++;
+                        alpha = (x + count + 1 < m_width) ? *ap : 0;
+                        ap++;
                         count++;
                     }
                     work[size++] = 0;
@@ -339,7 +343,8 @@ bool CBitmapRes::Load(const char* name)
                 {
                     while (alpha == 0xFF && x + count < m_width)
                     {
-                        alpha = *ap++;
+                        alpha = (x + count + 1 < m_width) ? *ap : 0;
+                        ap++;
                         count++;
                     }
                     work[size++] = 2;
@@ -366,7 +371,8 @@ bool CBitmapRes::Load(const char* name)
                 {
                     while (alpha != 0xFF && alpha >= 1 && x + count < m_width)
                     {
-                        alpha = *ap++;
+                        alpha = (x + count + 1 < m_width) ? *ap : 0;
+                        ap++;
                         count++;
                     }
                     work[size++] = 1;

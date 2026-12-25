@@ -6,6 +6,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# The original code assumes x86's signed char, e.g. DBCS lead-byte checks like c < 0.
+if(NOT MSVC)
+    add_compile_options(-fsigned-char)
+endif()
+
 find_package(SDL3 REQUIRED)
 find_package(OpenGL REQUIRED)
 
@@ -48,8 +53,11 @@ target_include_directories(noah_render PUBLIC
 )
 target_link_libraries(noah_render PUBLIC
     noah_platform
-    OpenGL::GL
 )
+# Windows links opengl32 for GL 1.1. Elsewhere GL is resolved at runtime.
+if(WIN32)
+    target_link_libraries(noah_render PUBLIC OpenGL::GL)
+endif()
 if(FFMPEG_FOUND)
     message(STATUS "NOAH: FFmpeg found - movie and AVI playback enabled")
     target_compile_definitions(noah_render PRIVATE NOAH_HAVE_FFMPEG=1)

@@ -1,7 +1,6 @@
 #include "render/gl_loader.h"
 #include "render/renderer.h"
 
-#include <SDL3/SDL_opengl.h>
 #include <cstdio>
 
 namespace noah {

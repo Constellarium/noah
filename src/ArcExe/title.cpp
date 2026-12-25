@@ -453,8 +453,8 @@ void CTitleFrame::DrawMenuText()
     }
 #endif
 
-    m_rc->DrawStringInv(1, m_rc->m_height - 19, "NOAH Ver. 0.1.0", 0, 255, 255, 255);
-    m_rc->DrawString(0, m_rc->m_height - 20, "NOAH Ver. 0.1.0", 0, 255, 255, 255);
+    m_rc->DrawStringInv(1, m_rc->m_height - 19, "NOAH Ver. 0.2.0", 0, 255, 255, 255);
+    m_rc->DrawString(0, m_rc->m_height - 20, "NOAH Ver. 0.2.0", 0, 255, 255, 255);
 }
 
 // What the mouse is over. A row number (0 and up) on the

@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 #include "render/gl_loader.h"
 #include <cstdio>
+#include <vector>
 
 namespace noah {
 
@@ -19,29 +20,56 @@ bool Platform::Init(const WindowConfig& config)
     }
     m_sdlInitialized = true;
 
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
-    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
-    SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
-
     SDL_WindowFlags flags = SDL_WINDOW_OPENGL;
     if (config.fullscreen) {
         flags |= SDL_WINDOW_FULLSCREEN;
     }
 
-    m_window = SDL_CreateWindow(config.title.c_str(), config.width, config.height, flags);
-    if (!m_window) {
-        std::fprintf(stderr, "NOAH: SDL_CreateWindow failed: %s\n", SDL_GetError());
-        Shutdown();
-        return false;
-    }
+    // Desktop OpenGL 3.3 Core first, then OpenGL ES 3.0 on GPUs that cannot
+    // provide it (Raspberry Pi 4 V3D stops at desktop GL 3.1). NOAH_GLES=1
+    // skips straight to ES.
+    struct GLRequest { int major, minor, profile; const char* name; };
+    const GLRequest desktop{3, 3, SDL_GL_CONTEXT_PROFILE_CORE, "OpenGL 3.3 Core"};
+    const GLRequest gles{3, 0, SDL_GL_CONTEXT_PROFILE_ES, "OpenGL ES 3.0"};
+    std::vector<GLRequest> attempts;
+#if !defined(_WIN32)
+    const char* forceEs = SDL_getenv("NOAH_GLES");
+    if (!(forceEs && forceEs[0] == '1')) attempts.push_back(desktop);
+    attempts.push_back(gles);
+#else
+    attempts.push_back(desktop);
+#endif
 
-    SDL_GLContext ctx = SDL_GL_CreateContext(m_window);
+    SDL_GLContext ctx = nullptr;
+    for (const GLRequest& req : attempts) {
+        SDL_GL_ResetAttributes();
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, req.major);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, req.minor);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, req.profile);
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+        SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+        SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+
+        // The EGL/GLX config is chosen when the window is created.
+        m_window = SDL_CreateWindow(config.title.c_str(), config.width, config.height, flags);
+        if (!m_window) {
+            std::fprintf(stderr, "NOAH: SDL_CreateWindow failed: %s\n", SDL_GetError());
+            Shutdown();
+            return false;
+        }
+
+        ctx = SDL_GL_CreateContext(m_window);
+        if (ctx) {
+            noah::gl::g_isGLES = (req.profile == SDL_GL_CONTEXT_PROFILE_ES);
+            break;
+        }
+        std::fprintf(stderr, "NOAH: %s context unavailable: %s\n", req.name, SDL_GetError());
+        SDL_DestroyWindow(m_window);
+        m_window = nullptr;
+    }
     if (!ctx) {
-        std::fprintf(stderr, "NOAH: SDL_GL_CreateContext failed: %s\n", SDL_GetError());
+        std::fprintf(stderr, "NOAH: SDL_GL_CreateContext failed: no usable OpenGL context\n");
         Shutdown();
         return false;
     }

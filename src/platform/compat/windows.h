@@ -386,10 +386,13 @@ inline BOOL OffsetRect(LPRECT lprc, int dx, int dy) {
 SHORT GetAsyncKeyState(int vKey);
 SHORT GetKeyState(int nVirtKey);
 #include <algorithm>
+#include <type_traits>
+// Return by value. decltype(a < b ? a : b) is T& when both arguments have the
+// same type, so min/max returned a dangling reference to a parameter.
 template <typename A, typename B>
-inline auto min(A a, B b) -> decltype(a < b ? a : b) { return a < b ? a : b; }
+inline std::common_type_t<A, B> min(A a, B b) { return a < b ? a : b; }
 template <typename A, typename B>
-inline auto max(A a, B b) -> decltype(a > b ? a : b) { return a > b ? a : b; }
+inline std::common_type_t<A, B> max(A a, B b) { return a > b ? a : b; }
 
 
 inline char* itoa(int value, char* str, int base) {
@@ -434,6 +437,23 @@ typedef int64_t LONGLONG;
 
 #ifndef NOAH_NO_STDIO_WRAP
 #include <cstdio>
+// Include these before the remove macro; libc++ uses std::remove internally.
+#include <algorithm>
+#include <deque>
+#include <filesystem>
+#include <forward_list>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <list>
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 extern "C" FILE* noah_fopen(const char* path, const char* mode);
 extern "C" int   noah_remove(const char* path);
 #define fopen  noah_fopen
