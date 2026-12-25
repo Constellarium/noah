@@ -452,10 +452,6 @@ void CBattleEnemy::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intp
             break;
         if (IsOutOfAction())
             break;
-        // BUG-BATTLE-008 / BUG-BATTLE-029: a hit on a dying enemy restarts its death
-        // animation and can take the MVP.
-        if (m_state == ENEMY_DYING || m_data->m_hp <= 0)
-            break;
         if ((m_state == 0x2723 || m_state == 0x2724) && msg == MSG_MELEE_HIT) {
             if (from) {
                 m_target = from;
@@ -535,9 +531,7 @@ void CBattleEnemy::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intp
             break;
         if (IsOutOfAction())
             break;
-        // BUG-BATTLE-008 / BUG-BATTLE-029: a hit on a dying enemy restarts its death
-        // animation and can take the MVP.
-        if (m_state == ENEMY_DYING || m_data->m_hp <= 0)
+        if (m_state == ENEMY_DYING && msg == 0x2748)
             break;
         if ((m_state == 0x2723 || m_state == 0x2724) && msg == MSG_MELEE_HIT && b != 3) {
             int damage = a;
