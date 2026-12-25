@@ -810,9 +810,16 @@ scanned:
     int two;
     float waveSin[361];
     bool waveSinReady[361] = {};
+    auto reduceWaveAngle = [](int angle) {
+        if (angle > 360) {
+            angle %= 360;
+            if (angle == 0)
+                angle = 360;
+        }
+        return angle;
+    };
     auto cachedWaveSin = [&](int angle) {
-        while (angle > 360)
-            angle -= 360;
+        angle = reduceWaveAngle(angle);
         if (angle < 0 || angle > 360)
             return sin(DegToRad(angle));
         if (!waveSinReady[angle]) {
@@ -827,16 +834,13 @@ scanned:
             // after it.
             if (waveAmp) {
                 two = s_wavePhase + (zz + xx) * m_wavePitch;
-                while (two > 360)
-                    two -= 360;
+                two = reduceWaveAngle(two);
                 mate = waterLevel + cachedWaveSin(two) * (waveAmp * m_waterHeight / 100);
                 two = s_wavePhase + (zz - 1 + xx) * m_wavePitch;
-                while (two > 360)
-                    two -= 360;
+                two = reduceWaveAngle(two);
                 spot = waterLevel + cachedWaveSin(two) * (waveAmp * m_waterHeight / 100);
                 two = s_wavePhase + (zz + 1 + xx) * m_wavePitch;
-                while (two > 360)
-                    two -= 360;
+                two = reduceWaveAngle(two);
                 yes = waterLevel + cachedWaveSin(two) * (waveAmp * m_waterHeight / 100);
             } else {
                 mate = spot = yes = waterLevel;
