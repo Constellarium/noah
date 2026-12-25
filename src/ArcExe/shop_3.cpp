@@ -2014,10 +2014,13 @@ void UILoadListPanel::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
         g_desktop->Close();
         break;
     case 0x19:
-        m_parent->Notify(this, 0x1F, 0, 0);
-        g_desktop->Close();
-        m_saves.Load();
-        g_session.GoToSnapshot();
+        // BUG-SAVE-009: a failed load leaves the load screen open.
+        if (m_saves.Load())
+        {
+            m_parent->Notify(this, 0x1F, 0, 0);
+            g_desktop->Close();
+            g_session.GoToSnapshot();
+        }
         break;
     case 0x18:
         break;

@@ -48,14 +48,17 @@ void CArcturusFrame::UpdateGameOver()
             // such save the row does nothing and the menu opens again.
             if (g_session.m_lastSaveSlot != -1)
             {
-                StopMusic();
-                g_dispBmp.Release();
                 CSaveList saves;
                 saves.ReadIndex();
                 saves.Select(g_session.m_lastSaveSlot);
-                saves.Load();
-                g_session.GoToSnapshot();
-                return;
+                // BUG-SAVE-009: a failed load stays on the game-over menu.
+                if (saves.Load())
+                {
+                    StopMusic();
+                    g_dispBmp.Release();
+                    g_session.GoToSnapshot();
+                    return;
+                }
             }
             break;
         case 1:

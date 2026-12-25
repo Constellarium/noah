@@ -941,6 +941,9 @@ void CBattlePlayer::Message(CActor* sender, int msg, intptr_t a, intptr_t b, int
     case 0x2739:
         if (IsOutOfAction())
             break;
+        // BUG-BATTLE-008: the knock-out message restarts a death already under way.
+        if (m_state == 0x2718)
+            break;
         m_char->m_mp = 0;
         m_char->m_hp = 0;
         ChangeState(0x2718);

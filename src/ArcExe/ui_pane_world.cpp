@@ -36,14 +36,21 @@
 void __fastcall LoadDoubleByteFont(const char* name);
 #endif
 
-// The number of skin bitmaps; -1 until the option page has looked.
-static int s_skinCount = -1;                    // 0067A1F8
+// Set once the option page has looked for skin bitmaps.
+static bool s_skinsScanned = false;             // 0067A1F8
 
 // Frame counters of the two tabs' 3D passes; counted, never read.
 static int s_statusFrame = 0;                   // 00E2D1B4
 static int s_diaryFrame = 0;                    // 00E2D1B8
 
-char** g_skinNames = 0;                         // 00E2D1BC
+std::vector<std::string> g_skinNames;           // 00E2D1BC
+
+const std::string* GetSkinName(int index)
+{
+    if (index < 0 || index >= static_cast<int>(g_skinNames.size()))
+        return nullptr;
+    return &g_skinNames[index];
+}
 
 // ---------------------------------------------------------------------
 // UIStatusTab
@@ -896,40 +903,21 @@ bool handleOptionSubTabClick() {
 
 UIOptionPane::UIOptionPane()
 {
-    char path[260];
     HANDLE hFind;
-    int count;
     WIN32_FIND_DATA wfd;
 
     m_unused14 = 0;
-    count = 0;
-    if (s_skinCount < 0)
+    if (!s_skinsScanned)
     {
+        s_skinsScanned = true;
         hFind = FindFirstFile("data\\bmp\\skin\\*.bmp", &wfd);
         if (hFind != INVALID_HANDLE_VALUE)
         {
             do
             {
-                count++;
+                g_skinNames.push_back(std::string("skin\\") + wfd.cFileName);
             } while (FindNextFile(hFind, &wfd));
             FindClose(hFind);
-        }
-        s_skinCount = count;
-        if (count > 0)
-        {
-            g_skinNames = new char*[count];
-            hFind = FindFirstFile("data\\bmp\\skin\\*.bmp", &wfd);
-            if (hFind != INVALID_HANDLE_VALUE)
-            {
-                count = 0;
-                do
-                {
-                    sprintf(path, "skin\\%s", wfd.cFileName);
-                    g_skinNames[count] = new char[strlen(path) + 1];
-                    strcpy(g_skinNames[count++], path);
-                } while (FindNextFile(hFind, &wfd));
-                FindClose(hFind);
-            }
         }
     }
 
@@ -1268,7 +1256,7 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
         m_font->Setup(g_uiLeft + 0x11f, g_uiTop + 0x82, 100, 0x21);
         AddChild(m_font);
         m_skin = new UISpin;
-        m_skin->Setup(g_uiLeft + 0x11f, g_uiTop + 0xa0, 100, s_skinCount + 0x17);
+        m_skin->Setup(g_uiLeft + 0x11f, g_uiTop + 0xa0, 100, static_cast<int>(g_skinNames.size()) + 0x17);
         AddChild(m_skin);
         m_sfxGroup = new UIGroupBox;
         m_sfxGroup->Setup(g_uiLeft + 276, g_uiTop + 0xbc, 150, 0x14);
@@ -1402,7 +1390,7 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 #if defined(ARC_RELEASE_ROTP) || defined(ARC_RELEASE_CHINA)
         // Font spin at the Y of the new font-face label; skin moves down to
         // the background label at Y+0xa0. Max 0x21 is a literal in RotP;
-        // skin max is s_skinCount + 0x17.
+        // skin max is the custom skin count + 0x17.
         m_font = new UISpin;
 #if defined(ARC_RELEASE_CHINA)
         // China uses max 1.
@@ -1412,11 +1400,11 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 #endif
         AddChild(m_font);
         m_skin = new UISpin;
-        m_skin->Setup(g_uiLeft + 0x11f, g_uiTop + 0xa0, 100, s_skinCount + 0x17);
+        m_skin->Setup(g_uiLeft + 0x11f, g_uiTop + 0xa0, 100, static_cast<int>(g_skinNames.size()) + 0x17);
         AddChild(m_skin);
 #else
         m_skin = new UISpin;
-        m_skin->Setup(g_uiLeft + 0x11f, g_uiTop + 0x82, 100, s_skinCount + 0xb);
+        m_skin->Setup(g_uiLeft + 0x11f, g_uiTop + 0x82, 100, static_cast<int>(g_skinNames.size()) + 0xb);
         AddChild(m_skin);
 #endif
         m_sfxGroup = new UIGroupBox;

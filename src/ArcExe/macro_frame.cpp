@@ -466,7 +466,7 @@ void CArcturusFrame::UpdateMacro()
                     ShowError("setactspeed : \xc7\xf6\xc0\xe7 \xc3\xa4\xb3\xce\xc0\xc7 \xbe\xd7\xc5\xcd\xb0\xa1 NULL \xc0\xd3");
                 if (who)
                 {
-                    int spd = atoi(tok[1].c_str());
+                    int spd = tok.GetInt(1);
                     if (spd > 0)
                         who->Message(0, 0x10, spd, 0, 0);
                 }
@@ -646,7 +646,7 @@ void CArcturusFrame::UpdateMacro()
                     else
                         time = 50;
                     // BUG-RSA-028: `sysex header` does not check its slot number.
-                    if (slot >= 0 && slot < 10)
+                    if (slot >= 0 && slot < 5)
                     {
                         m_capOn[slot] = 1;
                         m_capTime[slot] = time;

@@ -324,10 +324,10 @@ public:
     // +0x4A8 / +0x4AC: the field music (group and track), saved when a
     // battle starts and played again by the results screen;
     // -1 when none.
-    int   m_fieldMusicGroup;
-    int   m_fieldMusicTrack;
+    int   m_fieldMusicGroup = -1;
+    int   m_fieldMusicTrack = -1;
     // +0x4B0 / +0x4B4: the battle event script.
-    int   m_eventRunning;           // +0x4B0 1 while the script runs
+    int   m_eventRunning = 0;           // +0x4B0 1 while the script runs
     int   m_noEvent;                // +0x4B4 1 = no event block is active
     bool  m_groundCursor;           // +0x4B8 battle: show the tile cursor
     BYTE  m_pad4B9[3];
@@ -335,27 +335,27 @@ public:
     int   m_cursorZ;                // +0x4C0 ground cursor (00543CB9)
     // +0x4C4 to +0x518: battle, set by Message. The m_4xx ones are not
     // traced yet.
-    int   m_4C4;                    // +0x4C4 message 2
+    int   m_4C4 = 0;                    // +0x4C4 message 2
     int   m_4C8;  // suggested rename: m_cursorOffX, but changed optimized builds
-    int   m_4CC;  // suggested rename: m_cursorOffZ, but changed optimized builds
+    int   m_4CC = 0;  // suggested rename: m_cursorOffZ, but changed optimized builds
     int   m_4D0;                    // +0x4D0 to +0x4D8 message 4
-    int   m_4D4;
+    int   m_4D4 = 0;
     int   m_4D8;
-    int   m_4DC;                    // +0x4DC / +0x4E0 message 13: first / second
+    int   m_4DC = 0;                    // +0x4DC / +0x4E0 message 13: first / second
     int   m_4E0;                    // slot in use, +0x4E4 / +0x4E8 their timers
-    int   m_4E4;
+    int   m_4E4 = 0;
     int   m_4E8;
-    int   m_4EC;                    // +0x4EC / +0x4F0 message 13 arguments
+    int   m_4EC = 0;                    // +0x4EC / +0x4F0 message 13 arguments
     int   m_4F0;
-    int   m_4F4;                    // +0x4F4 message 13 colour (ARGB)
+    int   m_4F4 = 0;                    // +0x4F4 message 13 colour (ARGB)
     int   m_4F8;                    // +0x4F8 to +0x500 message 14
-    int   m_4FC;
+    int   m_4FC = 0;
     int   m_500;
-    int   m_comboHits;              // +0x504 message 5 adds one
+    int   m_comboHits = 0;              // +0x504 message 5 adds one
     int   m_comboShown;             // +0x508 counts up towards it
-    int   m_comboTimer;             // +0x50C display timer
+    int   m_comboTimer = 0;             // +0x50C display timer
     int   m_action;                 // +0x510 the picked command (combat-phase-system.md)
-    int   m_targetKind;             // +0x514
+    int   m_targetKind = 0;             // +0x514
     int   m_actionId;               // +0x518 the item, spell or skill id
     // +0x51C: the state before the current one (ChangeState keeps it).
     // State 7 returns to it.
@@ -363,9 +363,9 @@ public:
     // +0x520 to +0x988: the field.
     int   m_compassOn;              // +0x520 the compass widget is shown
     // +0x524 to +0x590: the battle event script.
-    int   m_eventStart;             // +0x524 the line the script starts at
+    int   m_eventStart = 0;             // +0x524 the line the script starts at
     int   m_eventResume;            // +0x528 the line after a wait, or -1
-    int   m_52C;                    // +0x52C cleared on battle start
+    int   m_52C = 0;                    // +0x52C cleared on battle start
     // +0x530: the if/elseif branch stack, +0x560: the event stack, both
     // std::stack<int> (0x30 bytes each); passed to RunBattleEvent.
     std::stack<int> m_ifStack;      // +0x530
@@ -383,7 +383,7 @@ public:
     // +0x7A0: the mouse cursor: 0 arrow, 1 actor, 2 model, 3 walk,
     // 4 ground, 5 turning, 6 message, 7 menu (the action number in
     // system\cursors.act).
-    int   m_cursorMode;
+    int   m_cursorMode = 0;
     CActor* m_cursorActor;          // +0x7A4 the actor under the cursor
     CActor* m_cursorModel;          // +0x7A8 the model under the cursor
     CBitmapRes* m_7AC;          // +0x7AC the `dispbmp` picture; cleared by StartMacro; suggested rename: m_dispBmp, but changed optimized builds
@@ -411,7 +411,7 @@ public:
     int   m_messageStyle;           // +0x8A4 0 say, 1 shout, 2 monologue and ear
     std::string m_messageLines[5];  // +0x8A8 the five lines of the window
     int   m_messageLine;            // +0x8F8
-    int   m_messageChar;            // +0x8FC cleared when a message starts
+    int   m_messageChar = 0;            // +0x8FC cleared when a message starts
     std::string m_messageText;      // +0x900 the whole text of the message
     int   m_messageState;           // +0x910 0 closed, 5 and 7 wait for a key
     int   m_messageTimer;           // +0x914
@@ -420,7 +420,7 @@ public:
     CArcturus3dActor* m_speakerModel; // +0x920 a model
     CTriggerZone*     m_speakerZone;  // +0x924 or a zone
     CBattleActor* m_eventActor;     // +0x928 the actor a battle event wants in view
-    int   m_turning;                // +0x92C the right button turns the camera
+    int   m_turning = 0;                // +0x92C the right button turns the camera
     int   m_compassAngle;           // +0x930 the map's `news` angle, degrees
     int   m_playLock;               // +0x934 a script is running
     CIfStack m_mapIfStack;      // +0x938 the map script's if stack (0x30 bytes)
@@ -434,31 +434,31 @@ public:
     std::string m_message;          // +0x988 the text still to show
     // +0x998 to +0xA80: the battle screen effect ("quake").
     int   m_fxCounter;              // +0x998 frames since the effect began
-    int   m_fxMode;                 // +0x99C 1 flash, 2 fade, 4 quake
+    int   m_fxMode = 0;                 // +0x99C 1 flash, 2 fade, 4 quake
     BYTE  m_pad9A0[4];
     // +0x9A4: `sysex vilname`, the villain name card (two lines, the
     // style, and the frames it stays).
     std::string m_vilName[2];       // +0x9A4 the two lines
     int   m_vilStyle;               // +0x9C4
-    int   m_vilTime;                // +0x9C8 150 for style 1, else 300
+    int   m_vilTime = 0;                // +0x9C8 150 for style 1, else 300
     int   m_headerFlick;            // +0x9CC `sysex headerflick`
     // +0x9D0 to +0xA00: `setweather`.
-    int   m_weather;                // +0x9D0 0 off, 1 rain, 2 snow
+    int   m_weather = 0;                // +0x9D0 0 off, 1 rain, 2 snow
     std::list<CRainDrop> m_rain;    // +0x9D4 the drops
     int   m_rainSpeed;              // +0x9E0
-    float m_rainTilt;               // +0x9E4 degrees
+    float m_rainTilt = 0.0f;               // +0x9E4 degrees
     float m_rainWind;               // +0x9E8 degrees
-    int   m_snowAtCamera;           // +0x9EC always 0
+    int   m_snowAtCamera = 0;           // +0x9EC always 0
     int   m_snowFlakes;             // +0x9F0 per frame
-    int   m_snowFall;               // +0x9F4
+    int   m_snowFall = 0;               // +0x9F4
     int   m_snowA;                  // +0x9F8 never read
-    int   m_snowB;                  // +0x9FC never read
+    int   m_snowB = 0;                  // +0x9FC never read
     // +0xA00: the five `sysex header` caption slots.
     int   m_capOn[5];               // +0xA00
     int   m_capTime[5];             // +0xA14 frames left
     std::string m_capText[5];       // +0xA28
     int   m_quakeTime;              // +0xA78 frames, -1 = endless
-    int   m_quakeAxis;              // +0xA7C 0 x, 1 y, 2 z
+    int   m_quakeAxis = 0;              // +0xA7C 0 x, 1 y, 2 z
     float m_quakeScale;             // +0xA80
     CVector m_quakeOffset;          // +0xA84 not traced yet
     int   m_memo;                   // +0xA90 `sysex memo`
@@ -469,17 +469,17 @@ public:
     // +0xB24: the live speech balloons.
     std::list<CSysexCrowd*> m_crowds;
     float m_savedYaw;               // +0xB30 the camera before the overview
-    float m_savedDistance;          // +0xB34
+    float m_savedDistance = 0.0f;          // +0xB34
     float m_savedPitch;             // +0xB38
-    float m_savedDistanceStep;      // +0xB3C
+    float m_savedDistanceStep = 0.0f;      // +0xB3C
     // +0xB40: -1 while the overview is shown; set to 0 by LeaveOverview,
     // then counts the frames of the way back.
     float m_overviewTime;
     // +0xB44 to +0xB50: cleared by EnterMenu and EnterShop; their use is
     // not traced yet.
-    int   m_uiB44;
+    int   m_uiB44 = 0;
     int   m_uiB48;
-    int   m_uiB4C;
+    int   m_uiB4C = 0;
     int   m_uiB50;
     UIDesktop* m_desktop;           // +0xB54 the menu or shop screen
     CBitmapRes m_bitmapB58;         // +0xB58 not traced yet

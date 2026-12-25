@@ -37,7 +37,7 @@ public:
     // A new save goes to the front of the list; otherwise the selected
     // save is overwritten. `capture` writes the 220 x 180 thumbnail (.srs).
     void Save(CRC* capture, int isNew);
-    void Load();                        // 005C1570: load the selected save
+    bool Load();                        // 005C1570: load the selected save
     void Delete();                      // 005C16C7: delete the selected save
     void Select(int slot);              // 005C1800
 

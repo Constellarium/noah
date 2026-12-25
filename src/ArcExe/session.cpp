@@ -1206,9 +1206,10 @@ void CSession::NewGame()
         m_diary1247C[aux2] = 0;
         m_diary1287C[aux2] = 0;
     }
-    // BUG-SAVE-013: a new game does not clear the storage.
-    for (int sIdx = 0; sIdx < 1000; sIdx++)
-        m_storage[sIdx] = 0;
+    // BUG-SAVE-013: a new game does not clear the storage or the script stash.
+    std::fill(std::begin(m_storage), std::end(m_storage), 0);
+    std::fill(std::begin(m_stash), std::end(m_stash), 0);
+    m_stashMoney = 0;
 
     CTextRes* foe = dynamic_cast<CTextRes*>(GetResMgr()->Get("_LvlFactorData.scr"));
     if (foe) {

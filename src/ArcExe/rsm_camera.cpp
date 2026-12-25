@@ -52,6 +52,9 @@ float CVector::Length()
 void CVector::Normalize()
 {
     float len = (float)sqrt(x * x + y * y + z * z);
+    // BUG-GFX-024: a zero-length vector would divide by zero.
+    if (len == 0.0f)
+        return;
     x /= len;
     y /= len;
     z /= len;

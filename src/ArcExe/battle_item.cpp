@@ -163,7 +163,7 @@ void CBattleItem::Init(CBattleActor* user, CBattleActor* target, int item)
     else if (key == "\xbe\xc6\xc5\xa9\xb8\xae\xbd\xba") // Acris
         m_row = 1;
     // BUG-BATTLE-021: mistyped item name in battle throw lookup.
-    else if (key == "\xc3\xe0\xc1\xa6\xbf\xeb_\xc6\xf8\xc1\xd7")
+    else if (key == "\xc3\xe0\xc1\xa6\xbf\xeb\xc6\xf8\xc1\xd7" || key == "\xc3\xe0\xc1\xa6\xbf\xeb_\xc6\xf8\xc1\xd7")
         m_row = 2;
     else if (key == "\xba\xce\xb8\xde\xb6\xfb")        // boomerang
         m_row = 3;
@@ -271,7 +271,7 @@ void CBattleItem::Init(CBattleActor* user, CBattleActor* target, int item)
         m_row = 54;
     else if (key == "\xb8\xb6\xb8\xd6\xb7\xb9\xc0\xcc\xb5\xe5") // marmalade
         m_row = 55;
-    else if (key == "\xc3\xca\xc4\xda\xb7\xbf")        // chocolate
+    else if (key == "\xc3\xdd\xc4\xda\xb7\xbf" || key == "\xc3\xca\xc4\xda\xb7\xbf")        // chocolate
         m_row = 56;
     else if (key == "\xb0\xa8\xc0\xda\xb1\xf8")        // potato snack
         m_row = 57;
@@ -312,7 +312,7 @@ void CBattleItem::Init(CBattleActor* user, CBattleActor* target, int item)
         m_row = 74;
     else if (key == "\xc3\xdd\xc4\xda\xc4\xa8\xc4\xed\xc5\xb0")
         m_row = 75;
-    else if (key == "\xbb\xe7\xba\xea\xb7\xb9")
+    else if (key == "\xbb\xfe\xba\xea\xb7\xb9" || key == "\xbb\xe7\xba\xea\xb7\xb9")
         m_row = 76;
     else if (key == "\xbe\xc6\xc7\xc1\xb8\xae\xb2\xb2\xb4\xc0") // africaine
         m_row = 77;

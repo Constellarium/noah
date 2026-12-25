@@ -591,7 +591,7 @@ int CPlayer::StateStep(int state)
     else if (diff > -45.0f)
         inc = 3.0f;
     // BUG-FIELD-001: the player turns faster one way than the other.
-    else if (diff < -100.0f)
+    else if (diff > -100.0f)
         inc = 7.0f;
     else
         inc = 15.0f;

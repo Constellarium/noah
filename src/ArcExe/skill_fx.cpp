@@ -133,20 +133,16 @@ void CSession::SkillEffect(int srcIndex, int srcIsPlayer, int dstIndex, int dstI
     if (srcIsPlayer) {
         srcActor = m_chars[m_party[srcIndex]].m_battleObj;
         attr = g_itemTable.GetItem(m_chars[m_party[srcIndex]].GetWeapon())->Get(9);
-        if (srcActor->m_target != NULL) {
-            if (srcActor->m_target->m_isParty) {
-                // Only 사혈_삼릉침술 works on a fallen party member.
-                if (srcActor->m_target->m_state == 0x272B) {
-                    if (g_skillTable.GetSkillTypeInfo(skill)->name != "\xbb\xe7\xc7\xf7_\xbb\xef\xb8\xaa\xc4\xa7\xbc\xfa(\xde\xe1\xfa\xec_\xdf\xb2\xd7\xd2\xf6\xdc\xe2\xfa)")
-                        return;
-                }
-            } else if (srcActor->m_target->m_state == 0x272B)
-                return;
-        }
     } else {
         srcActor = m_enemies[srcIndex].m_battleObj;
         attr = m_enemies[srcIndex].m_element;
-        if (srcActor->m_target != NULL && srcActor->m_target->m_state == 0x272B)
+    }
+    // BUG-SKILL-021: test the fighter being hit, not the caster's aimed-at target.
+    // Only 사혈_삼릉침술 works on a fallen party member.
+    CBattleActor* hitActor = dstIsPlayer ? DST_CHAR.m_battleObj : DST_ENEMY.m_battleObj;
+    if (hitActor != nullptr && hitActor->m_state == 0x272B) {
+        if (!srcIsPlayer || !dstIsPlayer
+            || g_skillTable.GetSkillTypeInfo(skill)->name != "\xbb\xe7\xc7\xf7_\xbb\xef\xb8\xaa\xc4\xa7\xbc\xfa(\xde\xe1\xfa\xec_\xdf\xb2\xd7\xd2\xf6\xdc\xe2\xfa)")
             return;
     }
 
@@ -359,6 +355,8 @@ void CSession::SkillEffect(int srcIndex, int srcIsPlayer, int dstIndex, int dstI
                 DST_ENEMY.m_speed = spd * 70 / 100;
             }
         }
+        // BUG-SKILL-020: refresh the turn gauge, as 0x15 does.
+        UpdateBattleSpeeds();
         break;
     case 0x2F:      // 50 %: gauge emptied
         if (Rand(100) < 50) {
@@ -396,6 +394,8 @@ void CSession::SkillEffect(int srcIndex, int srcIsPlayer, int dstIndex, int dstI
             DST_ENEMY.m_attack = atk * 150 / 100;
             DST_ENEMY.m_speed = spd * 150 / 100;
         }
+        // BUG-SKILL-020: refresh the turn gauge, as 0x15 does.
+        UpdateBattleSpeeds();
         break;
     case 0x39:      // gauge emptied
         if (dstIsPlayer) {
@@ -481,6 +481,8 @@ void CSession::SkillEffect(int srcIndex, int srcIsPlayer, int dstIndex, int dstI
             }
         }
         SKILL_STATUS(50, 0x01);
+        // BUG-SKILL-020: refresh the turn gauge, as 0x15 does.
+        UpdateBattleSpeeds();
         break;
     case 0x4A: SKILL_STATUS(10, 0x10); SKILL_STATUS(10, 0x08); break;
     case 0x4B: SKILL_STATUS(10, 0x40); SKILL_STATUS(10, 0x08); break;
@@ -902,6 +904,8 @@ void CSession::SkillEffect(int srcIndex, int srcIsPlayer, int dstIndex, int dstI
             // BUG-SKILL-018: skills 0xAC and 0xAE give an enemy a negative speed.
             DST_ENEMY.m_speed = spd * 50 / 100;
         }
+        // BUG-SKILL-020: refresh the turn gauge, as 0xAE does.
+        UpdateBattleSpeeds();
         break;
     case 0xAD:
         if (dstIsPlayer)

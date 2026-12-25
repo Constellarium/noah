@@ -212,14 +212,14 @@ void CSaveList::Save(CRC* capture, int isNew)
     m_count++;
 }
 
-void CSaveList::Load()
+bool CSaveList::Load()
 {
     // BUG-SAVE-015: the save path overflows its stack buffer when the folder path is long.
     char folder[MAX_PATH];
     char path[MAX_PATH];
     sprintf(folder, "%s..\\", g_dataPath);
     if (m_selected == -1)
-        return;
+        return false;
 
     std::list<CSaveRecord>::iterator iter = m_list.begin();
     int i = 0;
@@ -234,16 +234,16 @@ void CSaveList::Load()
                 // "This is a save file of the wrong format"
                 ShowError("\xc0\xdf\xb8\xf8\xb5\xc8 \xc7\xfc\xbd\xc4\xc0\xc7 \xbc\xbc"
                           "\xc0\xcc\xba\xea \xc6\xc4\xc0\xcf\xc0\xd4\xb4\xcf\xb4\xd9");
-                return;
+                return false;
             }
             fclose(file);
 
             bool loaded = g_session.LoadGame(path);
             // BUG-SAVE-009: a failed load still changes the last save slot.
             if (!loaded)
-                return;
+                return false;
             g_session.m_lastSaveSlot = m_selected;
-            return;
+            return true;
         }
         iter++;
         i++;
@@ -251,6 +251,7 @@ void CSaveList::Load()
     // Copied from Delete: not finding the selection lowers the count.
     // Only reachable with a selection past the end of the list.
     m_count--;
+    return false;
 }
 
 void CSaveList::Delete()

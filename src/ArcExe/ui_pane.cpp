@@ -2247,10 +2247,9 @@ void UIMagicPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
         if (a != -1) {
             if (sender == &g_desktop->m_playerMenu) {
                 int why = 0;
-                // Bug: the cost is checked and paid for spell b
-                // (the target's row), not for the chosen spell a.
-                if (g_session.CanCast(g_session.GetPartySlot(g_curChar->m_charId), b, &why)) {
-                    g_session.PayMagicCost(g_session.GetPartySlot(g_curChar->m_charId), b);
+                // BUG-UI-010: a is the chosen spell, b is the target's row.
+                if (g_session.CanCast(g_session.GetPartySlot(g_curChar->m_charId), a, &why)) {
+                    g_session.PayMagicCost(g_session.GetPartySlot(g_curChar->m_charId), a);
                     g_session.SupportMagic(g_session.GetPartySlot(g_curChar->m_charId), 1, b, 1, a);
 #if defined(ARC_RELEASE_CHINA) || defined(ARC_FAMILY_2001)
                     PlayWave("\xb8\xb6\xb9\xfd\xbb\xe7\xbf\xeb(\xb4\xd9\xc0\xcc\xbe\xee\xb8\xae).wav");
@@ -2609,10 +2608,9 @@ void UISkillPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
     case 0x23:
         if (a != -1) {
             if (sender == &g_desktop->m_playerMenu) {
-                // Bug: as on the magic page, the cost is checked and
-                // paid for skill b (the target's row), not for skill a.
-                if (g_session.CanUseSkill(g_session.GetPartySlot(g_curChar->m_charId), b)) {
-                    g_session.PaySkillCost(g_session.GetPartySlot(g_curChar->m_charId), b);
+                // BUG-UI-010: a is the chosen skill, b is the target's row.
+                if (g_session.CanUseSkill(g_session.GetPartySlot(g_curChar->m_charId), a)) {
+                    g_session.PaySkillCost(g_session.GetPartySlot(g_curChar->m_charId), a);
                     g_session.SupportSkill(g_session.GetPartySlot(g_curChar->m_charId), 1, b, 1, a);
                 } else {
 #if defined(ARC_FAMILY_2001)
@@ -3210,7 +3208,8 @@ void UIScrapPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
                 for (int j = 0; j < count; j++) {
                     std::string tag = GetTag(line, j);
                     int num = g_scrapDict.Find(tag);
-                    if (g_session.m_scrapDiary[num] < 1)
+                    // BUG-DIARY-001: an unknown <%keyword%> gives -1.
+                    if (num >= 0 && g_session.m_scrapDiary[num] < 1)
                         g_session.SetScrap(num, 1);
                 }
                 m_text->AddText(g_scrapDict.m_pages[g_diaryList.m_ids[a]][k]);
@@ -3632,7 +3631,7 @@ void UIItemMode::Select(int n)
 // chosen skin, then the status bar.
 void UIItemMode::Draw2d(CRC* rc)
 {
-    char name[40];
+    std::string name;
     std::list<UIObject*>::iterator it = m_children.begin();
     while (it != m_children.end()) {
         UIObject* child = *it;
@@ -3643,15 +3642,18 @@ void UIItemMode::Draw2d(CRC* rc)
     // Skins 0 to 23 are the game's own pictures; the later ones are
     // named in g_skinNames, which starts at skin 24.
     if (g_session.m_skin > 0x17)
-        strcpy(name, g_skinNames[g_session.m_skin - 0x18]);
+    {
+        const std::string* skin = GetSkinName(g_session.m_skin - 0x18);
+        name = skin ? *skin : "UserInterface\\desktop1.bmp";
+    }
     else
-        sprintf(name, "UserInterface\\desktop%d.bmp", g_session.m_skin);
+        name = "UserInterface\\desktop" + std::to_string(g_session.m_skin) + ".bmp";
 #if defined(ARC_RELEASE_E3)
     // E3 2001 (0x552C4B): the name is then overwritten with the one
     // desktop picture of the demo.
-    strcpy(name, "UserInterface\\desktop1.bmp");
+    name = "UserInterface\\desktop1.bmp";
 #endif
-    DrawBitmap(rc, g_uiLeft, g_uiTop, name, 1, 0xffffff);
+    DrawBitmap(rc, g_uiLeft, g_uiTop, name.c_str(), 1, 0xffffff);
     m_statusBar->Draw2d(rc);
 }
 

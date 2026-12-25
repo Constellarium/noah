@@ -868,7 +868,8 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                 else if (tok[0] == "shout")
                     m_messageStyle = 1;
                 else if (tok[0] == "ear")
-                    m_messageStyle = 2;
+                    // BUG-RSA-018: `ear` is drawn like `monologue`.
+                    m_messageStyle = 3;
                 else if (tok[0] == "monologue")
                     m_messageStyle = 2;
                 else
@@ -1184,7 +1185,8 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
             {
                 ((CArcturusView*)GetView())->SetGoalYaw(((CArcturusView*)GetView())->GetYaw());
                 g_nextCameraAngle = ((CArcturusView*)GetView())->GetYaw();
-                g_nextCameraAngle += atoi(tok[1].c_str());
+                // BUG-FIELD-020: a bare `addangle` has no number, and tok[1] reports that as an error.
+                g_nextCameraAngle += tok.GetInt(1);
                 while (g_nextCameraAngle >= 360.0f)
                     g_nextCameraAngle -= 360.0f;
                 while (g_nextCameraAngle < 0.0f)
@@ -1205,8 +1207,10 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
             else if (tok[0] == "setactspeed")
             {
                 CActor* actor = GetWorld()->FindMapActor(name);
-                if (actor)
-                    actor->Message(0, 0x10, atoi(tok[1].c_str()), 0, 0);
+                // BUG-RSA-029: `setactspeed 0` is not rejected and makes the animation divide by zero.
+                int spd = tok.GetInt(1);
+                if (actor && spd > 0)
+                    actor->Message(0, 0x10, spd, 0, 0);
             }
             else if (tok[0] == "joinparty")
             {
@@ -1363,16 +1367,20 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                         time = tok.GetInt(4);
                     else
                         time = 50;
-                    m_capOn[slot] = 1;
-                    m_capTime[slot] = time;
-                    m_capText[slot] = tok[2];
+                    // BUG-RSA-028: `sysex header` does not check its slot number.
+                    if (slot >= 0 && slot < 5)
+                    {
+                        m_capOn[slot] = 1;
+                        m_capTime[slot] = time;
+                        m_capText[slot] = tok[2];
+                    }
                     m_fxCounter = fxCounter;
                     m_headerFlick = 0;
                 }
                 else if (tok[1] == "headerflick")
                 {
-                    // Bug: word 1 is the subcommand's own name.
-                    m_headerFlick = abs(tok.GetInt(1));
+                    // BUG-RSA-027: `sysex headerflick` reads its own name as the count.
+                    m_headerFlick = abs(tok.GetInt(2));
                 }
                 else if (tok[1] == "quake")
                 {
@@ -1386,15 +1394,15 @@ void CArcturusFrame::RunScript(int line, std::string name, CIfStack* ifStack)
                     // BUG-FIELD-014: 3- and 4-word effect quake lines read out-of-range token indices.
                     else if (tok.size() < 4)
                     {
-                        m_quakeAxis = 0;
+                        m_quakeAxis = tok.GetInt(2);
                         m_quakeScale = 1.0f;
-                        m_quakeTime = tok.GetInt(2);
+                        m_quakeTime = 200;
                     }
                     else if (tok.size() < 5)
                     {
-                        m_quakeAxis = 0;
-                        m_quakeScale = tok.GetInt(2) / 100.0f;
-                        m_quakeTime = tok.GetInt(3);
+                        m_quakeAxis = tok.GetInt(2);
+                        m_quakeScale = tok.GetInt(3) / 100.0f;
+                        m_quakeTime = 200;
                     }
                     else
                     {
