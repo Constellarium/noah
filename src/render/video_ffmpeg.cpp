@@ -691,8 +691,8 @@ void CMovieFrame::Run() {
                 g_mouse.Poll();
 
                 if (g_quit ||
-                    IsKeyDown(VK_ESCAPE) ||
-                    IsKeyDown(VK_RETURN) ||
+                    IsActionDown(ACTION_CANCEL) ||
+                    IsActionDown(ACTION_CONFIRM) ||
                     (g_keyPad && (g_keyPad->GetButton(BUTTON_ACTION0) == KEY_PRESSED ||
                                   g_keyPad->GetButton(BUTTON_ACTION1) == KEY_PRESSED)) ||
                     g_mouse.GetLeftButton() == KEY_PRESSED) {

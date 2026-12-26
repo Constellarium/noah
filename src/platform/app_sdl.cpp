@@ -13,6 +13,7 @@
 #include <SDL3/SDL.h>
 #include "platform/settings.h"
 #include "platform/dialogue_history.h"
+#include "platform/actions.h"
 #include <cstdio>
 #include <cstring>
 
@@ -60,6 +61,7 @@ static int      s_frameSkip       = 1;
 static int      s_skipCounter     = 0;
 
 void PumpMessages() {
+    RefreshPads();
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
         if (ev.type == SDL_EVENT_QUIT) {
@@ -84,10 +86,10 @@ void PumpMessages() {
                     noah::settings::applyLive();
                     noah::settings::save();
                 }
-            } else if (ev.key.key == SDLK_TAB &&
+            } else if (ActionMatchesScancode(ACTION_SETTINGS, ev.key.scancode) &&
                        (ev.key.mod & (SDL_KMOD_ALT | SDL_KMOD_CTRL | SDL_KMOD_GUI)) == 0) {
                 noah::settings::requestOverlayToggle();
-            } else if (ev.key.key == SDLK_F6 &&
+            } else if (ActionMatchesScancode(ACTION_HISTORY, ev.key.scancode) &&
                        (ev.key.mod & (SDL_KMOD_ALT | SDL_KMOD_CTRL | SDL_KMOD_GUI)) == 0) {
                 noah::dialogue::requestToggle();
             }

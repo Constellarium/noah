@@ -13,6 +13,7 @@
 #include "Actor.h"
 #include "AnimModel.h"
 #include "Controller.h"
+#include "platform/actions.h"
 #include "Ground.h"
 #include "RC.h"
 #include "Actor2d.h"
@@ -120,6 +121,10 @@ void CArcturusView::SetTarget(CVector pos)
 // the follow target (kept 50 units inside the map bounds). The turn keys
 // change the goal yaw by 45 degrees; the zoom keys change the current
 // distance by 5 while they are down.
+static float s_stickZoom = 0.0f;
+static bool s_stickZoomSaved = false;
+static float s_stickZoomGoal = 300.0f;
+
 void CArcturusView::UpdateBattle()
 {
     C2dActor* follow = m_follow;
@@ -141,10 +146,59 @@ void CArcturusView::UpdateBattle()
         if (g_keyPad->GetButton(BUTTON_TURN_CW) == KEY_PRESSED
             || g_keyPad->GetButton(BUTTON_TURN_CW) == KEY_DOUBLE)
             m_goal.yaw -= 45.0f;
-        if (g_keyPad->GetButton(BUTTON_ZOOM_OUT))
+        bool zoomOut = g_keyPad->GetButton(BUTTON_ZOOM_OUT) != 0;
+        bool zoomIn = g_keyPad->GetButton(BUTTON_ZOOM_IN) != 0;
+        float start = m_cur.distance;
+        if (zoomOut)
             m_cur.distance += 5.0f;
-        if (g_keyPad->GetButton(BUTTON_ZOOM_IN))
+        if (zoomIn)
             m_cur.distance -= 5.0f;
+        float stickTurn = PadRightX();
+        if (stickTurn != 0.0f)
+            m_goal.yaw -= stickTurn * 3.0f;
+        float stickZoom = PadRightY();
+        if (stickZoom != 0.0f)
+            m_cur.distance += stickZoom * 5.0f;
+
+        if (s_stickZoomSaved && m_goal.distance != s_stickZoomGoal)
+            s_stickZoomSaved = false;
+
+        // Halfway between 250-320 and 150-450.
+        const float minD = 200.0f;
+        const float maxD = 385.0f;
+        if (zoomOut || zoomIn || stickZoom != 0.0f)
+        {
+            if (m_cur.distance < minD && (start >= minD || m_cur.distance < start))
+                m_cur.distance = start < minD ? start : minD;
+            if (m_cur.distance > maxD && (start <= maxD || m_cur.distance > start))
+                m_cur.distance = start > maxD ? start : maxD;
+        }
+        if (stickZoom != 0.0f)
+        {
+            if (m_cur.distance < minD)
+                m_cur.distance = minD;
+            if (m_cur.distance > maxD)
+                m_cur.distance = maxD;
+            m_goal.distance = m_cur.distance;
+            s_stickZoomSaved = true;
+            s_stickZoomGoal = m_goal.distance;
+        }
+        else if (s_stickZoomSaved)
+        {
+            if (m_goal.distance < minD)
+                m_goal.distance = minD;
+            if (m_goal.distance > maxD)
+                m_goal.distance = maxD;
+            s_stickZoomGoal = m_goal.distance;
+            // Keep held button zoom inside the limit once the stick has saved a zoom.
+            if (zoomOut || zoomIn)
+            {
+                if (m_cur.distance < minD)
+                    m_cur.distance = minD;
+                if (m_cur.distance > maxD)
+                    m_cur.distance = maxD;
+            }
+        }
     }
 
     Ease();
@@ -310,10 +364,30 @@ void CArcturusView::RestorePose()
 // The battle camera with a look-at point of its own, used when there is
 // no follow target. It sets the goal, not the current pose, so Ease
 // moves the camera there.
+
 void CArcturusView::UpdateBattleAt(float x, float y, float z, float distance)
 {
     CArcturusFrame* frame = g_gameFrame;
     CVector lookAt;
+
+    float stickZoom = PadRightY();
+    if (stickZoom != 0.0f && !m_keyLock)
+        s_stickZoom += stickZoom * 6.0f;
+    float base = distance;
+    int view = frame->m_game.m_battleView;
+    if (view == 2 || view == 3 || view == 4)
+    {
+        if (g_keyPad->GetButton(BUTTON_ZOOM_OUT))
+            base = distance - 150.0f;
+        else if (g_keyPad->GetButton(BUTTON_ZOOM_IN))
+            base = distance + 150.0f;
+    }
+    float span = (150.0f + base * 0.5f) * 0.5f;
+    if (s_stickZoom < -span) s_stickZoom = -span;
+    if (s_stickZoom > span) s_stickZoom = span;
+    distance += s_stickZoom;
+    if (distance < 40.0f)
+        distance = 40.0f;
 
     if (m_follow)
     {
@@ -347,6 +421,9 @@ void CArcturusView::UpdateBattleAt(float x, float y, float z, float distance)
         if (g_keyPad->GetButton(BUTTON_TURN_CW) == KEY_PRESSED
             || g_keyPad->GetButton(BUTTON_TURN_CW) == KEY_DOUBLE)
             m_goal.yaw -= 45.0f;
+        float stickTurn = PadRightX();
+        if (stickTurn != 0.0f)
+            m_goal.yaw -= stickTurn * 3.0f;
     }
 
     Ease();

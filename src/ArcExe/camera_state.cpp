@@ -45,7 +45,7 @@ void CArcturusFrame::UpdateOverview()
     if (!noah::settings::redrawingBackground)
     {
 
-    if (IsKeyDown(VK_ESCAPE) && ConfirmQuit() == IDYES)
+    if (IsActionDown(ACTION_CANCEL) && ConfirmQuit() == IDYES)
     {
         g_sceneManager.ChangeScene("title");
         return;
@@ -70,10 +70,10 @@ void CArcturusFrame::UpdateOverview()
             || g_keyPad->GetButton(BUTTON_ACTION0) == KEY_DOUBLE
             || g_keyPad->GetButton(BUTTON_ACTION1) == KEY_PRESSED
             || g_keyPad->GetButton(BUTTON_ACTION1) == KEY_DOUBLE
-            || IsKeyDown(VK_F5)
+            || IsActionDown(ACTION_OVERVIEW)
 #if defined(ARC_FAMILY_2001)
             // The 2001 family tests F1 and F2 in the same condition.
-            || IsKeyDown(VK_F1) || IsKeyDown(VK_F2))
+            || IsActionDown(ACTION_GAME_MODE) || IsActionDown(ACTION_DIARY))
         {
             ResetFrameTimer();
             LeaveOverview();
@@ -84,7 +84,7 @@ void CArcturusFrame::UpdateOverview()
             ResetFrameTimer();
             LeaveOverview();
         }
-        else if (IsKeyDown(VK_F1) || IsKeyDown(VK_F2))
+        else if (IsActionDown(ACTION_GAME_MODE) || IsActionDown(ACTION_DIARY))
         {
             ResetFrameTimer();
             LeaveOverview();

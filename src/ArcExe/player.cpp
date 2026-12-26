@@ -23,6 +23,7 @@
 #include "RC.h"
 #include "Session.h"
 #include "platform/settings.h"
+#include "platform/actions.h"
 
 // The leader's point on the screen, written by
 // AddPickRect each frame; the mouse steering measures from it.
@@ -560,6 +561,22 @@ int CPlayer::StateStep(int state)
             case 4: m_inputAngle = 315.0f; break;
             case 0: speed = 0;             break;
             }
+
+            bool keyMove = false;
+            const int moveActions[4] = { ACTION_UP, ACTION_LEFT, ACTION_RIGHT, ACTION_DOWN };
+            for (int i = 0; i < 4; ++i)
+            {
+                int vk = ActionKey(moveActions[i]);
+                if (vk && IsKeyDown(vk))
+                    keyMove = true;
+            }
+            float ax = 0.0f;
+            float ay = 0.0f;
+            if (!keyMove && PadAnalogMove(&ax, &ay))
+            {
+                m_inputAngle = RadToDeg((float)atan2((double)-ax, (double)ay));
+                speed = (float)sqrt((double)(ax * ax + ay * ay));
+            }
         }
     }
 
@@ -607,7 +624,7 @@ int CPlayer::StateStep(int state)
 
     if (speed > 0)
     {
-        bool shift = IsKeyDown(VK_SHIFT) != 0;
+        bool shift = IsActionDown(ACTION_RUN) != 0;
         bool running = noah::settings::current().autoRun ? !shift : shift;
         if (running)
             speed *= 1.2f;

@@ -13,6 +13,7 @@
 #include "Input.h"
 #include "ResMgr.h"
 #include "platform/settings.h"
+#include "platform/actions.h"
 #include "platform/dialogue_history.h"
 extern int g_uiLeft;
 extern int g_uiTop;
@@ -787,6 +788,11 @@ static void drawActImpl(int x, int y, CActRes* act, CSprRes* spr, int action, in
 
 void CRC::DrawAct(int x, int y, CActRes* act, CSprRes* spr, int action, int motion,
                   float scale, int angle, DWORD color, int /*zWrite*/) {
+    if (PadCursorHidden() && act && x == g_mouse.GetX() && y == g_mouse.GetY()) {
+        std::string name = GetResMgr() ? GetResMgr()->FindName(act) : std::string();
+        if (name.find("cursors.act") != std::string::npos)
+            return;
+    }
     drawActImpl(x, y, act, spr, action, motion, scale, angle, color, false);
 }
 

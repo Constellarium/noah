@@ -161,7 +161,7 @@ void CTitleFrame::InsertDisc()
         y = g_mouse.GetY();
         if ((g_keyPad->GetButton(BUTTON_ACTION0) == KEY_PRESSED ||
              g_keyPad->GetButton(BUTTON_ACTION1) == KEY_PRESSED ||
-             IsKeyDown(VK_RETURN) ||
+             IsActionDown(ACTION_CONFIRM) ||
              g_mouse.GetLeftButton() == KEY_PRESSED) &&
 #if defined(ARC_RELEASE_ROTP) || defined(ARC_FAMILY_2001)
             // The 2001 family calls CheckMusicDisc(0).
@@ -177,7 +177,7 @@ void CTitleFrame::InsertDisc()
             ResetFrameTimer();
             break;
         }
-        if (IsKeyDown(VK_ESCAPE))
+        if (IsActionDown(ACTION_CANCEL))
         {
             if (ConfirmQuit() == IDYES)
             {
@@ -453,8 +453,8 @@ void CTitleFrame::DrawMenuText()
     }
 #endif
 
-    m_rc->DrawStringInv(1, m_rc->m_height - 19, "NOAH Ver. 0.3.1", 0, 255, 255, 255);
-    m_rc->DrawString(0, m_rc->m_height - 20, "NOAH Ver. 0.3.1", 0, 255, 255, 255);
+    m_rc->DrawStringInv(1, m_rc->m_height - 19, "NOAH Ver. 0.3.2", 0, 255, 255, 255);
+    m_rc->DrawString(0, m_rc->m_height - 20, "NOAH Ver. 0.3.2", 0, 255, 255, 255);
 }
 
 // What the mouse is over. A row number (0 and up) on the
@@ -748,7 +748,7 @@ void CTitleFrame::UpdateLoadPage()
     if (!noah::settings::redrawingBackground)
     {
     g_mouse.Poll();
-    if (IsKeyDown(VK_ESCAPE))
+    if (IsActionDown(ACTION_CANCEL))
     {
         // BUG-TITLE-003: leaving the load window did not restart the title music.
         m_page = 0;

@@ -888,7 +888,7 @@ bool updatePanel(PanelState& state, int x, int y, int w, int /*h*/,
     if (handleKeyboard) {
         if (state.keyCooldown > 0) --state.keyCooldown;
 
-        if (IsKeyDown(VK_ESCAPE)) {
+        if (IsActionDown(ACTION_CANCEL)) {
             state.dragRow = -1;
             return true;
         }
@@ -905,7 +905,7 @@ bool updatePanel(PanelState& state, int x, int y, int w, int /*h*/,
             } else if (g_keyPad->GetButton(BUTTON_RIGHT) == KEY_PRESSED && state.selected < L.optionRows) {
                 if (!isRowDisabled(state.selected)) stepRow(state.selected, 1);
                 state.keyCooldown = 4;
-            } else if (g_keyPad->GetButton(BUTTON_ACTION0) == KEY_PRESSED || IsKeyDown(VK_RETURN)) {
+            } else if (g_keyPad->GetButton(BUTTON_ACTION0) == KEY_PRESSED || IsActionDown(ACTION_CONFIRM)) {
                 if (allowBack && state.selected == L.optionRows) {
                     state.dragRow = -1;
                     return true;

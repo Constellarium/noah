@@ -371,7 +371,7 @@ void CArcturusFrame::UpdateField()
         return;
     }
 
-    if (IsKeyDown(VK_ESCAPE) && ConfirmQuit() == IDYES)
+    if (IsActionDown(ACTION_CANCEL) && ConfirmQuit() == IDYES)
     {
         if (g_fogEnabled)
             m_rc->SetFog(0);
@@ -380,7 +380,7 @@ void CArcturusFrame::UpdateField()
     }
 
     // F2: the menu (ignore if F1 is held simultaneously so F1+F2 doesn't ping-pong).
-    if (IsKeyDown(VK_F2) && !IsKeyDown(VK_F1) && m_playLock == 0 && m_menuAllowed
+    if (IsActionDown(ACTION_DIARY) && !IsActionDown(ACTION_GAME_MODE) && m_playLock == 0 && m_menuAllowed
         && m_messageState == 0 && m_choiceCount == 0)
     {
         s_request = 1;
@@ -388,7 +388,7 @@ void CArcturusFrame::UpdateField()
     }
 
     // F5: the overview camera.
-    if (IsKeyDown(VK_F5) && ((CArcturusView*)GetView())->m_noMap == 0
+    if (IsActionDown(ACTION_OVERVIEW) && ((CArcturusView*)GetView())->m_noMap == 0
         && ((CArcturusView*)GetView())->m_keyLock == 0 && m_compassOn
         && m_playLock == 0)
     {
@@ -398,9 +398,9 @@ void CArcturusFrame::UpdateField()
     }
 
     // F3 and F4 step the compass mark forwards and backwards.
-    if (s_f3Down && !IsKeyDown(VK_F3))
+    if (s_f3Down && !IsActionDown(ACTION_COMPASS_NEXT))
         s_f3Down = false;
-    if (IsKeyDown(VK_F3) && ((CArcturusView*)GetView())->m_noMap == 0
+    if (IsActionDown(ACTION_COMPASS_NEXT) && ((CArcturusView*)GetView())->m_noMap == 0
         && m_compassOn && m_playLock == 0 && !s_f3Down)
     {
         oldF3 = m_compassChoice;
@@ -416,9 +416,9 @@ void CArcturusFrame::UpdateField()
             PlayWave("desanmwydenaohnncwri.wav");
 #endif
     }
-    if (s_f4Down && !IsKeyDown(VK_F4))
+    if (s_f4Down && !IsActionDown(ACTION_COMPASS_PREV))
         s_f4Down = false;
-    if (IsKeyDown(VK_F4) && ((CArcturusView*)GetView())->m_noMap == 0
+    if (IsActionDown(ACTION_COMPASS_PREV) && ((CArcturusView*)GetView())->m_noMap == 0
         && m_compassOn && m_playLock == 0 && !s_f4Down)
     {
         oldF4 = m_compassChoice;

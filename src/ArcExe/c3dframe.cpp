@@ -38,7 +38,7 @@ void C3dFrame::Run()
     while (m_running && !g_quit)
     {
         PumpMessages();
-        if (IsKeyDown(VK_ESCAPE))
+        if (IsActionDown(ACTION_CANCEL))
             g_sceneManager.Quit();
         g_pads.Update();
 

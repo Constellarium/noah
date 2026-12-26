@@ -93,10 +93,10 @@ void CMovieFrame::Run()
         g_pads.Update();
         g_mouse.Poll();
 
-        if (IsKeyDown(VK_ESCAPE) ||
+        if (IsActionDown(ACTION_CANCEL) ||
             g_keyPad->GetButton(BUTTON_ACTION0) == KEY_PRESSED ||
             g_keyPad->GetButton(BUTTON_ACTION1) == KEY_PRESSED ||
-            IsKeyDown(VK_RETURN) ||
+            IsActionDown(ACTION_CONFIRM) ||
             g_mouse.GetLeftButton() == KEY_PRESSED)
             break;
 

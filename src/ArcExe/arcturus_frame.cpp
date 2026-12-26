@@ -2675,7 +2675,7 @@ void CArcturusFrame::SetWeather(int mode)
 void CRC::CheckScreenshotKey()
 {
     static bool s_wasDown = false;
-    bool down = IsKeyDown(VK_F9) != 0;
+    bool down = IsActionDown(ACTION_SCREENSHOT) != 0;
     if (down && !s_wasDown)
     {
         mkdir("screenshot");
@@ -2793,7 +2793,7 @@ void CArcturusFrame::AskDisc(int disc)
         y = g_mouse.GetY();
         if ((g_keyPad->GetButton(BUTTON_ACTION0) == KEY_PRESSED ||
              g_keyPad->GetButton(BUTTON_ACTION1) == KEY_PRESSED ||
-             IsKeyDown(VK_RETURN) ||
+             IsActionDown(ACTION_CONFIRM) ||
              g_mouse.GetLeftButton() == KEY_PRESSED) &&
             CheckMusicDisc(disc))
         {
@@ -2801,7 +2801,7 @@ void CArcturusFrame::AskDisc(int disc)
             ResetFrameTimer();
             break;
         }
-        if (IsKeyDown(VK_ESCAPE))
+        if (IsActionDown(ACTION_CANCEL))
         {
             if (ConfirmQuit() == IDYES)
             {

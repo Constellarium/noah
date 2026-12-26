@@ -52,7 +52,7 @@ void CArcturusFrame::UpdateMenu()
     if (!noah::settings::redrawingBackground)
     {
     // F1 or F5 closes the menu at once.
-    if (IsKeyDown(VK_F1) || IsKeyDown(VK_F5))
+    if (IsActionDown(ACTION_GAME_MODE) || IsActionDown(ACTION_OVERVIEW))
     {
         s_menuItemMode = nullptr;
         m_rc->FreeBuckets();

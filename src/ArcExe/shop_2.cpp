@@ -27,14 +27,14 @@ void CArcturusFrame::UpdateShop()
     {
     g_shopList.m_frames++;
 
-    if (IsKeyDown(VK_ESCAPE) && ConfirmQuit() == IDYES)
+    if (IsActionDown(ACTION_CANCEL) && ConfirmQuit() == IDYES)
     {
         g_sceneManager.ChangeScene("title");
         return;
     }
 
     // F1 or F5 leaves the shop at once.
-    if (IsKeyDown(VK_F1) || IsKeyDown(VK_F5))
+    if (IsActionDown(ACTION_GAME_MODE) || IsActionDown(ACTION_OVERVIEW))
     {
         ResetFrameTimer();
         ChangeState(0);

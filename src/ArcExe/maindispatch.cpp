@@ -41,7 +41,7 @@ void CArcturusFrame::UpdateSystemScreen()
     {
     TakeSnapshot();
 
-    if (IsKeyDown(VK_F1) || IsKeyDown(VK_F5))
+    if (IsActionDown(ACTION_GAME_MODE) || IsActionDown(ACTION_OVERVIEW))
     {
         m_rc->FreeBuckets();
         ResetFrameTimer();
@@ -244,7 +244,7 @@ void CArcturusFrame::UpdateScenarioSelect()
 #if defined(ARC_FAMILY_2001)
     // The 2001 family only: F1 or F5 leaves the screen at once, as in
     // UpdateShop.
-    if (IsKeyDown(VK_F1) || IsKeyDown(VK_F5))
+    if (IsActionDown(ACTION_GAME_MODE) || IsActionDown(ACTION_OVERVIEW))
     {
         ResetFrameTimer();
         ChangeState(0);

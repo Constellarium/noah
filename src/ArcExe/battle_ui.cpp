@@ -519,37 +519,37 @@ void BICaptionDeskTop::Pump()
                 itn++;
             }
         }
-        if (IsKeyDown('A') && !s_keyA)
+        if (IsActionDown(ACTION_BATTLE_ATTACK) && !s_keyA)
             s_keyA = 1;
-        if (IsKeyDown('D') && !s_keyD)
+        if (IsActionDown(ACTION_BATTLE_DEFENSE) && !s_keyD)
             s_keyD = 1;
-        if (IsKeyDown('T') && !s_keyT)
+        if (IsActionDown(ACTION_BATTLE_SKILL) && !s_keyT)
             s_keyT = 1;
-        if (IsKeyDown('I') && !s_keyI)
+        if (IsActionDown(ACTION_BATTLE_ITEM) && !s_keyI)
             s_keyI = 1;
-        if (IsKeyDown('E') && !s_keyE)
+        if (IsActionDown(ACTION_BATTLE_EQUIP) && !s_keyE)
             s_keyE = 1;
-        if (IsKeyDown('U') && !s_keyU)
+        if (IsActionDown(ACTION_BATTLE_AUTO) && !s_keyU)
             s_keyU = 1;
-        if (IsKeyDown('M') && !s_keyM)
+        if (IsActionDown(ACTION_BATTLE_MOVE) && !s_keyM)
             s_keyM = 1;
-        if (IsKeyDown('F') && !s_keyF)
+        if (IsActionDown(ACTION_BATTLE_FLEE) && !s_keyF)
             s_keyF = 1;
-        if (!IsKeyDown('A') && s_keyA)
+        if (!IsActionDown(ACTION_BATTLE_ATTACK) && s_keyA)
             s_keyA = 0;
-        if (!IsKeyDown('D') && s_keyD)
+        if (!IsActionDown(ACTION_BATTLE_DEFENSE) && s_keyD)
             s_keyD = 0;
-        if (!IsKeyDown('T') && s_keyT)
+        if (!IsActionDown(ACTION_BATTLE_SKILL) && s_keyT)
             s_keyT = 0;
-        if (!IsKeyDown('I') && s_keyI)
+        if (!IsActionDown(ACTION_BATTLE_ITEM) && s_keyI)
             s_keyI = 0;
-        if (!IsKeyDown('E') && s_keyE)
+        if (!IsActionDown(ACTION_BATTLE_EQUIP) && s_keyE)
             s_keyE = 0;
-        if (!IsKeyDown('U') && s_keyU)
+        if (!IsActionDown(ACTION_BATTLE_AUTO) && s_keyU)
             s_keyU = 0;
-        if (!IsKeyDown('M') && s_keyM)
+        if (!IsActionDown(ACTION_BATTLE_MOVE) && s_keyM)
             s_keyM = 0;
-        if (!IsKeyDown('F') && s_keyF)
+        if (!IsActionDown(ACTION_BATTLE_FLEE) && s_keyF)
             s_keyF = 0;
     }
 
@@ -1163,7 +1163,8 @@ BIMenuList::~BIMenuList()
 
 void BIMenuList::OnHotkey()
 {
-    if (IsKeyDown(m_hotkey))
+    int hotkeyAction = BattleHotkeyAction(m_hotkey);
+    if (hotkeyAction >= 0 ? IsActionDown(hotkeyAction) : IsKeyDown(m_hotkey))
     {
         m_active = 1;
         if (m_disabled == 0)

@@ -19,6 +19,8 @@ inline int __fastcall IsKeyDown(int vk)
     return HIBYTE(GetAsyncKeyState(vk));
 }
 
+#include "platform/actions.h"
+
 struct IDirectInputA;
 struct IDirectInputDeviceA;
 class CController;

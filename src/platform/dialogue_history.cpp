@@ -189,7 +189,7 @@ void runHistory(CRC* rc) {
     bool dragging = false;
     int dragGrab = 0;
     bool hWasDown = true;
-    bool escWasDown = IsKeyDown(VK_ESCAPE) != 0;
+    bool escWasDown = IsActionDown(ACTION_CANCEL) != 0;
     bool upWas = false;
     bool downWas = false;
 
@@ -198,8 +198,8 @@ void runHistory(CRC* rc) {
         if (g_quit) break;
         g_mouse.Poll();
 
-        bool hDown = IsKeyDown(VK_F6) != 0;
-        bool escDown = IsKeyDown(VK_ESCAPE) != 0;
+        bool hDown = IsActionDown(ACTION_HISTORY) != 0;
+        bool escDown = IsActionDown(ACTION_CANCEL) != 0;
         bool toggled = consumeToggle();
         if ((hDown && !hWasDown) || (escDown && !escWasDown) || toggled) {
             break;
@@ -207,8 +207,8 @@ void runHistory(CRC* rc) {
         hWasDown = hDown;
         escWasDown = escDown;
 
-        bool up = IsKeyDown(VK_UP) != 0 || (g_keyPad && g_keyPad->GetDirection() == 1);
-        bool down = IsKeyDown(VK_DOWN) != 0 || (g_keyPad && g_keyPad->GetDirection() == 5);
+        bool up = IsActionDown(ACTION_UP) != 0 || (g_keyPad && g_keyPad->GetDirection() == 1);
+        bool down = IsActionDown(ACTION_DOWN) != 0 || (g_keyPad && g_keyPad->GetDirection() == 5);
         if (up && !upWas) scroll += 40;
         if (down && !downWas) scroll -= 40;
         upWas = up;

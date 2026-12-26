@@ -420,7 +420,7 @@ void CWorldMapFrame::Run()
         PumpMessages();
         g_pads.Update();
         g_mouse.Poll();
-        if (IsKeyDown(VK_ESCAPE) && ConfirmQuit() == IDYES)
+        if (IsActionDown(ACTION_CANCEL) && ConfirmQuit() == IDYES)
         {
             g_sceneManager.ChangeScene(std::string("title"));
             return;

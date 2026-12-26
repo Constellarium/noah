@@ -1696,7 +1696,7 @@ void CArcturusFrame::UpdateBattle()
     {
     m_turning = 0;
 
-    if (IsKeyDown(VK_ESCAPE) && ConfirmQuit() == IDYES)
+    if (IsActionDown(ACTION_CANCEL) && ConfirmQuit() == IDYES)
     {
         m_groundCursor = false;
         g_sceneManager.ChangeScene("title");
@@ -1821,7 +1821,7 @@ void CArcturusFrame::UpdateBattle()
     }
 
     if ((m_game.m_battleView == 2 || m_game.m_battleView == 3 || m_game.m_battleView == 4)
-        && (IsKeyDown(VK_SPACE)
+        && (IsActionDown(ACTION_LEAVE_TARGET)
             || (g_mouse.GetRightButton() != 0
                 && (g_mouse.GetLeftButton() == 1 || g_mouse.GetLeftButton() == 4))))
     {

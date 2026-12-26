@@ -96,7 +96,7 @@ void CArcturusFrame::UpdateMacro()
 {
     if (!noah::settings::redrawingBackground)
     {
-    if (IsKeyDown(VK_ESCAPE) && ConfirmQuit() == IDYES)
+    if (IsActionDown(ACTION_CANCEL) && ConfirmQuit() == IDYES)
     {
         g_sceneManager.ChangeScene("title");
         return;

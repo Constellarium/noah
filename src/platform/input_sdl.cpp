@@ -4,6 +4,7 @@
 #include "Controller.h"
 #include <SDL3/SDL.h>
 #include "platform/settings.h"
+#include "platform/actions.h"
 #include "Device.h"
 #include <cstring>
 
@@ -136,6 +137,7 @@ void CMouse::Reset() {
 }
 
 void CMouse::Poll() {
+    ApplyPadMouse();
     float fx = 0.0f, fy = 0.0f;
     SDL_MouseButtonFlags buttons = SDL_GetMouseState(&fx, &fy);
 
@@ -154,6 +156,9 @@ void CMouse::Poll() {
     int ny = (vh > 0) ? static_cast<int>((fy - static_cast<float>(vy)) * static_cast<float>(lh) / static_cast<float>(vh)) : static_cast<int>(fy);
     nx = std::clamp(nx, 0, lw - 1);
     ny = std::clamp(ny, 0, lh - 1);
+    NoteOsPointer(nx, ny, (buttons & (SDL_BUTTON_LMASK | SDL_BUTTON_RMASK)) ? 1 : 0);
+    if (PadCursorVirtual())
+        PadCursorPosition(&nx, &ny);
 
     m_dx = nx - m_x;
     m_dy = ny - m_y;
@@ -164,8 +169,8 @@ void CMouse::Poll() {
     noah::input::s_wheelDelta = 0;
 
     int cur[2];
-    cur[0] = (buttons & SDL_BUTTON_LMASK) ? 1 : 0;
-    cur[1] = (buttons & SDL_BUTTON_RMASK) ? 1 : 0;
+    cur[0] = ((buttons & SDL_BUTTON_LMASK) || PadMouseLeft()) ? 1 : 0;
+    cur[1] = ((buttons & SDL_BUTTON_RMASK) || PadMouseRight()) ? 1 : 0;
     if (noah::input::s_backFrames > 0 && noah::input::s_backFrames != noah::input::kHeld)
         --noah::input::s_backFrames;
 
@@ -246,6 +251,21 @@ void CController::Update() {
     }
 }
 
+
+// --- action list ---
+static int s_actionKeys[ACTION_COUNT] = {
+    VK_UP, VK_LEFT, VK_RIGHT, VK_DOWN,
+    VK_SPACE, VK_RETURN,
+    'Q', 'E', 'A', 'S',
+    VK_ESCAPE,
+    VK_F1, VK_F2, VK_F3, VK_F4, VK_F5, VK_F6, VK_F9,
+    VK_TAB,
+    VK_SHIFT,
+    'A', 'D', 'T', 'I', 'E', 'U', 'M', 'F',
+    VK_RETURN, VK_SPACE,
+    '1', '2', '3', '4', '5'
+};
+
 // --- CKeyPad ---
 CKeyPad::CKeyPad() {
     m_keys[BUTTON_UP]       = VK_UP;
@@ -264,16 +284,19 @@ CKeyPad::~CKeyPad() = default;
 
 void CKeyPad::Poll() {
     for (int i = 0; i < 10; ++i) {
-        auto it = m_keys.find(i);
-        m_raw[i] = (it != m_keys.end() && IsKeyDown(it->second)) ? 1 : 0;
+        m_raw[i] = IsActionDown(i) ? 1 : 0;
     }
 }
 
 void CKeyPad::Bind(int button, int vk) {
     m_keys[button] = vk;
+    if (button >= 0 && button < 10)
+        s_actionKeys[button] = vk;
 }
 
 int CKeyPad::GetBinding(int button) {
+    if (button >= 0 && button < 10)
+        return ActionKey(button);
     auto it = m_keys.find(button);
     return (it != m_keys.end()) ? it->second : 0;
 }
@@ -322,3 +345,45 @@ CController* CControllerList::AddJoyPad() {
 void CControllerList::StartRecord(const char*) {}
 void CControllerList::LoadRecording(const char*) {}
 void CControllerList::StopRecord() {}
+
+int ActionKey(int action) {
+    if (action < 0 || action >= ACTION_COUNT) return 0;
+    return s_actionKeys[action];
+}
+
+void BindAction(int action, int vk) {
+    if (action < 0 || action >= ACTION_COUNT) return;
+    s_actionKeys[action] = vk;
+}
+
+int IsActionDown(int action) {
+    int vk = ActionKey(action);
+    if (vk && IsKeyDown(vk)) return 1;
+    if (action == ACTION_CANCEL && noah::input::backActive()) return 1;
+    if (IsPadActionDown(action)) return 1;
+    return 0;
+}
+
+bool ActionMatchesScancode(int action, int scancode) {
+    SDL_Scancode bound = vkToScancode(ActionKey(action));
+    return bound != SDL_SCANCODE_UNKNOWN && static_cast<int>(bound) == scancode;
+}
+
+int BattleHotkeyAction(int vk) {
+    switch (vk) {
+        case 'A': return ACTION_BATTLE_ATTACK;
+        case 'D': return ACTION_BATTLE_DEFENSE;
+        case 'T': return ACTION_BATTLE_SKILL;
+        case 'I': return ACTION_BATTLE_ITEM;
+        case 'E': return ACTION_BATTLE_EQUIP;
+        case 'U': return ACTION_BATTLE_AUTO;
+        case 'M': return ACTION_BATTLE_MOVE;
+        case 'F': return ACTION_BATTLE_FLEE;
+        case '1': return ACTION_BATTLE_TACTIC1;
+        case '2': return ACTION_BATTLE_TACTIC2;
+        case '3': return ACTION_BATTLE_TACTIC3;
+        case '4': return ACTION_BATTLE_TACTIC4;
+        case '5': return ACTION_BATTLE_TACTIC5;
+        default: return -1;
+    }
+}
