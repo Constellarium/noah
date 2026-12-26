@@ -29,6 +29,7 @@
 // UISpin::Get, as in the original.
 #include "Mixer.h"
 #include "platform/settings.h"
+#include "platform/arctools_live.h"
 #include "UIPanes.h"
 
 #if defined(ARC_RELEASE_ROTP) || defined(ARC_RELEASE_CHINA) || defined(ARC_FAMILY_2001)
@@ -851,7 +852,7 @@ void UITacticsTab::OnWheel()
 // Then the texts are filled in once.
 
 namespace {
-int s_optPage = 0; // 0 General, 1 Display, 2 Controls
+int s_optPage = 0; // 0 General, 1 Display, 2 Controls, 3 Mods, 4 ArcTools
 std::vector<UIZoomIcon*> s_optTabs;
 int s_optHover = -1;
 UIGroupBox* s_autoGroup = nullptr;
@@ -863,7 +864,6 @@ int s_optTabLeft = 0;
 int s_optTabTop = 0;
 
 void ensureOptionTabs() {
-    const char* labels[3] = { "General", "Display", "Controls" };
     // These icons outlive the Diary rebuild that follows a resolution change.
     if (!s_optTabs.empty() && (s_optTabLeft != g_uiLeft || s_optTabTop != g_uiTop)) {
         for (UIZoomIcon* icon : s_optTabs) delete icon;
@@ -871,19 +871,21 @@ void ensureOptionTabs() {
     }
     s_optTabLeft = g_uiLeft;
     s_optTabTop = g_uiTop;
-    while ((int)s_optTabs.size() < 3) {
+    for (UIZoomIcon* icon : s_optTabs)
+        icon->RefreshFiles("system\\tabicon.act", "system\\tabicon.spr");
+    while ((int)s_optTabs.size() < 5) {
         UIZoomIcon* icon = new UIZoomIcon;
         int i = (int)s_optTabs.size();
         icon->Setup(i * 0x4c + g_uiLeft + 0xbc, g_uiTop + 0x20,
                     "system\\tabIcon.act", "system\\tabIcon.spr",
-                    i + 5, 0, labels[i], -1);
+                    i + 5, 0, "", -1);
         s_optTabs.push_back(icon);
     }
 }
 
 int optionTabAt(int x, int y) {
     if (y <= g_uiTop + 0xc || y >= g_uiTop + 0x23) return -1;
-    for (int j = 0; j < 3; j++) {
+    for (int j = 0; j < 5; j++) {
         if (x > j * 0x4c + g_uiLeft + 0x95 && x < j * 0x4c + g_uiLeft + 0xd8)
             return j;
     }
@@ -897,15 +899,22 @@ void placeGroup(UIGroupBox* group, int x, int y) {
 const char* optionStripBitmap() {
     if (s_optPage == 1) return "UserInterface\\tab2-5.bmp";
     if (s_optPage == 2) return "UserInterface\\tab3-5.bmp";
+    if (s_optPage == 3) return "UserInterface\\tab4-5.bmp";
+    if (s_optPage == 4) return "UserInterface\\tab5-5.bmp";
     return "UserInterface\\tab1-5.bmp";
 }
 
 void drawOptionTabs(CRC* rc) {
+    const char* labels[5] = { "General", "Display", "Controls", "Mods", "ArcTools" };
     ensureOptionTabs();
+    const int modsWidth = GetFontTextWidth("Mods");
     for (int i = 0; i < (int)s_optTabs.size(); i++) {
         if (i == s_optPage) s_optTabs[i]->Select();
         else s_optTabs[i]->Deselect();
         s_optTabs[i]->Draw3d(rc);
+        int x = i * 0x4c + g_uiLeft + 0xbc;
+        int right = x + 0x14 - modsWidth / 2 + GetFontTextWidth(labels[i]) / 2;
+        DrawFontTextRight(rc, right, g_uiTop + 0x20, labels[i], i == s_optPage ? 1 : 0);
     }
 }
 } // namespace
@@ -1049,7 +1058,18 @@ void UIOptionPane::Draw2d(CRC* rc)
                                     noah::settings::PanelTheme::DiaryParchment,
                                     false, true);
     }
-    else
+    else if (s_optPage == 3)
+    {
+        rc->DrawString(labelX, g_uiTop + 0x32, "To be implemented", 0, brownR, brownG, brownB);
+    }
+    else if (s_optPage == 4)
+    {
+        rc->DrawString(labelX, g_uiTop + 0x32, "Live", 0, brownR, brownG, brownB);
+        rc->DrawString(labelX + 90, g_uiTop + 0x32, noah::arctools::liveEnabled() ? "< On >" : "< Off >", 0, brownR, brownG, brownB);
+        const char* title = noah::arctools::projectTitle();
+        rc->DrawString(labelX, g_uiTop + 0x52, title && *title ? title : "No project", 0, brownR, brownG, brownB);
+    }
+    else if (s_optPage == 2)
     {
         if (noah::bindings::controlsDeviceTab() == 0 && m_keys)
         {
@@ -1096,7 +1116,7 @@ void UIOptionPane::Draw3d(CRC* rc)
                                     noah::settings::PanelTheme::DiaryParchment,
                                     false, true);
     }
-    else
+    else if (s_optPage == 2)
     {
         if (noah::bindings::controlsDeviceTab() == 0 && m_keys)
             m_keys->Draw3d(rc);
@@ -1122,6 +1142,14 @@ void UIOptionPane::OnLeftDown()
         if (noah::bindings::controlsDeviceTab() == 0 && m_keys)
             m_keys->OnLeftDown();
         noah::bindings::clickControlsPanel();
+        return;
+    }
+    if (s_optPage == 4)
+    {
+        int x = g_mouse.GetX();
+        int y = g_mouse.GetY();
+        if (y >= g_uiTop + 0x32 && y < g_uiTop + 0x32 + 16 && x >= g_uiLeft + 0xa0 && x < g_uiLeft + 0xa0 + 180)
+            noah::arctools::setLiveEnabled(!noah::arctools::liveEnabled());
         return;
     }
     if (s_optPage == 0)
@@ -1184,9 +1212,12 @@ void UIOptionPane::OnHover()
         if (s_wrapGroup) s_wrapGroup->OnHover();
         return;
     }
-    if (noah::bindings::controlsDeviceTab() == 0 && m_keys)
-        m_keys->OnHover();
-    noah::bindings::hoverControlsPanel();
+    if (s_optPage == 2)
+    {
+        if (noah::bindings::controlsDeviceTab() == 0 && m_keys)
+            m_keys->OnHover();
+        noah::bindings::hoverControlsPanel();
+    }
 #endif
 }
 

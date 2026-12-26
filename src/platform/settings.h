@@ -38,6 +38,7 @@ struct Settings {
     bool        scriptUppercase = true;
     bool        wordWrapLookahead = true;
     bool        autoRun = true;
+    bool        arctoolsLive = false;
 };
 
 namespace strings {

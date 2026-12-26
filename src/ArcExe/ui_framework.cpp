@@ -374,6 +374,16 @@ void UIIcon::Setup(int x, int y, const char* act, const char* spr,
     m_label = label;
 }
 
+void UIIcon::RefreshFiles(const char* act, const char* spr)
+{
+    CResMgr* mgr = GetResMgr();
+    if (mgr->FindName(m_act) != act || mgr->FindName(m_spr) != spr)
+    {
+        m_act = (CActRes*)mgr->Get(act);
+        m_spr = (CSprRes*)mgr->Get(spr);
+    }
+}
+
 void UIIcon::OnLeftDown()
 {
     int x = g_mouse.GetX();

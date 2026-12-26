@@ -28,6 +28,7 @@ public:
     // to the parent when the icon is clicked (-1: no report).
     void Setup(int x, int y, const char* act, const char* spr,
                int action, int frame, const char* label, int id);
+    void RefreshFiles(const char* act, const char* spr);
 
     virtual void Draw3d(CRC* rc);               // 00602CBE
     virtual void OnLeftDown();                  // 00602C1D

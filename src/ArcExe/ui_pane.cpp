@@ -153,14 +153,14 @@ void UIMagicBox::Clear()
 void UIMagicBox::OnLeftDown()
 {
     UIListBox::OnLeftDown();
-    if (HasRows())
+    if (m_sel >= 0 && m_sel < (int)m_usable.size())
         m_sel = m_usable[m_sel] == 0 ? -1 : m_sel;
 }
 
 void UIMagicBox::OnRightDown()
 {
     UIListBox::OnRightDown();
-    if (HasRows())
+    if (m_sel >= 0 && m_sel < (int)m_usable.size())
         m_sel = m_usable[m_sel] == 0 ? -1 : m_sel;
 }
 
@@ -328,14 +328,14 @@ void UISkillBox::Clear()
 void UISkillBox::OnLeftDown()
 {
     UIListBox::OnLeftDown();
-    if (HasRows())
+    if (m_sel >= 0 && m_sel < (int)m_usable.size())
         m_sel = m_usable[m_sel] == 0 ? -1 : m_sel;
 }
 
 void UISkillBox::OnRightDown()
 {
     UIListBox::OnRightDown();
-    if (HasRows())
+    if (m_sel >= 0 && m_sel < (int)m_usable.size())
         m_sel = m_usable[m_sel] == 0 ? -1 : m_sel;
 }
 

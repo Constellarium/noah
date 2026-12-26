@@ -40,6 +40,7 @@ add_library(noah_platform STATIC
     src/platform/audio_sdl.cpp
     src/platform/settings.cpp
     src/platform/dialogue_history.cpp
+    src/platform/arctools_live.cpp
     src/platform/crash_handler.cpp
 )
 target_include_directories(noah_platform PUBLIC
@@ -213,6 +214,7 @@ else()
     add_executable(noah
         src/main.cpp
     )
+    set_target_properties(noah PROPERTIES OUTPUT_NAME NOAH)
 endif()
 target_link_libraries(noah PRIVATE
     noah_game

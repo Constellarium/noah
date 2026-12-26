@@ -258,6 +258,8 @@ void load() {
             s_settings.wordWrapLookahead = parseBool(v, s_settings.wordWrapLookahead);
         } else if (k == "auto_run") {
             s_settings.autoRun = parseBool(v, s_settings.autoRun);
+        } else if (k == "arctools_live") {
+            s_settings.arctoolsLive = parseBool(v, s_settings.arctoolsLive);
         }
     }
     std::fclose(f);
@@ -297,6 +299,7 @@ void save() {
         "uppercase = %s\n"
         "word_wrap = %s\n"
         "auto_run = %s\n"
+        "arctools_live = %s\n"
         "\n"
         "[audio]\n"
         "sound = %s\n"
@@ -319,6 +322,7 @@ void save() {
         s_settings.scriptUppercase ? "true" : "false",
         s_settings.wordWrapLookahead ? "true" : "false",
         s_settings.autoRun ? "true" : "false",
+        s_settings.arctoolsLive ? "true" : "false",
         s_settings.soundEnabled ? "true" : "false",
         s_settings.musicEnabled ? "true" : "false",
         s_settings.sfxVolume,

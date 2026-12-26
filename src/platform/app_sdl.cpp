@@ -12,6 +12,7 @@
 #include "platform/platform.h"
 #include <SDL3/SDL.h>
 #include "platform/settings.h"
+#include "platform/arctools_live.h"
 #include "platform/dialogue_history.h"
 #include "platform/actions.h"
 #include <cstdio>
@@ -61,6 +62,7 @@ static int      s_frameSkip       = 1;
 static int      s_skipCounter     = 0;
 
 void PumpMessages() {
+    noah::arctools::poll();
     RefreshPads();
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {

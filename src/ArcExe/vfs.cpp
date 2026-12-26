@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include "File.h"
 #include "GameData.h"
+#include "platform/arctools_live.h"
 
 PakArchive* g_archives;                 // DAT_00E0285C
 #if defined(ARC_RELEASE_E3)
@@ -238,6 +239,8 @@ cFile* __cdecl VfsOpen(const char* path, int bufferSize)
     if (!path || strlen(path) >= sizeof(fileName))
         return 0;
     strcpy(fileName, path);
+    if (cFile* over = noah::arctools::openOverride(path))
+        return over;
 #if defined(_WIN32)
     for (i = 0; fileName[i] != 0; i++)
         if (fileName[i] == '/')
