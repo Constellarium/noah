@@ -73,11 +73,11 @@ enum class PanelTheme : int {
 };
 
 bool updatePanel(PanelState& state, int x, int y, int w, int h, bool allowBack, bool handleKeyboard,
-                 bool includeAudio = false);
+                 bool includeAudio = false, bool hideAutoRun = false);
 void drawPanel2d(CRC* rc, const PanelState& state, int x, int y, int w, int h,
-                 bool showBack, PanelTheme theme = PanelTheme::TitleDialog, bool includeAudio = false);
+                 bool showBack, PanelTheme theme = PanelTheme::TitleDialog, bool includeAudio = false, bool hideAutoRun = false);
 void drawPanel3d(CRC* rc, const PanelState& state, int x, int y, int w, int h,
-                 bool showBack, PanelTheme theme = PanelTheme::TitleDialog, bool includeAudio = false);
+                 bool showBack, PanelTheme theme = PanelTheme::TitleDialog, bool includeAudio = false, bool hideAutoRun = false);
 
 void requestOverlayToggle();
 bool consumeOverlayToggle();

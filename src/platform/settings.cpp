@@ -1,5 +1,6 @@
 #define NOAH_NO_STDIO_WRAP
 #include "platform/settings.h"
+#include "platform/bindings.h"
 
 #include "Common.h"
 #include "App.h"
@@ -182,7 +183,10 @@ Settings& current() {
 void load() {
     std::string p = configFilePath(false);
     FILE* f = std::fopen(p.c_str(), "rb");
-    if (!f) return;
+    if (!f) {
+        noah::bindings::load();
+        return;
+    }
 
     bool explicitAspect = false;
     char lineBuf[512];
@@ -250,6 +254,7 @@ void load() {
         }
     }
     std::fclose(f);
+    noah::bindings::load();
     if (!explicitAspect) {
         s_settings.aspect = (s_settings.windowWidth * 3 == s_settings.windowHeight * 4)
                                 ? AspectRatio::Ratio4x3
@@ -785,6 +790,7 @@ bool isRowDisabled(int row) {
 struct PanelLayout {
     int optionRows;
     int totalRows;
+    bool hideAutoRun;
     int rowH;
     int startY;
     int labelX;
@@ -794,9 +800,17 @@ struct PanelLayout {
     int ropeLen;
 };
 
-PanelLayout computeLayout(int x, int y, int w, bool showBack, bool includeAudio) {
+
+int sourceRow(const PanelLayout& L, int visual) {
+    if (L.hideAutoRun && visual >= 12 && visual < L.optionRows) return visual + 1;
+    return visual;
+}
+
+PanelLayout computeLayout(int x, int y, int w, bool showBack, bool includeAudio, bool hideAutoRun = false) {
     PanelLayout L{};
     L.optionRows   = includeAudio ? kTotalAudioRows : kDisplayRows;
+    L.hideAutoRun = hideAutoRun;
+    if (hideAutoRun && L.optionRows > 12) L.optionRows -= 1;
     L.totalRows    = showBack ? (L.optionRows + 1) : L.optionRows;
     L.rowH         = 18;
     L.startY       = y + 26;
@@ -814,8 +828,8 @@ PanelLayout computeLayout(int x, int y, int w, bool showBack, bool includeAudio)
 } // namespace
 
 bool updatePanel(PanelState& state, int x, int y, int w, int /*h*/,
-                 bool allowBack, bool handleKeyboard, bool includeAudio) {
-    const PanelLayout L = computeLayout(x, y, w, allowBack, includeAudio);
+                 bool allowBack, bool handleKeyboard, bool includeAudio, bool hideAutoRun) {
+    const PanelLayout L = computeLayout(x, y, w, allowBack, includeAudio, hideAutoRun);
     if (state.selected >= L.totalRows) state.selected = 0;
 
     int mx = g_mouse.GetX();
@@ -840,25 +854,26 @@ bool updatePanel(PanelState& state, int x, int y, int w, int /*h*/,
         int hit = (my - L.startY) / L.rowH;
         if (hit >= 0 && hit < L.totalRows) {
             state.selected = hit;
+            int row = sourceRow(L, hit);
             if (lb == KEY_PRESSED) {
                 if (allowBack && hit == L.optionRows) {
                     return true;
                 }
-                if (hit < L.optionRows && !isRowDisabled(hit)) {
-                    RowKind kind = rowKind(hit);
+                if (hit < L.optionRows && !isRowDisabled(row)) {
+                    RowKind kind = rowKind(row);
                     if (kind == RowKind::Radio2) {
                         if (mx >= L.ctrlLeft - 6) {
                             int choice = (mx < L.ctrlLeft + L.radioCol2Off - 6) ? 0 : 1;
-                            setRadio2(hit, choice);
+                            setRadio2(row, choice);
                         } else {
-                            stepRow(hit, 1);
+                            stepRow(row, 1);
                         }
                     } else if (kind == RowKind::ScaleMulti) {
                         int maxK = maxUiScaleForCurrentViewport();
                         if (mx <= L.ctrlLeft + 22) {
-                            stepRow(hit, -1);
+                            stepRow(row, -1);
                         } else if (mx >= L.ctrlRight - 22) {
-                            stepRow(hit, 1);
+                            stepRow(row, 1);
                         } else if (maxK > 1) {
                             int innerL = L.ctrlLeft + 24;
                             int innerW = std::max(1, (L.ctrlRight - 24) - innerL);
@@ -872,15 +887,15 @@ bool updatePanel(PanelState& state, int x, int y, int w, int /*h*/,
                         int trackW = std::max(1, L.ropeLen - 20);
                         int rel = std::clamp(mx - ropeX - 10, 0, trackW);
                         int vol = (rel * 100 + trackW / 2) / trackW;
-                        setRopeVolume(hit, vol);
-                        state.dragRow = hit;
+                        setRopeVolume(row, vol);
+                        state.dragRow = row;
                     } else {
                         int mid = (L.ctrlLeft + L.ctrlRight) / 2;
-                        stepRow(hit, (mx < mid) ? -1 : 1);
+                        stepRow(row, (mx < mid) ? -1 : 1);
                     }
                 }
             } else if (g_mouse.GetRightButton() == KEY_PRESSED && hit < L.optionRows) {
-                if (!isRowDisabled(hit)) stepRow(hit, -1);
+                if (!isRowDisabled(row)) stepRow(row, -1);
             }
         }
     }
@@ -900,18 +915,20 @@ bool updatePanel(PanelState& state, int x, int y, int w, int /*h*/,
                 state.selected = (state.selected + 1) % L.totalRows;
                 state.keyCooldown = 4;
             } else if (g_keyPad->GetButton(BUTTON_LEFT) == KEY_PRESSED && state.selected < L.optionRows) {
-                if (!isRowDisabled(state.selected)) stepRow(state.selected, -1);
+                int row = sourceRow(L, state.selected);
+                if (!isRowDisabled(row)) stepRow(row, -1);
                 state.keyCooldown = 4;
             } else if (g_keyPad->GetButton(BUTTON_RIGHT) == KEY_PRESSED && state.selected < L.optionRows) {
-                if (!isRowDisabled(state.selected)) stepRow(state.selected, 1);
+                int row = sourceRow(L, state.selected);
+                if (!isRowDisabled(row)) stepRow(row, 1);
                 state.keyCooldown = 4;
             } else if (g_keyPad->GetButton(BUTTON_ACTION0) == KEY_PRESSED || IsActionDown(ACTION_CONFIRM)) {
                 if (allowBack && state.selected == L.optionRows) {
                     state.dragRow = -1;
                     return true;
                 }
-                if (state.selected < L.optionRows && !isRowDisabled(state.selected)) {
-                    stepRow(state.selected, 1);
+                if (state.selected < L.optionRows && !isRowDisabled(sourceRow(L, state.selected))) {
+                    stepRow(sourceRow(L, state.selected), 1);
                     state.keyCooldown = 8;
                 }
             }
@@ -921,9 +938,9 @@ bool updatePanel(PanelState& state, int x, int y, int w, int /*h*/,
 }
 
 void drawPanel2d(CRC* rc, const PanelState& state, int x, int y, int w, int /*h*/,
-                 bool showBack, PanelTheme theme, bool includeAudio) {
+                 bool showBack, PanelTheme theme, bool includeAudio, bool hideAutoRun) {
     if (!rc) return;
-    const PanelLayout L = computeLayout(x, y, w, showBack, includeAudio);
+    const PanelLayout L = computeLayout(x, y, w, showBack, includeAudio, hideAutoRun);
 
     const bool diary = (theme == PanelTheme::DiaryParchment);
     const int hdrR = diary ? 0x68 : 0x10;
@@ -952,19 +969,21 @@ void drawPanel2d(CRC* rc, const PanelState& state, int x, int y, int w, int /*h*
     const char* title = includeAudio
         ? strings::get("opt.title", "Display / Audio Options")
         : strings::get("opt.display_title", "Display Options");
-    rc->DrawString(L.labelX, y + 4, title, 0, hdrR, hdrG, hdrB);
+    if (!hideAutoRun)
+        rc->DrawString(L.labelX, y + 4, title, 0, hdrR, hdrG, hdrB);
 
     for (int i = 0; i < L.totalRows; ++i) {
         int ry = L.startY + i * L.rowH;
         bool sel = (i == state.selected);
-        bool disabled = (i < L.optionRows) && isRowDisabled(i);
+        int src = i < L.optionRows ? sourceRow(L, i) : i;
+        bool disabled = (i < L.optionRows) && isRowDisabled(src);
 
         if (sel) {
             RECT hi{x + 6, ry - 1, x + w - 6, ry + L.rowH - 2};
             rc->FillRect(&hi, hiTop, hiBot);
         }
 
-        const char* lbl = rowLabel(i, L.optionRows);
+        const char* lbl = rowLabel(src, i >= L.optionRows ? src : L.optionRows + 1);
         int lr = disabled ? dimR : (sel ? selR : lblR);
         int lg = disabled ? dimG : (sel ? selG : lblG);
         int lb = disabled ? dimB : (sel ? selB : lblB);
@@ -972,12 +991,12 @@ void drawPanel2d(CRC* rc, const PanelState& state, int x, int y, int w, int /*h*
 
         if (i >= L.optionRows) continue;
 
-        RowKind kind = rowKind(i);
+        RowKind kind = rowKind(src);
         if (kind == RowKind::Radio2) {
             const char* optA = "";
             const char* optB = "";
             int active = 0;
-            radio2Labels(i, optA, optB, active);
+            radio2Labels(src, optA, optB, active);
             int r0 = (active == 0) ? valR : dimR;
             int g0 = (active == 0) ? valG : dimG;
             int b0 = (active == 0) ? valB : dimB;
@@ -1003,7 +1022,7 @@ void drawPanel2d(CRC* rc, const PanelState& state, int x, int y, int w, int /*h*
         } else if (kind == RowKind::RopeSlider) {
             // Native rope slider is drawn in drawPanel3d (no text value needed)
         } else {
-            std::string val = rowValue(i);
+            std::string val = rowValue(src);
             int vr = disabled ? dimR : valR;
             int vg = disabled ? dimG : valG;
             int vb = disabled ? dimB : valB;
@@ -1017,33 +1036,34 @@ void drawPanel2d(CRC* rc, const PanelState& state, int x, int y, int w, int /*h*
 }
 
 void drawPanel3d(CRC* rc, const PanelState& state, int x, int y, int w, int /*h*/,
-                 bool showBack, PanelTheme /*theme*/, bool includeAudio) {
+                 bool showBack, PanelTheme /*theme*/, bool includeAudio, bool hideAutoRun) {
     if (!rc) return;
     auto* act = reinterpret_cast<CActRes*>(GetResMgr()->Get("system\\widget.act"));
     auto* spr = reinterpret_cast<CSprRes*>(GetResMgr()->Get("system\\widget.spr"));
     if (!act || !spr) return;
 
-    const PanelLayout L = computeLayout(x, y, w, showBack, includeAudio);
+    const PanelLayout L = computeLayout(x, y, w, showBack, includeAudio, hideAutoRun);
     int mx = g_mouse.GetX();
     int my = g_mouse.GetY();
 
     for (int i = 0; i < L.optionRows; ++i) {
         int ry = L.startY + i * L.rowH;
-        bool disabled = isRowDisabled(i);
-        RowKind kind = rowKind(i);
+        int src = sourceRow(L, i);
+        bool disabled = isRowDisabled(src);
+        RowKind kind = rowKind(src);
 
         if (kind == RowKind::Radio2) {
             const char* optA = "";
             const char* optB = "";
             int active = 0;
-            radio2Labels(i, optA, optB, active);
+            radio2Labels(src, optA, optB, active);
             rc->DrawAct(L.ctrlLeft + 8, ry + 1, act, spr, 4, active == 0 ? 1 : 0, 1.0f, 0, 0xFFFFFFFF, 1);
             rc->DrawAct(L.ctrlLeft + L.radioCol2Off + 8, ry + 1, act, spr, 4, active == 1 ? 1 : 0, 1.0f, 0, 0xFFFFFFFF, 1);
         } else if (kind == RowKind::RopeSlider) {
             // Exact native horizontal rope slider from UIScrollBar::Draw3d
             int ropeX = L.ctrlLeft + 8;
             int ropeY = ry + 9;
-            int vol = getRopeVolume(i);
+            int vol = getRopeVolume(src);
             int thumbX = static_cast<int>((L.ropeLen - 20) * (vol / 100.0f));
             int j = 0;
             for (; j < thumbX; j += 20)
@@ -1052,7 +1072,7 @@ void drawPanel3d(CRC* rc, const PanelState& state, int x, int y, int w, int /*h*
                 rc->DrawAct(ropeX + j, ropeY, act, spr, 6, 0, 1.0f, 0, 0xFFFFFFFF, 1);
             rc->DrawAct(ropeX, ropeY, act, spr, 5, 0, 1.0f, 0, 0xFFFFFFFF, 1);
             rc->DrawAct(ropeX + L.ropeLen, ropeY, act, spr, 7, 0, 1.0f, 0, 0xFFFFFFFF, 1);
-            int thumbMotion = (state.dragRow == i) ? 2 : 0;
+            int thumbMotion = (state.dragRow == src) ? 2 : 0;
             rc->DrawAct(ropeX + thumbX, ropeY, act, spr, 8, thumbMotion, 1.0f, 0, 0xFFFFFFFF, 1);
         } else if (!disabled) {
             int cy = ry + 8;

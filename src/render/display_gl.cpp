@@ -13,6 +13,7 @@
 #include "Input.h"
 #include "ResMgr.h"
 #include "platform/settings.h"
+#include "platform/bindings.h"
 #include "platform/actions.h"
 #include "platform/dialogue_history.h"
 extern int g_uiLeft;
@@ -385,6 +386,8 @@ static void captureBattleFrame() {
     glBindTexture(GL_TEXTURE_2D, 0);
     s_battleFrameValid = true;
 }
+
+static GLuint s_controlsBg = 0;
 
 static void captureOverlayBackground(GLuint& bgTex) {
     int fbW = 640, fbH = 480;
@@ -1409,4 +1412,17 @@ void CRC::SetSize(int w, int h) {
     m_centerX = w / 2;
     m_centerY = static_cast<int>(h / 2 - static_cast<float>(h) / 480.0f * 35.0f);
     ResetClip();
+}
+
+void CaptureControlsBackground() {
+    captureOverlayBackground(s_controlsBg);
+}
+
+void DrawControlsBackground(CRC* rc) {
+    if (!s_controlsBg || !rc) return;
+    noah::gl::drawQuad(s_controlsBg, 0.0f, 0.0f,
+                       static_cast<float>(rc->m_width),
+                       static_cast<float>(rc->m_height),
+                       0.0f, 1.0f, 1.0f, 0.0f,
+                       1.0f, 1.0f, 1.0f, 1.0f, false);
 }

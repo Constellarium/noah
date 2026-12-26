@@ -35,6 +35,7 @@ add_library(noah_platform STATIC
     src/platform/compat_win32.cpp
     src/platform/input_sdl.cpp
     src/platform/gamepad_sdl.cpp
+    src/platform/bindings.cpp
     src/platform/app_sdl.cpp
     src/platform/audio_sdl.cpp
     src/platform/settings.cpp

@@ -58,6 +58,16 @@ void PadCursorPosition(int* x, int* y);
 void NoteOsPointer(int x, int y, int buttons);
 float PadRightX();
 float PadRightY();
+bool PadShoulderLeft();
+bool PadShoulderRight();
+bool PadTriggerOut();
+bool PadTriggerIn();
 int PadAnalogMove(float* x, float* y);
+
+int PadLayoutOfConnected(int index, int* layout);
+int PadConnectedCount();
+bool PadLayoutHasButton(int layout, int button);
+bool PadClassicAttached();
+bool PadLayoutButtonDown(int layout, int button);
 
 #endif

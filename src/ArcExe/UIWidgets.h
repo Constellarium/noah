@@ -140,6 +140,8 @@ public:
 
     // place the button; `id` is the value the group box
     // reports.
+    friend class UIOptionPane;
+    friend class UIGroupBox;
     void Setup(int x, int y, std::string caption, int id, int checked)
     {
         m_x = x;
@@ -173,6 +175,7 @@ public:
 
     // place the bar; `horiz` 1 is horizontal.
     void Setup(int x, int y, int length, int horiz, int always);
+    void MoveTo(int x, int y);
     void SetRange(int max);                     // 00603079
     // the thumb offset in pixels from the top (left) arrow.
     int  ThumbPos();
@@ -219,6 +222,7 @@ public:
 
     // place the box; the value runs from 0 to `max`.
     void Setup(int x, int y, int width, int max);
+    void MoveTo(int x, int y);
     int  Get() { return m_value; }              // 0059D670
     void Set(int value) { m_value = value; }    // 0059D690
 
@@ -244,6 +248,7 @@ public:
     virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 00603EF9
 
     void Setup(int x, int y, int w, int h);     // 00603C31
+    void MoveChildrenTo(int x, int y);
     void Select(int id);                        // 00603C62
     // The same bytes as UISpin::Get; the linker kept one copy.
     int  Get() { return m_sel; }

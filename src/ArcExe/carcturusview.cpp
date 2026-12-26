@@ -14,6 +14,7 @@
 #include "AnimModel.h"
 #include "Controller.h"
 #include "platform/actions.h"
+#include "platform/bindings.h"
 #include "Ground.h"
 #include "RC.h"
 #include "Actor2d.h"
@@ -140,25 +141,67 @@ void CArcturusView::UpdateBattle()
 
     if (!m_keyLock)
     {
-        if (g_keyPad->GetButton(BUTTON_TURN_CCW) == KEY_PRESSED
-            || g_keyPad->GetButton(BUTTON_TURN_CCW) == KEY_DOUBLE)
-            m_goal.yaw += 45.0f;
-        if (g_keyPad->GetButton(BUTTON_TURN_CW) == KEY_PRESSED
-            || g_keyPad->GetButton(BUTTON_TURN_CW) == KEY_DOUBLE)
-            m_goal.yaw -= 45.0f;
+        bool swapCam = noah::bindings::swapCameraControls();
+        static int s_stickTurnSide = 0;
+        static int s_stickZoomSide = 0;
+        float stickTurn = PadRightX();
+        float stickZoom = PadRightY();
+        if (swapCam)
+        {
+            if (PadShoulderLeft())
+                m_goal.yaw += 1.5f;
+            if (PadShoulderRight())
+                m_goal.yaw -= 1.5f;
+            int side = stickTurn < -0.5f ? -1 : (stickTurn > 0.5f ? 1 : 0);
+            if (side != 0 && side != s_stickTurnSide)
+                m_goal.yaw -= side * 45.0f;
+            s_stickTurnSide = side;
+        }
+        else
+        {
+            if (g_keyPad->GetButton(BUTTON_TURN_CCW) == KEY_PRESSED
+                || g_keyPad->GetButton(BUTTON_TURN_CCW) == KEY_DOUBLE)
+                m_goal.yaw += 45.0f;
+            if (g_keyPad->GetButton(BUTTON_TURN_CW) == KEY_PRESSED
+                || g_keyPad->GetButton(BUTTON_TURN_CW) == KEY_DOUBLE)
+                m_goal.yaw -= 45.0f;
+            if (stickTurn != 0.0f)
+                m_goal.yaw -= stickTurn * 3.0f;
+        }
         bool zoomOut = g_keyPad->GetButton(BUTTON_ZOOM_OUT) != 0;
         bool zoomIn = g_keyPad->GetButton(BUTTON_ZOOM_IN) != 0;
         float start = m_cur.distance;
-        if (zoomOut)
-            m_cur.distance += 5.0f;
-        if (zoomIn)
-            m_cur.distance -= 5.0f;
-        float stickTurn = PadRightX();
-        if (stickTurn != 0.0f)
-            m_goal.yaw -= stickTurn * 3.0f;
-        float stickZoom = PadRightY();
-        if (stickZoom != 0.0f)
-            m_cur.distance += stickZoom * 5.0f;
+        bool stickZoomHeld = false;
+        if (swapCam)
+        {
+            if (PadTriggerOut())
+            {
+                m_cur.distance += 5.0f;
+                zoomOut = true;
+            }
+            if (PadTriggerIn())
+            {
+                m_cur.distance -= 5.0f;
+                zoomIn = true;
+            }
+            int zside = stickZoom < -0.5f ? -1 : (stickZoom > 0.5f ? 1 : 0);
+            if (zside != 0 && zside != s_stickZoomSide)
+                m_cur.distance += zside * 15.0f;
+            s_stickZoomSide = zside;
+            stickZoom = 0.0f;
+        }
+        else
+        {
+            if (zoomOut)
+                m_cur.distance += 5.0f;
+            if (zoomIn)
+                m_cur.distance -= 5.0f;
+            if (stickZoom != 0.0f)
+                m_cur.distance += stickZoom * 5.0f;
+            stickZoomHeld = stickZoom != 0.0f;
+        }
+        if (swapCam && (zoomOut || zoomIn))
+            stickZoomHeld = true;
 
         if (s_stickZoomSaved && m_goal.distance != s_stickZoomGoal)
             s_stickZoomSaved = false;
@@ -173,7 +216,7 @@ void CArcturusView::UpdateBattle()
             if (m_cur.distance > maxD && (start <= maxD || m_cur.distance > start))
                 m_cur.distance = start > maxD ? start : maxD;
         }
-        if (stickZoom != 0.0f)
+        if (stickZoomHeld)
         {
             if (m_cur.distance < minD)
                 m_cur.distance = minD;
@@ -183,8 +226,17 @@ void CArcturusView::UpdateBattle()
             s_stickZoomSaved = true;
             s_stickZoomGoal = m_goal.distance;
         }
-        else if (s_stickZoomSaved)
+        else if (s_stickZoomSaved || ((zoomOut || zoomIn) && noah::bindings::keyboardZoomHold()))
         {
+            if (zoomOut || zoomIn)
+            {
+                if (m_cur.distance < minD)
+                    m_cur.distance = minD;
+                if (m_cur.distance > maxD)
+                    m_cur.distance = maxD;
+                m_goal.distance = m_cur.distance;
+                s_stickZoomSaved = true;
+            }
             if (m_goal.distance < minD)
                 m_goal.distance = minD;
             if (m_goal.distance > maxD)
@@ -371,16 +423,39 @@ void CArcturusView::UpdateBattleAt(float x, float y, float z, float distance)
     CVector lookAt;
 
     float stickZoom = PadRightY();
-    if (stickZoom != 0.0f && !m_keyLock)
-        s_stickZoom += stickZoom * 6.0f;
     float base = distance;
     int view = frame->m_game.m_battleView;
-    if (view == 2 || view == 3 || view == 4)
+    bool swapZoom = noah::bindings::swapCameraControls();
+    if (swapZoom)
     {
-        if (g_keyPad->GetButton(BUTTON_ZOOM_OUT))
-            base = distance - 150.0f;
-        else if (g_keyPad->GetButton(BUTTON_ZOOM_IN))
-            base = distance + 150.0f;
+        static float s_triggerZoom = 0.0f;
+        if (!m_keyLock && PadTriggerOut())
+            s_triggerZoom -= 6.0f;
+        if (!m_keyLock && PadTriggerIn())
+            s_triggerZoom += 6.0f;
+        float spanNow = (150.0f + base * 0.5f) * 0.5f;
+        if (s_triggerZoom < -spanNow) s_triggerZoom = -spanNow;
+        if (s_triggerZoom > spanNow) s_triggerZoom = spanNow;
+        base += s_triggerZoom;
+        if (view == 2 || view == 3 || view == 4)
+        {
+            if (stickZoom < -0.5f)
+                base = distance - 150.0f;
+            else if (stickZoom > 0.5f)
+                base = distance + 150.0f;
+        }
+    }
+    else
+    {
+        if (stickZoom != 0.0f && !m_keyLock)
+            s_stickZoom += stickZoom * 6.0f;
+        if (view == 2 || view == 3 || view == 4)
+        {
+            if (g_keyPad->GetButton(BUTTON_ZOOM_OUT))
+                base = distance - 150.0f;
+            else if (g_keyPad->GetButton(BUTTON_ZOOM_IN))
+                base = distance + 150.0f;
+        }
     }
     float span = (150.0f + base * 0.5f) * 0.5f;
     if (s_stickZoom < -span) s_stickZoom = -span;
@@ -415,15 +490,30 @@ void CArcturusView::UpdateBattleAt(float x, float y, float z, float distance)
 
     if (!m_keyLock)
     {
-        if (g_keyPad->GetButton(BUTTON_TURN_CCW) == KEY_PRESSED
-            || g_keyPad->GetButton(BUTTON_TURN_CCW) == KEY_DOUBLE)
-            m_goal.yaw += 45.0f;
-        if (g_keyPad->GetButton(BUTTON_TURN_CW) == KEY_PRESSED
-            || g_keyPad->GetButton(BUTTON_TURN_CW) == KEY_DOUBLE)
-            m_goal.yaw -= 45.0f;
         float stickTurn = PadRightX();
-        if (stickTurn != 0.0f)
-            m_goal.yaw -= stickTurn * 3.0f;
+        if (noah::bindings::swapCameraControls())
+        {
+            static int s_battleStickTurnSide = 0;
+            if (PadShoulderLeft())
+                m_goal.yaw += 1.5f;
+            if (PadShoulderRight())
+                m_goal.yaw -= 1.5f;
+            int side = stickTurn < -0.5f ? -1 : (stickTurn > 0.5f ? 1 : 0);
+            if (side != 0 && side != s_battleStickTurnSide)
+                m_goal.yaw -= side * 45.0f;
+            s_battleStickTurnSide = side;
+        }
+        else
+        {
+            if (g_keyPad->GetButton(BUTTON_TURN_CCW) == KEY_PRESSED
+                || g_keyPad->GetButton(BUTTON_TURN_CCW) == KEY_DOUBLE)
+                m_goal.yaw += 45.0f;
+            if (g_keyPad->GetButton(BUTTON_TURN_CW) == KEY_PRESSED
+                || g_keyPad->GetButton(BUTTON_TURN_CW) == KEY_DOUBLE)
+                m_goal.yaw -= 45.0f;
+            if (stickTurn != 0.0f)
+                m_goal.yaw -= stickTurn * 3.0f;
+        }
     }
 
     Ease();

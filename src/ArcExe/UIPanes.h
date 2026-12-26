@@ -432,6 +432,7 @@ public:
     virtual void OnHover();                     // 0059CBFC
     virtual void OnWheel();                     // 0059CC61
     virtual void Notify(UIObject* sender, int code, intptr_t a, intptr_t b); // 0059CCC6
+    void layoutOptionWidgets();
 
 protected:
     int          m_unused14;                    // +0x14 set to 0, never read

@@ -478,6 +478,17 @@ void UIScrollBar::Setup(int x, int y, int length, int horiz, int always)
     m_always = always;
 }
 
+void UIScrollBar::MoveTo(int x, int y)
+{
+    if (m_horiz == 0) {
+        m_x = x + 10;
+        m_y = y;
+    } else {
+        m_x = x;
+        m_y = y + 10;
+    }
+}
+
 void UIScrollBar::SetRange(int max)
 {
     m_max = max - m_len / m_step - 1;
@@ -671,6 +682,21 @@ void UIGroupBox::Setup(int x, int y, int w, int h)
 }
 
 // Code 14 tells the child at index id that it is the selection.
+void UIGroupBox::MoveChildrenTo(int x, int y)
+{
+    int dx = x - m_x;
+    int dy = y - m_y;
+    m_x = x;
+    m_y = y;
+    std::list<UIObject*>::iterator iter = m_children.begin();
+    while (iter != m_children.end()) {
+        UIRadioBtn* radio = static_cast<UIRadioBtn*>(*iter);
+        radio->m_x += dx;
+        radio->m_y += dy;
+        iter++;
+    }
+}
+
 void UIGroupBox::Select(int id)
 {
     UIObject* child;
@@ -776,6 +802,12 @@ void UISpin::Setup(int x, int y, int width, int max)
     m_max = max;
     m_value = 1;
     m_w = width;
+}
+
+void UISpin::MoveTo(int x, int y)
+{
+    m_x = x;
+    m_y = y + 8;
 }
 
 void UISpin::OnHover()

@@ -12,6 +12,7 @@
 #include "Magic.h"
 #include "MenuLists.h"
 #include "Session.h"
+#include "platform/bindings.h"
 #include "Skill.h"
 #include "SkillList.h"
 #include "GameData.h"
@@ -1150,6 +1151,8 @@ void CSession::SetDefaultKeys()
         ((CKeyPad*)g_keyPad)->Bind(9, VK_END);
         break;
     }
+    noah::bindings::captureKeyboardDefaults();
+    noah::bindings::applyKeyboard();
 }
 
 // Start a new game.

@@ -1,9 +1,12 @@
 #include "Common.h"
 #include "platform/actions.h"
 #include "platform/settings.h"
+#include "platform/bindings.h"
 #include "Device.h"
 #include "platform/dialogue_history.h"
+#include "ArcturusFrame.h"
 #include <SDL3/SDL.h>
+int PadLayoutOfPad(SDL_Gamepad* pad);
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -81,6 +84,10 @@ void confirm() {
 }
 
 bool s_mouseMode = false;
+bool s_shoulderLeft = false;
+bool s_shoulderRight = false;
+bool s_triggerOut = false;
+bool s_triggerIn = false;
 bool s_cursorHidden = false;
 bool s_virtualCursor = false;
 int s_virtX = 320;
@@ -164,19 +171,54 @@ void applyStandard(SDL_Gamepad* pad) {
     bool nunchuk = contains(name, "with Nunchuk") || contains(name, "with Nunchuck");
     bool wiimote = contains(name, "Wii Remote") && !contains(name, "Classic") && !contains(name, "Wii Remote Pro");
     bool bareWiimote = wiimote && !nunchuk && !nunchukAttached();
-    // Sideways Auto and upright Auto stay off until the rebinding menu can choose them.
-    bool sideways = false;
-    bool uprightAuto = false;
+    int wiimoteMode = noah::bindings::wiimoteMode();
+    bool sideways = bareWiimote && wiimoteMode == 2;
+    bool uprightAuto = bareWiimote && wiimoteMode == 1;
     bool pointerMode = bareWiimote && !sideways && !uprightAuto;
     bool autoMode = bareWiimote && (sideways || uprightAuto);
     bool dpadCamera = nunchuk || (wiimote && nunchukAttached()) || pointerMode;
     if (pointerMode) s_pointerMode = true;
+    int layout = noah::bindings::LAYOUT_XBOX;
+    {
+        const char* n = name;
+        bool classic = contains(n, "Classic Controller") || contains(n, "Wii Remote Pro");
+        if (classic) layout = noah::bindings::LAYOUT_CLASSIC;
+        else if (wiimote && (nunchuk || nunchukAttached())) layout = noah::bindings::LAYOUT_WIIMOTE_NUNCHUK;
+        else if (bareWiimote && noah::bindings::wiimoteMode() == 2) layout = noah::bindings::LAYOUT_WIIMOTE_SIDEWAYS;
+        else if (bareWiimote && noah::bindings::wiimoteMode() == 1) layout = noah::bindings::LAYOUT_WIIMOTE_AUTO;
+        else if (bareWiimote) layout = noah::bindings::LAYOUT_WIIMOTE_POINTER;
+        else if (nin) layout = noah::bindings::LAYOUT_SWITCH;
+        else if (ps) layout = noah::bindings::LAYOUT_PLAYSTATION;
+    }
+    bool ovSouth = noah::bindings::padOverride(layout, noah::bindings::PAD_SOUTH) != -1;
+    bool ovEast = noah::bindings::padOverride(layout, noah::bindings::PAD_EAST) != -1;
+    bool ovWest = noah::bindings::padOverride(layout, noah::bindings::PAD_WEST) != -1;
+    bool ovNorth = noah::bindings::padOverride(layout, noah::bindings::PAD_NORTH) != -1;
+    bool ovStart = noah::bindings::padOverride(layout, noah::bindings::PAD_START) != -1;
+    bool ovBack = noah::bindings::padOverride(layout, noah::bindings::PAD_BACK) != -1;
+    bool ovGuide = noah::bindings::padOverride(layout, noah::bindings::PAD_GUIDE) != -1;
+    bool ovL = noah::bindings::padOverride(layout, noah::bindings::PAD_LEFT_SHOULDER) != -1;
+    bool ovR = noah::bindings::padOverride(layout, noah::bindings::PAD_RIGHT_SHOULDER) != -1;
+    bool ovLT = noah::bindings::padOverride(layout, noah::bindings::PAD_LEFT_TRIGGER) != -1;
+    bool ovRT = noah::bindings::padOverride(layout, noah::bindings::PAD_RIGHT_TRIGGER) != -1;
+    bool ovL3 = noah::bindings::padOverride(layout, noah::bindings::PAD_LEFT_STICK) != -1;
+    bool ovR3 = noah::bindings::padOverride(layout, noah::bindings::PAD_RIGHT_STICK) != -1;
+
     bool start = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_START);
     bool back = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK);
     bool south = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH);
     bool east = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_EAST);
     bool west = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_WEST);
     bool north = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_NORTH);
+
+    bool rawSouth = south, rawEast = east, rawWest = west, rawNorth = north;
+    bool rawStart = start, rawBack = back;
+    if (ovSouth) south = false;
+    if (ovEast) east = false;
+    if (ovWest) west = false;
+    if (ovNorth) north = false;
+    if (ovStart) start = false;
+    if (ovBack) back = false;
 
     bool dUp = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP);
     bool dDown = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
@@ -202,21 +244,25 @@ void applyStandard(SDL_Gamepad* pad) {
         !noah::settings::isOverlayActive() && !noah::dialogue::isHistoryActive();
     // In battle the Nunchuk d-pad turns the camera unless Wiimote B is held.
     bool menuNav = dpadCamera && !fieldCamera() && !(battleCamera && (!south || pointerMode));
+    bool ovDUp = noah::bindings::padOverride(layout, noah::bindings::PAD_DPAD_UP) != -1;
+    bool ovDDown = noah::bindings::padOverride(layout, noah::bindings::PAD_DPAD_DOWN) != -1;
+    bool ovDLeft = noah::bindings::padOverride(layout, noah::bindings::PAD_DPAD_LEFT) != -1;
+    bool ovDRight = noah::bindings::padOverride(layout, noah::bindings::PAD_DPAD_RIGHT) != -1;
     if (s_mouseMode) {
-        if (dLeft) noteCursor(-32767, 0);
-        if (dRight) noteCursor(32767, 0);
-        if (dUp) noteCursor(0, -32767);
-        if (dDown) noteCursor(0, 32767);
+        if (dLeft && !ovDLeft) noteCursor(-32767, 0);
+        if (dRight && !ovDRight) noteCursor(32767, 0);
+        if (dUp && !ovDUp) noteCursor(0, -32767);
+        if (dDown && !ovDDown) noteCursor(0, 32767);
     } else if (dpadCamera && !menuNav) {
-        if (dLeft) press(ACTION_TURN_CCW);
-        if (dRight) press(ACTION_TURN_CW);
-        if (dUp) press(ACTION_ZOOM_IN);
-        if (dDown) press(ACTION_ZOOM_OUT);
+        if (dLeft && !ovDLeft) press(ACTION_TURN_CCW);
+        if (dRight && !ovDRight) press(ACTION_TURN_CW);
+        if (dUp && !ovDUp) press(ACTION_ZOOM_IN);
+        if (dDown && !ovDDown) press(ACTION_ZOOM_OUT);
     } else {
-        if (dUp) press(ACTION_UP);
-        if (dDown) press(ACTION_DOWN);
-        if (dLeft) press(ACTION_LEFT);
-        if (dRight) press(ACTION_RIGHT);
+        if (dUp && !ovDUp) press(ACTION_UP);
+        if (dDown && !ovDDown) press(ACTION_DOWN);
+        if (dLeft && !ovDLeft) press(ACTION_LEFT);
+        if (dRight && !ovDRight) press(ACTION_RIGHT);
         if (autoMode && (fieldCamera() || (battleScreen &&
             !noah::settings::isOverlayActive() && !noah::dialogue::isHistoryActive()))) {
             if (dLeft) press(ACTION_TURN_CCW);
@@ -295,9 +341,22 @@ void applyStandard(SDL_Gamepad* pad) {
         if (jumpBtn) s_clickRight = true;
     } else if (pointerMode) {
         // A is the left mouse button: a click interacts, a hold walks toward the pointer.
+        // Confirm as well, except while walking the field, where confirm is the jump.
+        bool fieldPlay = screen == BackgroundScreen::Field || screen == BackgroundScreen::FieldFade ||
+            screen == BackgroundScreen::FieldWhite || screen == BackgroundScreen::WorldMap;
+        bool dialogueWaiting = g_gameFrame &&
+            (g_gameFrame->m_messageState != 0 || g_gameFrame->m_choiceCount != 0);
+        bool pointerConfirm = battle || menuConfirm || noah::dialogue::isHistoryActive() ||
+            !fieldPlay || dialogueWaiting;
         if (interactBtn) {
             s_pointerClick = true;
-            confirm();
+            if (pointerConfirm) confirm();
+#if defined(__linux__) && !defined(__ANDROID__)
+            if (s_pointerSeen) {
+                s_pointerClaim = true;
+                s_osCursor = false;
+            }
+#endif
         }
         if (!battle && !menuConfirm && jumpBtn) confirm();
     } else if (battleSwap) {
@@ -312,25 +371,73 @@ void applyStandard(SDL_Gamepad* pad) {
     }
     if (leaveBtn) press(ACTION_LEAVE_TARGET);
 
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_GUIDE)) press(ACTION_CANCEL);
+    if (!ovGuide && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_GUIDE)) press(ACTION_CANCEL);
     if (start) s_pauseDown = true;
     if (back && !s_mouseToggleWas) s_mouseMode = !s_mouseMode;
     if (nunchuk) {
         // SDL reports Nunchuk C as the left shoulder and Z as the left trigger.
-        if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) press(ACTION_LEAVE_TARGET);
-        if (SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > kTrigger) {
+        if (!ovL && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) press(ACTION_LEAVE_TARGET);
+        if (!ovLT && SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > kTrigger) {
             if (s_mouseMode) s_clickRight = true;
             else if (battle) confirm();
             else press(ACTION_ACTION1);
         }
-    } else if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) {
-        press(ACTION_TURN_CCW);
+    } else if (!ovL && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) {
+        s_shoulderLeft = true;
+        if (!noah::bindings::swapCameraControls())
+            press(ACTION_TURN_CCW);
     }
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) press(ACTION_TURN_CW);
-    if (!nunchuk && SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > kTrigger) press(ACTION_ZOOM_OUT);
-    if (SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > kTrigger) press(ACTION_ZOOM_IN);
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK)) press(ACTION_RUN);
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK)) press(ACTION_OVERVIEW);
+    if (!ovR && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) {
+        s_shoulderRight = true;
+        if (!noah::bindings::swapCameraControls())
+            press(ACTION_TURN_CW);
+    }
+    if (!ovLT && !nunchuk && SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > kTrigger) {
+        s_triggerOut = true;
+        if (!noah::bindings::swapCameraControls())
+            press(ACTION_ZOOM_OUT);
+    }
+    if (!ovRT && SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > kTrigger) {
+        s_triggerIn = true;
+        if (!noah::bindings::swapCameraControls())
+            press(ACTION_ZOOM_IN);
+    }
+    if (!ovL3 && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK)) press(ACTION_RUN);
+    if (!ovR3 && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK)) press(ACTION_OVERVIEW);
+
+    auto fire = [&](bool down, int layoutId, int button) {
+        int action = noah::bindings::padOverride(layoutId, button);
+        if (!down) return;
+        if (action == -2) {
+            if (!s_mouseToggleWas) s_mouseMode = !s_mouseMode;
+            s_mouseToggleWas = true;
+            return;
+        }
+        if (action == ACTION_CONFIRM) confirm();
+        else if (action >= 0) press(action);
+    };
+    fire(rawSouth, layout, noah::bindings::PAD_SOUTH);
+    fire(rawEast, layout, noah::bindings::PAD_EAST);
+    fire(rawWest, layout, noah::bindings::PAD_WEST);
+    fire(rawNorth, layout, noah::bindings::PAD_NORTH);
+    fire(rawStart, layout, noah::bindings::PAD_START);
+    fire(rawBack, layout, noah::bindings::PAD_BACK);
+    fire(SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_GUIDE), layout, noah::bindings::PAD_GUIDE);
+    fire(SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), layout, noah::bindings::PAD_LEFT_SHOULDER);
+    fire(SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER), layout, noah::bindings::PAD_RIGHT_SHOULDER);
+    fire(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > kTrigger, layout, noah::bindings::PAD_LEFT_TRIGGER);
+    fire(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > kTrigger, layout, noah::bindings::PAD_RIGHT_TRIGGER);
+    fire(SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK), layout, noah::bindings::PAD_LEFT_STICK);
+    fire(SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK), layout, noah::bindings::PAD_RIGHT_STICK);
+    fire(SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_MISC1), layout, noah::bindings::PAD_MISC1);
+    fire(SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1), layout, noah::bindings::PAD_RIGHT_PADDLE1);
+    fire(SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_PADDLE1), layout, noah::bindings::PAD_LEFT_PADDLE1);
+    fire(SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2), layout, noah::bindings::PAD_RIGHT_PADDLE2);
+    fire(SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_PADDLE2), layout, noah::bindings::PAD_LEFT_PADDLE2);
+    fire(dUp, layout, noah::bindings::PAD_DPAD_UP);
+    fire(dDown, layout, noah::bindings::PAD_DPAD_DOWN);
+    fire(dLeft, layout, noah::bindings::PAD_DPAD_LEFT);
+    fire(dRight, layout, noah::bindings::PAD_DPAD_RIGHT);
 }
 
 void applyRaw(SDL_Joystick* joy) {
@@ -518,11 +625,24 @@ void pollNunchuk() {
         if (s_nunchukX < -kNunchukStick) press(ACTION_LEFT);
         if (s_nunchukX > kNunchukStick) press(ACTION_RIGHT);
     }
-    if (s_nunchukC) press(ACTION_LEAVE_TARGET);
-    if (s_nunchukZ) {
+    int nunchukLayout = noah::bindings::LAYOUT_WIIMOTE_NUNCHUK;
+    int cOverride = noah::bindings::padOverride(nunchukLayout, noah::bindings::PAD_LEFT_SHOULDER);
+    int zOverride = noah::bindings::padOverride(nunchukLayout, noah::bindings::PAD_LEFT_TRIGGER);
+    if (s_nunchukC && cOverride == -1) press(ACTION_LEAVE_TARGET);
+    if (s_nunchukC && cOverride >= 0) press(cOverride);
+    if (s_nunchukC && cOverride == -2) {
+        if (!s_mouseToggleWas) s_mouseMode = !s_mouseMode;
+        s_mouseToggleWas = true;
+    }
+    if (s_nunchukZ && zOverride == -1) {
         if (s_mouseMode) s_clickRight = true;
         else if (noah::settings::backgroundScreen() == noah::settings::BackgroundScreen::Battle) confirm();
         else press(ACTION_ACTION1);
+    }
+    if (s_nunchukZ && zOverride >= 0) press(zOverride);
+    if (s_nunchukZ && zOverride == -2) {
+        if (!s_mouseToggleWas) s_mouseMode = !s_mouseMode;
+        s_mouseToggleWas = true;
     }
 }
 #endif
@@ -665,7 +785,7 @@ void pollWiimoteSensors() {
         s_pointerX = px;
         s_pointerY = py;
         s_pointerPlaced = true;
-        if (moved) {
+        if (moved || !s_osCursor) {
             s_pointerClaim = true;
             s_osCursor = false;
         }
@@ -703,6 +823,10 @@ bool nunchukAttached() {
 
 } // namespace
 
+int WiimoteSideSign() {
+    return wiimoteSideSign();
+}
+
 
 
 static void centerVirtualCursor() {
@@ -727,6 +851,10 @@ void RefreshPads() {
     syncJoys();
 
     std::memset(s_down, 0, sizeof(s_down));
+    s_shoulderLeft = false;
+    s_shoulderRight = false;
+    s_triggerOut = false;
+    s_triggerIn = false;
     s_clickLeft = false;
     s_clickRight = false;
     s_pointerClick = false;
@@ -760,8 +888,27 @@ void RefreshPads() {
 #endif
     bool mouseToggle = false;
     for (const OpenPad& p : s_pads) {
-        if (SDL_GetGamepadButton(p.pad, SDL_GAMEPAD_BUTTON_BACK)) mouseToggle = true;
+        if (SDL_GetGamepadButton(p.pad, SDL_GAMEPAD_BUTTON_BACK)) {
+            int backLayout = PadLayoutOfPad(p.pad);
+            if (noah::bindings::padOverride(backLayout, noah::bindings::PAD_BACK) == -1)
+                mouseToggle = true;
+        }
     }
+    for (const OpenPad& p : s_pads) {
+        int layout = PadLayoutOfPad(p.pad);
+        for (int button = 0; button < noah::bindings::PAD_COUNT; button++) {
+            if (noah::bindings::padOverride(layout, button) != -2) continue;
+            if (PadLayoutButtonDown(layout, button)) mouseToggle = true;
+        }
+    }
+#if defined(__linux__) && !defined(__ANDROID__)
+    if (nunchukAttached()) {
+        if (s_nunchukC && noah::bindings::padOverride(noah::bindings::LAYOUT_WIIMOTE_NUNCHUK, noah::bindings::PAD_LEFT_SHOULDER) == -2)
+            mouseToggle = true;
+        if (s_nunchukZ && noah::bindings::padOverride(noah::bindings::LAYOUT_WIIMOTE_NUNCHUK, noah::bindings::PAD_LEFT_TRIGGER) == -2)
+            mouseToggle = true;
+    }
+#endif
     if (!mouseToggle) s_mouseToggleWas = false;
     for (const OpenPad& p : s_pads)
         applyStandard(p.pad);
@@ -920,4 +1067,167 @@ int PadAnalogMove(float* x, float* y) {
     if (x) *x = float(s_leftX) / mag * scaled;
     if (y) *y = float(s_leftY) / mag * scaled;
     return 1;
+}
+
+bool PadShoulderLeft() { RefreshPads(); return s_shoulderLeft; }
+bool PadShoulderRight() { RefreshPads(); return s_shoulderRight; }
+bool PadTriggerOut() { RefreshPads(); return s_triggerOut; }
+bool PadTriggerIn() { RefreshPads(); return s_triggerIn; }
+
+int PadLayoutOfPad(SDL_Gamepad* pad) {
+    const char* name = SDL_GetGamepadName(pad);
+    bool nunchuk = contains(name, "with Nunchuk") || contains(name, "with Nunchuck");
+    bool wiimote = contains(name, "Wii Remote") && !contains(name, "Classic") && !contains(name, "Wii Remote Pro");
+    bool bareWiimote = wiimote && !nunchuk && !nunchukAttached();
+    if (contains(name, "Classic Controller") || contains(name, "Wii Remote Pro"))
+        return noah::bindings::LAYOUT_CLASSIC;
+    if (wiimote && (nunchuk || nunchukAttached()))
+        return noah::bindings::LAYOUT_WIIMOTE_NUNCHUK;
+    if (bareWiimote && noah::bindings::wiimoteMode() == 2)
+        return noah::bindings::LAYOUT_WIIMOTE_SIDEWAYS;
+    if (bareWiimote && noah::bindings::wiimoteMode() == 1)
+        return noah::bindings::LAYOUT_WIIMOTE_AUTO;
+    if (bareWiimote)
+        return noah::bindings::LAYOUT_WIIMOTE_POINTER;
+    if (nintendoFace(pad))
+        return noah::bindings::LAYOUT_SWITCH;
+    if (playstationFace(pad))
+        return noah::bindings::LAYOUT_PLAYSTATION;
+    return noah::bindings::LAYOUT_XBOX;
+}
+
+int PadConnectedCount() {
+    RefreshPads();
+    return (int)s_pads.size();
+}
+
+int PadLayoutOfConnected(int index, int* layout) {
+    RefreshPads();
+    if (index < 0 || index >= (int)s_pads.size()) return 0;
+    if (layout) *layout = PadLayoutOfPad(s_pads[index].pad);
+    return 1;
+}
+
+bool PadLayoutHasButton(int layout, int button) {
+    SDL_GamepadButton sdl = SDL_GAMEPAD_BUTTON_SOUTH;
+    switch (button) {
+    case noah::bindings::PAD_SOUTH: sdl = SDL_GAMEPAD_BUTTON_SOUTH; break;
+    case noah::bindings::PAD_EAST: sdl = SDL_GAMEPAD_BUTTON_EAST; break;
+    case noah::bindings::PAD_WEST: sdl = SDL_GAMEPAD_BUTTON_WEST; break;
+    case noah::bindings::PAD_NORTH: sdl = SDL_GAMEPAD_BUTTON_NORTH; break;
+    case noah::bindings::PAD_LEFT_SHOULDER: sdl = SDL_GAMEPAD_BUTTON_LEFT_SHOULDER; break;
+    case noah::bindings::PAD_RIGHT_SHOULDER: sdl = SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER; break;
+    case noah::bindings::PAD_LEFT_STICK: sdl = SDL_GAMEPAD_BUTTON_LEFT_STICK; break;
+    case noah::bindings::PAD_RIGHT_STICK: sdl = SDL_GAMEPAD_BUTTON_RIGHT_STICK; break;
+    case noah::bindings::PAD_START: sdl = SDL_GAMEPAD_BUTTON_START; break;
+    case noah::bindings::PAD_BACK: sdl = SDL_GAMEPAD_BUTTON_BACK; break;
+    case noah::bindings::PAD_GUIDE: sdl = SDL_GAMEPAD_BUTTON_GUIDE; break;
+    case noah::bindings::PAD_MISC1: sdl = SDL_GAMEPAD_BUTTON_MISC1; break;
+    case noah::bindings::PAD_RIGHT_PADDLE1: sdl = SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1; break;
+    case noah::bindings::PAD_LEFT_PADDLE1: sdl = SDL_GAMEPAD_BUTTON_LEFT_PADDLE1; break;
+    case noah::bindings::PAD_RIGHT_PADDLE2: sdl = SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2; break;
+    case noah::bindings::PAD_LEFT_PADDLE2: sdl = SDL_GAMEPAD_BUTTON_LEFT_PADDLE2; break;
+    case noah::bindings::PAD_LEFT_TRIGGER:
+    case noah::bindings::PAD_RIGHT_TRIGGER:
+        return true;
+    case noah::bindings::PAD_DPAD_UP: sdl = SDL_GAMEPAD_BUTTON_DPAD_UP; break;
+    case noah::bindings::PAD_DPAD_DOWN: sdl = SDL_GAMEPAD_BUTTON_DPAD_DOWN; break;
+    case noah::bindings::PAD_DPAD_LEFT: sdl = SDL_GAMEPAD_BUTTON_DPAD_LEFT; break;
+    case noah::bindings::PAD_DPAD_RIGHT: sdl = SDL_GAMEPAD_BUTTON_DPAD_RIGHT; break;
+    default: return false;
+    }
+    RefreshPads();
+    if (layout == noah::bindings::LAYOUT_WIIMOTE_NUNCHUK &&
+        (button == noah::bindings::PAD_LEFT_SHOULDER || button == noah::bindings::PAD_LEFT_TRIGGER))
+        return true;
+    for (const OpenPad& p : s_pads) {
+        if (PadLayoutOfPad(p.pad) == layout && SDL_GamepadHasButton(p.pad, sdl))
+            return true;
+    }
+    return false;
+}
+
+bool PadClassicAttached() {
+    for (const OpenPad& p : s_pads) {
+        const char* name = SDL_GetGamepadName(p.pad);
+        if (contains(name, "Classic Controller") || contains(name, "Wii Remote Pro"))
+            return true;
+    }
+    for (const OpenJoy& j : s_joys) {
+        const char* name = SDL_GetJoystickName(j.joy);
+        if (contains(name, "Classic Controller") || contains(name, "Wii Remote Pro"))
+            return true;
+    }
+#if defined(__linux__) && !defined(__ANDROID__)
+    for (int i = 0; i < 64; i++) {
+        char sys[64];
+        std::snprintf(sys, sizeof(sys), "/sys/class/input/event%d/device/name", i);
+        int nameFd = open(sys, O_RDONLY);
+        if (nameFd < 0) continue;
+        char name[128] {};
+        ssize_t got = read(nameFd, name, sizeof(name) - 1);
+        close(nameFd);
+        if (got <= 0) continue;
+        if (std::strstr(name, "Classic Controller"))
+            return true;
+    }
+#endif
+    return false;
+}
+
+bool PadLayoutButtonDown(int layout, int button) {
+    for (const OpenPad& p : s_pads) {
+        if (PadLayoutOfPad(p.pad) != layout) continue;
+        SDL_Gamepad* pad = p.pad;
+        switch (button) {
+        case noah::bindings::PAD_SOUTH: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH)) return true; break;
+        case noah::bindings::PAD_EAST: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_EAST)) return true; break;
+        case noah::bindings::PAD_WEST: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_WEST)) return true; break;
+        case noah::bindings::PAD_NORTH: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_NORTH)) return true; break;
+        case noah::bindings::PAD_LEFT_SHOULDER: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) return true; break;
+        case noah::bindings::PAD_RIGHT_SHOULDER: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) return true; break;
+        case noah::bindings::PAD_LEFT_TRIGGER: if (SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > kTrigger) return true; break;
+        case noah::bindings::PAD_RIGHT_TRIGGER: if (SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > kTrigger) return true; break;
+        case noah::bindings::PAD_LEFT_STICK: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK)) return true; break;
+        case noah::bindings::PAD_RIGHT_STICK: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK)) return true; break;
+        case noah::bindings::PAD_START: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_START)) return true; break;
+        case noah::bindings::PAD_BACK: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK)) return true; break;
+        case noah::bindings::PAD_GUIDE: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_GUIDE)) return true; break;
+        case noah::bindings::PAD_MISC1: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_MISC1)) return true; break;
+        case noah::bindings::PAD_RIGHT_PADDLE1: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1)) return true; break;
+        case noah::bindings::PAD_LEFT_PADDLE1: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_PADDLE1)) return true; break;
+        case noah::bindings::PAD_RIGHT_PADDLE2: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2)) return true; break;
+        case noah::bindings::PAD_LEFT_PADDLE2: if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_PADDLE2)) return true; break;
+        case noah::bindings::PAD_DPAD_UP:
+        case noah::bindings::PAD_DPAD_DOWN:
+        case noah::bindings::PAD_DPAD_LEFT:
+        case noah::bindings::PAD_DPAD_RIGHT: {
+            bool up = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP);
+            bool down = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+            bool left = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+            bool right = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+            if (layout == noah::bindings::LAYOUT_WIIMOTE_SIDEWAYS) {
+                bool pUp = up, pDown = down, pLeft = left, pRight = right;
+                if (wiimoteSideSign() > 0) {
+                    up = pLeft; right = pUp; down = pRight; left = pDown;
+                } else {
+                    up = pRight; right = pDown; down = pLeft; left = pUp;
+                }
+            }
+            if (button == noah::bindings::PAD_DPAD_UP && up) return true;
+            if (button == noah::bindings::PAD_DPAD_DOWN && down) return true;
+            if (button == noah::bindings::PAD_DPAD_LEFT && left) return true;
+            if (button == noah::bindings::PAD_DPAD_RIGHT && right) return true;
+            break;
+        }
+        default: break;
+        }
+    }
+#if defined(__linux__) && !defined(__ANDROID__)
+    if (layout == noah::bindings::LAYOUT_WIIMOTE_NUNCHUK) {
+        if (button == noah::bindings::PAD_LEFT_SHOULDER && s_nunchukC) return true;
+        if (button == noah::bindings::PAD_LEFT_TRIGGER && s_nunchukZ) return true;
+    }
+#endif
+    return false;
 }
