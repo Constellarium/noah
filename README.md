@@ -35,20 +35,20 @@ Dependencies:
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
-./build/noah --smoke-test
+./build/NOAH --smoke-test
 ```
 
 ### Windows (MSYS2 / MinGW-w64)
 
 Dependencies:
 - MinGW-w64 GCC (`g++` with C++20) and CMake 3.20+
-- SDL3 development package (`SDL3` — `SDL3.dll` is required alongside `noah.exe` at runtime; MinGW runtime libraries are linked statically)
-- *(Optional)* LGPL FFmpeg shared development package (for example, a `win64-lgpl-shared` build discovered via `pkg-config`; `avcodec-*.dll`, `avformat-*.dll`, `avutil-*.dll`, `swresample-*.dll`, and `swscale-*.dll` are required alongside `noah.exe` at runtime)
+- SDL3 development package (`SDL3` — `SDL3.dll` is required alongside `NOAH.exe` at runtime; MinGW runtime libraries are linked statically)
+- *(Optional)* LGPL FFmpeg shared development package (for example, a `win64-lgpl-shared` build discovered via `pkg-config`; `avcodec-*.dll`, `avformat-*.dll`, `avutil-*.dll`, `swresample-*.dll`, and `swscale-*.dll` are required alongside `NOAH.exe` at runtime)
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-./build/noah.exe --smoke-test
+./build/NOAH.exe --smoke-test
 ```
 
 When cross-compiling from Linux with a standalone FFmpeg package, point `PKG_CONFIG_LIBDIR` at its `lib/pkgconfig` directory and pass `-DCMAKE_EXE_LINKER_FLAGS="-L<ffmpeg>/lib"` to CMake so `pkg-config` and the MinGW linker find the import libraries.
@@ -79,15 +79,15 @@ A tap acts as a left click, and the Back button acts as `Escape`.
 
 ## Running
 
-Place `noah` (Linux) or `noah.exe` and `SDL3.dll` — plus the five FFmpeg DLLs if built with FFmpeg — (Windows) in your *Arcturus* directory alongside `data.pak`, or pass `--data-dir`:
+Place `NOAH` (Linux) or `NOAH.exe` and `SDL3.dll` — plus the five FFmpeg DLLs if built with FFmpeg — (Windows) in your *Arcturus* directory alongside `data.pak`, or pass `--data-dir`:
 
 ```bash
-./noah --data-dir /path/to/Arcturus
+./NOAH --data-dir /path/to/Arcturus
 ```
 
 On Linux, NOAH uses OpenGL 3.3 Core when the GPU supports it and otherwise falls back to OpenGL ES 3.0 (for example on Raspberry Pi 4/5 and other ARM boards). Set `NOAH_GLES=1` to force the OpenGL ES path.
 
-Run `noah --help` for all command-line options (`--fullscreen`, `--windowed`, `--width`, `--height`, `--scale`, `--aspect`, `--ui-scale`, `--filter`, `--vsync`/`--no-vsync`, `--fps`, `--no-sound`, `--no-music`, `--mute`, `--sfx-volume`, `--music-volume`, `--skip-intro`, `--skip-logo`, `--edition`, `--mod`). Press `Alt+Enter` or `F11` at any time to toggle fullscreen.
+Run `NOAH --help` for all command-line options (`--fullscreen`, `--windowed`, `--width`, `--height`, `--scale`, `--aspect`, `--ui-scale`, `--filter`, `--vsync`/`--no-vsync`, `--fps`, `--no-sound`, `--no-music`, `--mute`, `--sfx-volume`, `--music-volume`, `--skip-intro`, `--skip-logo`, `--edition`, `--mod`). Press `Alt+Enter` or `F11` at any time to toggle fullscreen.
 
 ## Debugging
 

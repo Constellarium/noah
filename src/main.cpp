@@ -226,7 +226,7 @@ int main(int argc, char** argv) {
 #if !defined(__SANITIZE_ADDRESS__)
     noah::installCrashHandler();
 #endif
-    noah::logBuildInfo("NOAH 0.2.0");
+    noah::logBuildInfo("NOAH 0.3.5");
     if (!dataDir.empty()) {
         noah::setDataDir(dataDir);
     }

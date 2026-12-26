@@ -23,7 +23,7 @@ ROOT="$(dirname "$HERE")"
 OUT="$HERE/build"
 
 PACKAGE=org.noah.arcturus
-VERSION_NAME=0.2.0
+VERSION_NAME=0.3.5
 VERSION_CODE=1
 MIN_SDK=23        # oldest API level the NDK (r28+) still targets
 TARGET_SDK=35
