@@ -297,7 +297,7 @@ void CArcturusFrame::ChangeState(int state)
             // The 2001 family does not store the ground cursor here
             // nor in case 2.
 #else
-            m_groundCursor = false;
+            m_groundCursor = noah::settings::current().fieldCursor;
 #endif
             CArcturusContext* world = (CArcturusContext*)m_context;
             ((CArcturusView*)GetView())->m_follow = world->m_focus;

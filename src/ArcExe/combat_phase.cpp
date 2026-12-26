@@ -590,35 +590,10 @@ void CArcturusFrame::UpdatePhase()
             zoom += 150.0f;
         else if (g_keyPad->GetButton(9) == 1 || g_keyPad->GetButton(9) == 2)
             zoom -= 150.0f;
-        int mx = g_mouse.GetX();
-        int my = g_mouse.GetY();
-        float look = ((C3dView*)GetView())->GetYaw();
-        if (mx < 3) {
-            offX = sin(DegToRad(look + 270.0f)) * (zoom * 23 / 250);
-            ux = -cos(DegToRad(look + 270.0f)) * (zoom * 23 / 250);
-        } else if (mx >= m_rc->m_width - 3) {
-            offX = sin(DegToRad(look + 90.0f)) * (zoom * 23 / 250);
-            ux = -cos(DegToRad(look + 90.0f)) * (zoom * 23 / 250);
-        }
-        if (my < 3) {
-            panZ = sin(DegToRad(look + 180.0f)) * (zoom * 23 / 250);
-            vx = -cos(DegToRad(look + 180.0f)) * (zoom * 23 / 250);
-        } else if (my >= m_rc->m_height - 3) {
-            panZ = sin(DegToRad(look + 0.0f)) * (zoom * 23 / 250);
-            vx = -cos(DegToRad(look + 0.0f)) * (zoom * 23 / 250);
-        }
-        if (mx > m_rc->m_width * 5 / 12 && mx < m_rc->m_width * 7 / 12) {
-            offX = 0;
-            ux = 0;
-        }
-        if (my > m_rc->m_height * 5 / 12 && my < m_rc->m_height * 7 / 12) {
-            panZ = 0;
-            vx = 0;
-        }
         ((CArcturusView*)GetView())->UpdateBattleAt(
-            (m_game.m_menuActor->m_pos.x + m_game.m_target->m_pos.x) / 2 + panZ + offX,
+            (m_game.m_menuActor->m_pos.x + m_game.m_target->m_pos.x) / 2,
             m_game.m_menuActor->m_pos.y,
-            (m_game.m_menuActor->m_pos.z + m_game.m_target->m_pos.z) / 2 + ux + vx, zoom);
+            (m_game.m_menuActor->m_pos.z + m_game.m_target->m_pos.z) / 2, zoom);
         break;
     }
     case 4:
@@ -628,35 +603,10 @@ void CArcturusFrame::UpdatePhase()
             zoom += 150.0f;
         else if (g_keyPad->GetButton(9) == 1 || g_keyPad->GetButton(9) == 2)
             zoom -= 150.0f;
-        int mx = g_mouse.GetX();
-        int my = g_mouse.GetY();
-        float look = ((C3dView*)GetView())->GetYaw();
-        if (mx < 3) {
-            offX = sin(DegToRad(look + 270.0f)) * (zoom * 23 / 250);
-            ux = -cos(DegToRad(look + 270.0f)) * (zoom * 23 / 250);
-        } else if (mx >= m_rc->m_width - 3) {
-            offX = sin(DegToRad(look + 90.0f)) * (zoom * 23 / 250);
-            ux = -cos(DegToRad(look + 90.0f)) * (zoom * 23 / 250);
-        }
-        if (my < 3) {
-            panZ = sin(DegToRad(look + 180.0f)) * (zoom * 23 / 250);
-            vx = -cos(DegToRad(look + 180.0f)) * (zoom * 23 / 250);
-        } else if (my >= m_rc->m_height - 3) {
-            panZ = sin(DegToRad(look + 0.0f)) * (zoom * 23 / 250);
-            vx = -cos(DegToRad(look + 0.0f)) * (zoom * 23 / 250);
-        }
-        if (mx > m_rc->m_width * 5 / 12 && mx < m_rc->m_width * 7 / 12) {
-            offX = 0;
-            ux = 0;
-        }
-        if (my > m_rc->m_height * 5 / 12 && my < m_rc->m_height * 7 / 12) {
-            panZ = 0;
-            vx = 0;
-        }
         ((CArcturusView*)GetView())->UpdateBattleAt(
-            (m_game.m_menuActor->m_pos.x + m_game.m_target->m_pos.x) / 2 + panZ + offX,
+            (m_game.m_menuActor->m_pos.x + m_game.m_target->m_pos.x) / 2,
             m_game.m_menuActor->m_pos.y,
-            (m_game.m_menuActor->m_pos.z + m_game.m_target->m_pos.z) / 2 + ux + vx, zoom);
+            (m_game.m_menuActor->m_pos.z + m_game.m_target->m_pos.z) / 2, zoom);
         break;
     }
     }

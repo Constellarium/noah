@@ -622,6 +622,7 @@ void UIDiaryTab::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
 
 namespace {
 const char* optionStripBitmap();
+void drawOptionTabs(CRC* rc);
 }
 
 void UIDiaryTab::Draw2d(CRC* rc)
@@ -631,8 +632,10 @@ void UIDiaryTab::Draw2d(CRC* rc)
                1, 0xffffff);
     UITab::Draw2d(rc);
 #if !defined(ARC_FAMILY_2001)
-    if (m_sel == 5)
+    if (m_sel == 5) {
         DrawBitmap(rc, g_uiLeft + 0x9a, g_uiTop + 4, optionStripBitmap(), 1, 0xffffff);
+        drawOptionTabs(rc);
+    }
 #endif
 }
 
@@ -852,10 +855,22 @@ int s_optPage = 0; // 0 General, 1 Display, 2 Controls
 std::vector<UIZoomIcon*> s_optTabs;
 int s_optHover = -1;
 UIGroupBox* s_autoGroup = nullptr;
+UIGroupBox* s_upperGroup = nullptr;
+UIGroupBox* s_wrapGroup = nullptr;
 noah::settings::PanelState s_diaryOptState;
+
+int s_optTabLeft = 0;
+int s_optTabTop = 0;
 
 void ensureOptionTabs() {
     const char* labels[3] = { "General", "Display", "Controls" };
+    // These icons outlive the Diary rebuild that follows a resolution change.
+    if (!s_optTabs.empty() && (s_optTabLeft != g_uiLeft || s_optTabTop != g_uiTop)) {
+        for (UIZoomIcon* icon : s_optTabs) delete icon;
+        s_optTabs.clear();
+    }
+    s_optTabLeft = g_uiLeft;
+    s_optTabTop = g_uiTop;
     while ((int)s_optTabs.size() < 3) {
         UIZoomIcon* icon = new UIZoomIcon;
         int i = (int)s_optTabs.size();
@@ -883,6 +898,15 @@ const char* optionStripBitmap() {
     if (s_optPage == 1) return "UserInterface\\tab2-5.bmp";
     if (s_optPage == 2) return "UserInterface\\tab3-5.bmp";
     return "UserInterface\\tab1-5.bmp";
+}
+
+void drawOptionTabs(CRC* rc) {
+    ensureOptionTabs();
+    for (int i = 0; i < (int)s_optTabs.size(); i++) {
+        if (i == s_optPage) s_optTabs[i]->Select();
+        else s_optTabs[i]->Deselect();
+        s_optTabs[i]->Draw3d(rc);
+    }
 }
 } // namespace
 
@@ -964,15 +988,15 @@ void UIOptionPane::layoutOptionWidgets()
 #if !defined(ARC_FAMILY_2001)
     if (s_optPage == 0)
     {
-        if (m_volume) m_volume->MoveTo(g_uiLeft + 300, g_uiTop + 0x58);
-        if (m_sfxVolume) m_sfxVolume->MoveTo(g_uiLeft + 300, g_uiTop + 0x7c);
-        placeGroup(m_musicGroup, g_uiLeft + 276, g_uiTop + 0x9e);
-        placeGroup(m_sfxGroup, g_uiLeft + 276, g_uiTop + 0xc2);
-    }
-    else if (s_optPage == 1)
-    {
-        if (m_skin) m_skin->MoveTo(g_uiLeft + 0x11f, g_uiTop + 0x50);
-        placeGroup(m_frameGroup, g_uiLeft + 300, g_uiTop + 0x76);
+        if (m_volume) m_volume->MoveTo(g_uiLeft + 300, g_uiTop + 0x32);
+        if (m_sfxVolume) m_sfxVolume->MoveTo(g_uiLeft + 300, g_uiTop + 0x52);
+        placeGroup(m_musicGroup, g_uiLeft + 276, g_uiTop + 0x70);
+        placeGroup(m_sfxGroup, g_uiLeft + 276, g_uiTop + 0x90);
+        placeGroup(s_autoGroup, g_uiLeft + 276, g_uiTop + 0xb0);
+        if (m_skin) m_skin->MoveTo(g_uiLeft + 0x11f, g_uiTop + 0xd2);
+        placeGroup(m_frameGroup, g_uiLeft + 300, g_uiTop + 0xf0);
+        placeGroup(s_upperGroup, g_uiLeft + 276, g_uiTop + 0x110);
+        placeGroup(s_wrapGroup, g_uiLeft + 276, g_uiTop + 0x130);
     }
     else if (m_keys)
     {
@@ -998,25 +1022,29 @@ void UIOptionPane::Draw2d(CRC* rc)
     const int brownR = 0x95, brownG = 0x6d, brownB = 0x36;
     if (s_optPage == 0)
     {
-        rc->DrawString(labelX, g_uiTop + 0x58, noah::strings::get("opt.music_volume", "Volume"), 0, brownR, brownG, brownB);
-        rc->DrawString(labelX, g_uiTop + 0x7c, noah::strings::get("opt.sfx_volume", "SFX Volume"), 0, brownR, brownG, brownB);
-        rc->DrawString(labelX, g_uiTop + 0xa0, noah::strings::get("opt.music", "Music"), 0, brownR, brownG, brownB);
-        rc->DrawString(labelX, g_uiTop + 0xc4, noah::strings::get("opt.sfx", "Sound Effects"), 0, brownR, brownG, brownB);
-        rc->DrawString(labelX, g_uiTop + 0xe8, noah::strings::get("opt.auto_run", "Auto-Run"), 0, brownR, brownG, brownB);
+        rc->DrawString(labelX, g_uiTop + 0x32, noah::strings::get("opt.music_volume", "Volume"), 0, brownR, brownG, brownB);
+        rc->DrawString(labelX, g_uiTop + 0x52, noah::strings::get("opt.sfx_volume", "SFX Volume"), 0, brownR, brownG, brownB);
+        rc->DrawString(labelX, g_uiTop + 0x72, noah::strings::get("opt.music", "Music"), 0, brownR, brownG, brownB);
+        rc->DrawString(labelX, g_uiTop + 0x92, noah::strings::get("opt.sfx", "Sound Effects"), 0, brownR, brownG, brownB);
+        rc->DrawString(labelX, g_uiTop + 0xb2, noah::strings::get("opt.auto_run", "Auto-Run"), 0, brownR, brownG, brownB);
+        rc->DrawString(labelX, g_uiTop + 0xd2, m_labels[1], 0, brownR, brownG, brownB);
+        rc->DrawString(labelX, g_uiTop + 0xf2, m_labels[5], 0, brownR, brownG, brownB);
+        rc->DrawString(labelX, g_uiTop + 0x112, noah::strings::get("opt.uppercase", "Uppercase"), 0, brownR, brownG, brownB);
+        rc->DrawString(labelX, g_uiTop + 0x132, noah::strings::get("opt.word_wrap", "Word Wrap"), 0, brownR, brownG, brownB);
         if (m_volume) m_volume->Draw2d(rc);
         if (m_sfxVolume) m_sfxVolume->Draw2d(rc);
         if (m_musicGroup) m_musicGroup->Draw2d(rc);
         if (m_sfxGroup) m_sfxGroup->Draw2d(rc);
         if (s_autoGroup) s_autoGroup->Draw2d(rc);
+        if (m_skin) m_skin->Draw2d(rc);
+        if (m_frameGroup) m_frameGroup->Draw2d(rc);
+        if (s_upperGroup) s_upperGroup->Draw2d(rc);
+        if (s_wrapGroup) s_wrapGroup->Draw2d(rc);
     }
     else if (s_optPage == 1)
     {
-        rc->DrawString(labelX, g_uiTop + 0x50, m_labels[1], 0, brownR, brownG, brownB);
-        rc->DrawString(labelX, g_uiTop + 0x76, m_labels[5], 0, brownR, brownG, brownB);
-        if (m_skin) m_skin->Draw2d(rc);
-        if (m_frameGroup) m_frameGroup->Draw2d(rc);
         noah::settings::drawPanel2d(rc, s_diaryOptState,
-                                    g_uiLeft + 0x9a, g_uiTop + 0x74,
+                                    g_uiLeft + 0x9a, g_uiTop + 0x32 - 26,
                                     430, 240, false,
                                     noah::settings::PanelTheme::DiaryParchment,
                                     false, true);
@@ -1047,13 +1075,6 @@ void UIOptionPane::Draw3d(CRC* rc)
 {
 #if !defined(ARC_FAMILY_2001)
     layoutOptionWidgets();
-    ensureOptionTabs();
-    for (int i = 0; i < (int)s_optTabs.size(); i++)
-    {
-        if (i == s_optPage) s_optTabs[i]->Select();
-        else s_optTabs[i]->Deselect();
-        s_optTabs[i]->Draw3d(rc);
-    }
 
     if (s_optPage == 0)
     {
@@ -1062,13 +1083,15 @@ void UIOptionPane::Draw3d(CRC* rc)
         if (m_musicGroup) m_musicGroup->Draw3d(rc);
         if (m_sfxGroup) m_sfxGroup->Draw3d(rc);
         if (s_autoGroup) s_autoGroup->Draw3d(rc);
+        if (m_skin) m_skin->Draw3d(rc);
+        if (m_frameGroup) m_frameGroup->Draw3d(rc);
+        if (s_upperGroup) s_upperGroup->Draw3d(rc);
+        if (s_wrapGroup) s_wrapGroup->Draw3d(rc);
     }
     else if (s_optPage == 1)
     {
-        if (m_skin) m_skin->Draw3d(rc);
-        if (m_frameGroup) m_frameGroup->Draw3d(rc);
         noah::settings::drawPanel3d(rc, s_diaryOptState,
-                                    g_uiLeft + 0x9a, g_uiTop + 0x74,
+                                    g_uiLeft + 0x9a, g_uiTop + 0x32 - 26,
                                     430, 240, false,
                                     noah::settings::PanelTheme::DiaryParchment,
                                     false, true);
@@ -1108,10 +1131,12 @@ void UIOptionPane::OnLeftDown()
         if (m_musicGroup) m_musicGroup->OnLeftDown();
         if (m_sfxGroup) m_sfxGroup->OnLeftDown();
         if (s_autoGroup) s_autoGroup->OnLeftDown();
+        if (m_skin) m_skin->OnLeftDown();
+        if (m_frameGroup) m_frameGroup->OnLeftDown();
+        if (s_upperGroup) s_upperGroup->OnLeftDown();
+        if (s_wrapGroup) s_wrapGroup->OnLeftDown();
         return;
     }
-    if (m_skin) m_skin->OnLeftDown();
-    if (m_frameGroup) m_frameGroup->OnLeftDown();
 #endif
 }
 
@@ -1124,9 +1149,6 @@ void UIOptionPane::OnRightDown()
         if (m_sfxVolume) m_sfxVolume->OnRightDown();
         if (m_musicGroup) m_musicGroup->OnRightDown();
         if (m_sfxGroup) m_sfxGroup->OnRightDown();
-    }
-    else if (s_optPage == 1)
-    {
         if (m_skin) m_skin->OnRightDown();
         if (m_frameGroup) m_frameGroup->OnRightDown();
     }
@@ -1145,10 +1167,8 @@ void UIOptionPane::OnHover()
     if (s_optPage == 1)
     {
         noah::settings::updatePanel(s_diaryOptState,
-                                    g_uiLeft + 0x9a, g_uiTop + 0x74,
+                                    g_uiLeft + 0x9a, g_uiTop + 0x32 - 26,
                                     430, 240, false, false, false, true);
-        if (m_skin) m_skin->OnHover();
-        if (m_frameGroup) m_frameGroup->OnHover();
         return;
     }
     if (s_optPage == 0)
@@ -1158,6 +1178,10 @@ void UIOptionPane::OnHover()
         if (m_musicGroup) m_musicGroup->OnHover();
         if (m_sfxGroup) m_sfxGroup->OnHover();
         if (s_autoGroup) s_autoGroup->OnHover();
+        if (m_skin) m_skin->OnHover();
+        if (m_frameGroup) m_frameGroup->OnHover();
+        if (s_upperGroup) s_upperGroup->OnHover();
+        if (s_wrapGroup) s_wrapGroup->OnHover();
         return;
     }
     if (noah::bindings::controlsDeviceTab() == 0 && m_keys)
@@ -1249,12 +1273,12 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
             m_musicGroup->AddChild(rOff);
         }
         m_frameGroup = new UIGroupBox;
-        m_frameGroup->Setup(g_uiLeft + 300, g_uiTop + 0xfa, 0x122, 0x14);
+        m_frameGroup->Setup(g_uiLeft + 300, g_uiTop + 0xf0, 0x122, 0x14);
         AddChild(m_frameGroup);
         for (i = 0; i < 5; i++)
         {
             UIRadioBtn* radio = new UIRadioBtn;
-            radio->Setup(g_uiLeft + 0x118 + i * 0x3c, g_uiTop + 0xfc,
+            radio->Setup(g_uiLeft + 0x118 + i * 0x3c, g_uiTop + 0xf2,
                          frames[i], i, 0);
             m_frameGroup->AddChild(radio);
         }
@@ -1283,6 +1307,34 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
             s_autoGroup->AddChild(rOff);
         }
         s_autoGroup->Select(noah::settings::current().autoRun ? 0 : 1);
+        s_upperGroup = new UIGroupBox;
+        s_upperGroup->Setup(g_uiLeft + 276, g_uiTop + 0x110, 150, 0x14);
+        AddChild(s_upperGroup);
+        {
+            UIRadioBtn* rOn = new UIRadioBtn;
+            rOn->Setup(g_uiLeft + 0x118, g_uiTop + 0x112,
+                       const_cast<char*>(noah::strings::get("val.on", "On")), 0, 0);
+            s_upperGroup->AddChild(rOn);
+            UIRadioBtn* rOff = new UIRadioBtn;
+            rOff->Setup(g_uiLeft + 0x168, g_uiTop + 0x112,
+                        const_cast<char*>(noah::strings::get("val.off", "Off")), 1, 0);
+            s_upperGroup->AddChild(rOff);
+        }
+        s_upperGroup->Select(noah::settings::current().scriptUppercase ? 0 : 1);
+        s_wrapGroup = new UIGroupBox;
+        s_wrapGroup->Setup(g_uiLeft + 276, g_uiTop + 0x130, 150, 0x14);
+        AddChild(s_wrapGroup);
+        {
+            UIRadioBtn* rOn = new UIRadioBtn;
+            rOn->Setup(g_uiLeft + 0x118, g_uiTop + 0x132,
+                       const_cast<char*>(noah::strings::get("val.on", "On")), 0, 0);
+            s_wrapGroup->AddChild(rOn);
+            UIRadioBtn* rOff = new UIRadioBtn;
+            rOff->Setup(g_uiLeft + 0x168, g_uiTop + 0x132,
+                        const_cast<char*>(noah::strings::get("val.off", "Off")), 1, 0);
+            s_wrapGroup->AddChild(rOff);
+        }
+        s_wrapGroup->Select(noah::settings::current().wordWrapLookahead ? 0 : 1);
         break;
     case 0xE:
         break;
@@ -1316,6 +1368,16 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
         if (s_autoGroup && s_autoGroup == sender)
         {
             noah::settings::current().autoRun = (s_autoGroup->Get() == 0);
+            noah::settings::save();
+        }
+        if (s_upperGroup && s_upperGroup == sender)
+        {
+            noah::settings::current().scriptUppercase = (s_upperGroup->Get() == 0);
+            noah::settings::save();
+        }
+        if (s_wrapGroup && s_wrapGroup == sender)
+        {
+            noah::settings::current().wordWrapLookahead = (s_wrapGroup->Get() == 0);
             noah::settings::save();
         }
         if (m_skin == sender)
@@ -1418,12 +1480,12 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
             m_musicGroup->AddChild(rOff);
         }
         m_frameGroup = new UIGroupBox;
-        m_frameGroup->Setup(g_uiLeft + 300, g_uiTop + 0xfa, 0x122, 0x14);
+        m_frameGroup->Setup(g_uiLeft + 300, g_uiTop + 0xf0, 0x122, 0x14);
         AddChild(m_frameGroup);
         for (i = 0; i < 5; i++)
         {
             UIRadioBtn* radio = new UIRadioBtn;
-            radio->Setup(g_uiLeft + 0x118 + i * 0x3c, g_uiTop + 0xfc,
+            radio->Setup(g_uiLeft + 0x118 + i * 0x3c, g_uiTop + 0xf2,
                          m_frames[i], i, 0);
             m_frameGroup->AddChild(radio);
         }
@@ -1454,6 +1516,34 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
             s_autoGroup->AddChild(rOff);
         }
         s_autoGroup->Select(noah::settings::current().autoRun ? 0 : 1);
+        s_upperGroup = new UIGroupBox;
+        s_upperGroup->Setup(g_uiLeft + 276, g_uiTop + 0x110, 150, 0x14);
+        AddChild(s_upperGroup);
+        {
+            UIRadioBtn* rOn = new UIRadioBtn;
+            rOn->Setup(g_uiLeft + 0x118, g_uiTop + 0x112,
+                       const_cast<char*>(noah::strings::get("val.on", "On")), 0, 0);
+            s_upperGroup->AddChild(rOn);
+            UIRadioBtn* rOff = new UIRadioBtn;
+            rOff->Setup(g_uiLeft + 0x168, g_uiTop + 0x112,
+                        const_cast<char*>(noah::strings::get("val.off", "Off")), 1, 0);
+            s_upperGroup->AddChild(rOff);
+        }
+        s_upperGroup->Select(noah::settings::current().scriptUppercase ? 0 : 1);
+        s_wrapGroup = new UIGroupBox;
+        s_wrapGroup->Setup(g_uiLeft + 276, g_uiTop + 0x130, 150, 0x14);
+        AddChild(s_wrapGroup);
+        {
+            UIRadioBtn* rOn = new UIRadioBtn;
+            rOn->Setup(g_uiLeft + 0x118, g_uiTop + 0x132,
+                       const_cast<char*>(noah::strings::get("val.on", "On")), 0, 0);
+            s_wrapGroup->AddChild(rOn);
+            UIRadioBtn* rOff = new UIRadioBtn;
+            rOff->Setup(g_uiLeft + 0x168, g_uiTop + 0x132,
+                        const_cast<char*>(noah::strings::get("val.off", "Off")), 1, 0);
+            s_wrapGroup->AddChild(rOff);
+        }
+        s_wrapGroup->Select(noah::settings::current().wordWrapLookahead ? 0 : 1);
         break;
     case 0xE:
         break;
@@ -1490,6 +1580,16 @@ void UIOptionPane::Notify(UIObject* sender, int code, intptr_t a, intptr_t b)
         if (s_autoGroup && s_autoGroup == sender)
         {
             noah::settings::current().autoRun = (s_autoGroup->Get() == 0);
+            noah::settings::save();
+        }
+        if (s_upperGroup && s_upperGroup == sender)
+        {
+            noah::settings::current().scriptUppercase = (s_upperGroup->Get() == 0);
+            noah::settings::save();
+        }
+        if (s_wrapGroup && s_wrapGroup == sender)
+        {
+            noah::settings::current().wordWrapLookahead = (s_wrapGroup->Get() == 0);
             noah::settings::save();
         }
         if (m_skin == sender)

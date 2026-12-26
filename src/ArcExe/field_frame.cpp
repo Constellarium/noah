@@ -249,7 +249,17 @@ void CArcturusFrame::UpdateChoice()
             || g_keyPad->GetButton(5) == KEY_PRESSED
             || (g_mouse.GetLeftButton() == 1 && s_choiceHover))
         {
+            // Reset forgets that the buttons are down, so a click still held
+            // would read as a new press next frame and close the message.
+            int leftDown = g_mouse.m_down[0];
+            int rightDown = g_mouse.m_down[1];
             g_mouse.Reset();
+            g_mouse.m_down[0] = leftDown;
+            g_mouse.m_down[1] = rightDown;
+            if (g_keyPad->GetButton(4) == KEY_PRESSED)
+                g_keyPad->Consume(4);
+            if (g_keyPad->GetButton(5) == KEY_PRESSED)
+                g_keyPad->Consume(5);
             if (m_messageState == 0)
                 GetWorld()->m_focus->Message(0, 0xD, 0, 0, 0);
             m_choiceCount = 0;
@@ -514,6 +524,14 @@ void CArcturusFrame::UpdateField()
     static float s_fieldCursorX;
     static float s_fieldCursorZ;
     GroundCursor(&s_fieldCursorX, &s_fieldCursorZ);
+#else
+    m_groundCursor = noah::settings::current().fieldCursor;
+    if (m_groundCursor)
+    {
+        static float s_fieldCursorX;
+        static float s_fieldCursorZ;
+        GroundCursor(&s_fieldCursorX, &s_fieldCursorZ);
+    }
 #endif
     }
     if (noah::settings::redrawingBackground || WaitFrame())

@@ -464,7 +464,7 @@ static void runSettingsOverlay(CRC* rc) {
     OverlayBackgroundKey backgroundKey = overlayBackgroundKey();
 
     noah::settings::PanelState state;
-    const int pw = 460, ph = 360;
+    const int pw = 460, ph = 380;
     while (!g_quit) {
         WaitFrame();
         if (g_quit || noah::settings::consumeOverlayToggle()) {

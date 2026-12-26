@@ -34,6 +34,7 @@ struct Settings {
     int         sfxVolume    = 100;
     int         musicVolume  = 100;
     bool        fogEnabled   = true;
+    bool        fieldCursor  = false;
     bool        scriptUppercase = true;
     bool        wordWrapLookahead = true;
     bool        autoRun = true;

@@ -20,6 +20,10 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <vector>
+#if defined(__linux__)
+#include <dirent.h>
+#endif
 #include <unordered_map>
 
 namespace noah {
@@ -48,6 +52,7 @@ constexpr ResPreset kRes4x3[] = {
 constexpr int kNumRes4x3 = static_cast<int>(sizeof(kRes4x3) / sizeof(kRes4x3[0]));
 
 constexpr ResPreset kRes16x9[] = {
+    { 960,  540  },
     { 1280, 720  },
     { 1600, 900  },
     { 1920, 1080 },
@@ -245,6 +250,8 @@ void load() {
             s_settings.musicVolume = std::clamp(std::atoi(v.c_str()), 0, 100);
         } else if (k == "fog") {
             s_settings.fogEnabled = parseBool(v, s_settings.fogEnabled);
+        } else if (k == "field_cursor") {
+            s_settings.fieldCursor = parseBool(v, s_settings.fieldCursor);
         } else if (k == "uppercase") {
             s_settings.scriptUppercase = parseBool(v, s_settings.scriptUppercase);
         } else if (k == "word_wrap") {
@@ -286,6 +293,7 @@ void save() {
         "show_fps = %s\n"
         "fps = %d\n"
         "fog = %s\n"
+        "field_cursor = %s\n"
         "uppercase = %s\n"
         "word_wrap = %s\n"
         "auto_run = %s\n"
@@ -307,6 +315,7 @@ void save() {
         s_settings.showFps ? "true" : "false",
         s_settings.fps,
         s_settings.fogEnabled ? "true" : "false",
+        s_settings.fieldCursor ? "true" : "false",
         s_settings.scriptUppercase ? "true" : "false",
         s_settings.wordWrapLookahead ? "true" : "false",
         s_settings.autoRun ? "true" : "false",
@@ -326,6 +335,17 @@ int getDisplayCount() {
     return count > 0 ? count : 1;
 }
 
+// Left to right, then top to bottom, so the number matches the desktop order.
+void orderDisplays(SDL_DisplayID* ids, int count) {
+    std::sort(ids, ids + count, [](SDL_DisplayID a, SDL_DisplayID b) {
+        SDL_Rect ba{}, bb{};
+        SDL_GetDisplayBounds(a, &ba);
+        SDL_GetDisplayBounds(b, &bb);
+        if (ba.x != bb.x) return ba.x < bb.x;
+        return ba.y < bb.y;
+    });
+}
+
 SDL_DisplayID getDisplayIdAt(int index) {
     int count = 0;
     SDL_DisplayID* ids = SDL_GetDisplays(&count);
@@ -338,6 +358,73 @@ SDL_DisplayID getDisplayIdAt(int index) {
     return res;
 }
 
+int desktopNumber(SDL_DisplayID* ids, int count, int index) {
+    SDL_DisplayID id = ids[index];
+    orderDisplays(ids, count);
+    for (int i = 0; i < count; i++) {
+        if (ids[i] == id) return i + 1;
+    }
+    return index + 1;
+}
+
+std::string trimDisplayName(std::string s) {
+    while (!s.empty() && (s.back() == ' ' || s.back() == '\n' || s.back() == '\r')) s.pop_back();
+    size_t i = 0;
+    while (i < s.size() && s[i] == ' ') i++;
+    return s.substr(i);
+}
+
+#if defined(__linux__)
+void collectEdidModels(std::vector<std::string>& models) {
+    DIR* dir = opendir("/sys/class/drm");
+    if (!dir) return;
+    while (dirent* ent = readdir(dir)) {
+        if (ent->d_name[0] == '.') continue;
+        std::string path = std::string("/sys/class/drm/") + ent->d_name + "/edid";
+        FILE* f = std::fopen(path.c_str(), "rb");
+        if (!f) continue;
+        unsigned char edid[128];
+        size_t n = std::fread(edid, 1, sizeof(edid), f);
+        std::fclose(f);
+        if (n < sizeof(edid)) continue;
+        for (int d = 0; d < 4; d++) {
+            const unsigned char* b = edid + 54 + d * 18;
+            if (b[0] || b[1] || b[3] != 0xfc) continue;
+            std::string model(reinterpret_cast<const char*>(b + 5), 13);
+            size_t cut = model.find('\n');
+            if (cut != std::string::npos) model.resize(cut);
+            model = trimDisplayName(model);
+            if (!model.empty()) models.push_back(model);
+        }
+    }
+    closedir(dir);
+}
+#endif
+
+std::string displayModel(const char* name) {
+    std::string full = trimDisplayName(name);
+    // SDL on X11 appends the diagonal size, as in 28".
+    if (full.size() > 2 && full.back() == '"') {
+        size_t q = full.size() - 1;
+        size_t d = q;
+        while (d > 0 && full[d - 1] >= '0' && full[d - 1] <= '9') d--;
+        if (d < q && d > 0 && full[d - 1] == ' ') full = trimDisplayName(full.substr(0, d - 1));
+    }
+#if defined(__linux__)
+    std::vector<std::string> models;
+    collectEdidModels(models);
+    std::string best;
+    for (const std::string& model : models) {
+        if (model.size() > full.size() || model.size() <= best.size()) continue;
+        if (full.compare(full.size() - model.size(), model.size(), model) != 0) continue;
+        if (full.size() != model.size() && full[full.size() - model.size() - 1] != ' ') continue;
+        best = model;
+    }
+    if (!best.empty()) return best;
+#endif
+    return full;
+}
+
 std::string formatDisplayLabel(int index) {
     int count = 0;
     SDL_DisplayID* ids = SDL_GetDisplays(&count);
@@ -347,13 +434,15 @@ std::string formatDisplayLabel(int index) {
     }
     int clamped = std::clamp(index, 0, count - 1);
     SDL_DisplayID id = ids[clamped];
+    int number = desktopNumber(ids, count, clamped);
     SDL_free(ids);
-    char buf[64];
-    if (const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(id)) {
-        std::snprintf(buf, sizeof(buf), "%d: %dx%d", clamped + 1, mode->w, mode->h);
-    } else {
-        std::snprintf(buf, sizeof(buf), "%d", clamped + 1);
-    }
+    char buf[128];
+    const char* name = SDL_GetDisplayName(id);
+    std::string model = (name && name[0]) ? displayModel(name) : std::string();
+    if (!model.empty())
+        std::snprintf(buf, sizeof(buf), "%d: %s", number, model.c_str());
+    else
+        std::snprintf(buf, sizeof(buf), "%d", number);
     return buf;
 }
 
@@ -451,7 +540,7 @@ void computeLogicalResolution(int vw, int vh, int& lw, int& lh) {
 
 namespace {
 
-constexpr int kDisplayRows = 13;
+constexpr int kDisplayRows = 14;
 constexpr int kAudioRows   = 4;
 constexpr int kTotalAudioRows = kDisplayRows + kAudioRows;
 
@@ -536,6 +625,9 @@ void stepRow(int row, int delta) {
     case 9: // Fog
         s.fogEnabled = !s.fogEnabled;
         break;
+    case 17: // Field cursor squares
+        s.fieldCursor = !s.fieldCursor;
+        break;
     case 10: // Uppercase
         s.scriptUppercase = !s.scriptUppercase;
         break;
@@ -565,7 +657,6 @@ void stepRow(int row, int delta) {
 }
 
 const char* rowLabel(int row, int optionRows) {
-    if (row >= optionRows) return strings::get("opt.back", "Back");
     switch (row) {
     case 0:  return strings::get("opt.display_mode",   "Display Mode");
     case 1:  return strings::get("opt.monitor",        "Monitor");
@@ -577,6 +668,7 @@ const char* rowLabel(int row, int optionRows) {
     case 7:  return strings::get("opt.spr_filtering",  "Sprite Filtering");
     case 8:  return strings::get("opt.show_fps",       "Show FPS");
     case 9:  return strings::get("opt.fog",            "Fog");
+    case 17: return strings::get("opt.field_cursor",   "Cursor Squares");
     case 10: return strings::get("opt.uppercase",      "Uppercase");
     case 11: return strings::get("opt.word_wrap",      "Word Wrap");
     case 12: return strings::get("opt.auto_run",       "Auto-Run");
@@ -617,7 +709,7 @@ enum class RowKind { Radio2, ScaleMulti, Stepper, RopeSlider };
 
 RowKind rowKind(int row) {
     switch (row) {
-    case 0: case 2: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 15:
+    case 0: case 2: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 15: case 17:
         return RowKind::Radio2;
     case 4:
         return RowKind::ScaleMulti;
@@ -665,6 +757,11 @@ void radio2Labels(int row, const char*& a, const char*& b, int& active) {
         a = strings::get("val.on", "On");
         b = strings::get("val.off", "Off");
         active = s.fogEnabled ? 0 : 1;
+        break;
+    case 17:
+        a = strings::get("val.on", "On");
+        b = strings::get("val.off", "Off");
+        active = s.fieldCursor ? 0 : 1;
         break;
     case 10:
         a = strings::get("val.on", "On");
@@ -740,6 +837,10 @@ void setRadio2(int row, int choice) {
         if (s.fogEnabled == (choice == 0)) return;
         s.fogEnabled = (choice == 0);
         break;
+    case 17:
+        if (s.fieldCursor == (choice == 0)) return;
+        s.fieldCursor = (choice == 0);
+        break;
     case 10:
         if (s.scriptUppercase == (choice == 0)) return;
         s.scriptUppercase = (choice == 0);
@@ -802,7 +903,16 @@ struct PanelLayout {
 
 
 int sourceRow(const PanelLayout& L, int visual) {
-    if (L.hideAutoRun && visual >= 12 && visual < L.optionRows) return visual + 1;
+    // Diary Display: Resolution before Aspect Ratio, Cursor Squares above Fog, Show FPS last.
+    static const int diary[] = {0, 1, 3, 2, 4, 5, 6, 7, 17, 9, 8};
+    // Tab and title follow the Diary: General rows, then Display, Show FPS last.
+    static const int full[] = {16, 14, 15, 13, 12, 10, 11, 0, 1, 3, 2, 4, 5, 6, 7, 17, 9, 8};
+    if (visual < 0) return visual;
+    if (L.hideAutoRun) {
+        if (visual < (int)(sizeof(diary) / sizeof(diary[0]))) return diary[visual];
+        return visual;
+    }
+    if (visual < (int)(sizeof(full) / sizeof(full[0]))) return full[visual];
     return visual;
 }
 
@@ -810,7 +920,7 @@ PanelLayout computeLayout(int x, int y, int w, bool showBack, bool includeAudio,
     PanelLayout L{};
     L.optionRows   = includeAudio ? kTotalAudioRows : kDisplayRows;
     L.hideAutoRun = hideAutoRun;
-    if (hideAutoRun && L.optionRows > 12) L.optionRows -= 1;
+    if (hideAutoRun) L.optionRows = 11;
     L.totalRows    = showBack ? (L.optionRows + 1) : L.optionRows;
     L.rowH         = 18;
     L.startY       = y + 26;
