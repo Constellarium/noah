@@ -1,6 +1,6 @@
 # NOAH — Noah Overhaul Arcturus Hub
 
-**NOAH** is a native modern port and modding platform for Arcturus: The Curse and Loss of Divinity, made as a drop-in replacement.
+**NOAH** is a native modern port and modding platform for Arcturus: The Curse and Loss of Divinity, made as a universal drop-in replacement, and as a platform for mods.
 
 This repository **does not ship any game assets**. Your own copy of Arcturus is required.
 
