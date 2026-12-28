@@ -196,6 +196,7 @@ jobs:
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           shopt -s nullglob
           files=(dist/*.AppImage dist/*.zip dist/ffmpeg-7.0.0.tar.xz dist/COPYING.LGPLv2.1 dist/FFMPEG-NOTICE.txt)
