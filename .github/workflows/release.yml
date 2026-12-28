@@ -34,6 +34,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build pkg-config libgl-dev libegl-dev \
             libwayland-dev libxkbcommon-dev libdecor-0-dev libdrm-dev libgbm-dev \
+            libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxfixes-dev \
+            libxss-dev libxtst-dev \
             libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev \
             libibus-1.0-dev nasm curl file
 
