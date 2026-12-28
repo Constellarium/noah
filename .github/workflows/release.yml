@@ -122,7 +122,8 @@ jobs:
           tar -xJf /tmp/ffmpeg.tar.xz -C /tmp
           cd /tmp/ffmpeg-7.0
           ./configure --prefix=/tmp/ffmpeg-win --enable-cross-compile \
-            --cross-prefix=x86_64-w64-mingw32- --target-os=mingw32 --arch=x86_64 \
+            --cross-prefix=x86_64-w64-mingw32- --cc=x86_64-w64-mingw32-gcc-win32 \
+            --target-os=mingw32 --arch=x86_64 \
             --enable-shared --disable-static --disable-programs --disable-doc \
             --disable-avdevice --disable-avfilter --disable-network \
             --disable-gpl --disable-nonfree --disable-everything \
