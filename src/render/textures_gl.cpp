@@ -19,6 +19,8 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include "platform/edition.h"
+#include <strings.h>
 
 CTextureMgr    g_textures;
 extern DWORD g_staleTime;
@@ -58,8 +60,66 @@ static inline IDirect3DTexture2* glToPtr(GLuint t) {
     return reinterpret_cast<IDirect3DTexture2*>(static_cast<uintptr_t>(t));
 }
 
+// Jewel Case, Limited Edition and China keep the Korean folder names.
+// NOAH is built from the Japan DVD code, which asks for the romanised ones.
+static std::string koreanFolderName(const char* name) {
+    if (noah::edition() != noah::Edition::Korean && !noah::editionChina())
+        return name;
+    static const struct { const char* roman; const char* korean; } folders[] = {
+        {"middle_hingagu\\", "\xc1\xdf\xbb\xea\xc3\xfe\xc1\xfd\xbe\xc8\xb0\xa1\xb1\xb8\\"},
+        {"naarsirizzfu\\", "\xb3\xaa\xc6\xc8\xbd\xc3\xb8\xae\xc1\xee\xc7\xb3\\"},
+        {"high_hingagu\\", "\xb0\xed\xb1\xde\xc1\xfd\xbe\xc8\xb0\xa1\xb1\xb8\\"},
+        {"_dtl_dtl_1\\", "\xb2\xde\xc6\xb2\xb2\xde\xc6\xb2_1\\"},
+        {"_dtl_dtl_4\\", "\xb2\xde\xc6\xb2\xb2\xde\xc6\xb2_4\\"},
+        {"_dtl_dtl_8\\", "\xb2\xde\xc6\xb2\xb2\xde\xc6\xb2_8\\"},
+        {"ragnie_hin\\", "\xb6\xf3\xb1\xd7\xb4\xcf\xc1\xfd\xbe\xc8\\"},
+        {"kongkk_hin\\", "\xb0\xf8\xc8\xad\xb1\xb9\xc1\xfd\xbe\xc8\\"},
+        {"snripozz\\", "\xbd\xc2\xb8\xae\xc6\xf7\xc1\xee\\"},
+        {"spsumovn\\", "\xc6\xaf\xbc\xf6\xb5\xbf\xc0\xdb\\"},
+        {"kidm_hin\\", "\xbf\xd5\xb1\xb9\xc1\xfd\xbe\xc8\\"},
+        {"jekk_hin\\", "\xc1\xa6\xb1\xb9\xc1\xfd\xbe\xc8\\"},
+        {"_arkeden\\", "\xb9\xe6\xc1\xd6\xbf\xa1\xb5\xa7\\"},
+        {"japdahan\\", "\xc0\xe2\xb4\xd9\xc7\xd1\xb0\xcd\\"},
+        {"cityfu\\", "\xb5\xb5\xbd\xc3\xc7\xb3\\"},
+        {"dowtfu\\", "\xb5\xbf\xb9\xb0\xc7\xb3\\"},
+        {"sikofu\\", "\xbd\xc3\xb0\xf1\xc7\xb3\\"},
+        {"rggofu\\", "\xc1\xbe\xb1\xb3\xc7\xb3\\"},
+        {"mirefu\\", "\xb9\xcc\xb7\xa1\xc7\xb3\\"},
+        {"monstr\\", "\xb8\xf3\xbd\xba\xc5\xcd\\"},
+        {"unwtbr\\", "\xb1\xab\xb9\xb0\xc7\xfc\\"},
+        {"ingnbr\\", "\xc0\xce\xb0\xa3\xc7\xfc\\"},
+        {"move_4\\", "\xc0\xcc\xb5\xbf_4\\"},
+        {"move_8\\", "\xc0\xcc\xb5\xbf_8\\"},
+        {"suport\\", "\xc1\xb6\xbf\xac\xb1\xde\\"},
+        {"juyeon\\", "\xc1\xd6\xbf\xac\xb1\xde\\"},
+        {"basebr\\", "\xb1\xe2\xba\xbb\xc7\xfc\\"},
+        {"spsuhy\\", "\xc6\xaf\xbc\xf6\xc7\xfc\\"},
+        {"kongkk\\", "\xb0\xf8\xc8\xad\xb1\xb9\\"},
+        {"visual\\", "\xba\xf1\xc1\xd6\xbe\xf3\\"},
+        {"bahara\\", "\xb9\xd9\xc7\xcf\xb6\xf3\\"},
+        {"charic\\", "\xc4\xb3\xb8\xaf\xc5\xcd\\"},
+        {"koyo\\", "\xb0\xf8\xbf\xeb\\"},
+        {"jutu\\", "\xc0\xfc\xc5\xf5\\"},
+        {"fild\\", "\xc7\xca\xb5\xe5\\"},
+        {"sofm\\", "\xbc\xd2\xc7\xb0\\"},
+        {"kidm\\", "\xbf\xd5\xb1\xb9\\"},
+        {"wate\\", "\xbf\xf6\xc5\xcd\\"},
+        {"imsi\\", "\xc0\xd3\xbd\xc3\\"},
+        {"jekk\\", "\xc1\xa6\xb1\xb9\\"},
+        {"wood\\", "\xb3\xaa\xb9\xab\\"},
+    };
+    for (const auto& folder : folders) {
+        size_t n = strlen(folder.roman);
+        if (strncasecmp(name, folder.roman, n) == 0)
+            return std::string(folder.korean) + (name + n);
+    }
+    return name;
+}
+
 static bool openTextureFile(CDataFile& f, const char* name) {
     if (!name || !*name) return false;
+    std::string mapped = koreanFolderName(name);
+    name = mapped.c_str();
     SetCurrentDir(g_texturePath);
     if (f.Open(name, 0)) return true;
     std::string withData = std::string("data\\texture\\") + name;

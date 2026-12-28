@@ -12,6 +12,7 @@
 #include "App.h"
 #include "Tokenizer.h"
 #include "DataFile.h"
+#include "platform/edition.h"
 #include "Magic.h"
 #include "Skill.h"
 #include "Monster.h"
@@ -110,6 +111,7 @@ int CMonsterMgr::Load(const char* name)
 #if !defined(ARC_FAMILY_2001)
     // The list file names, as in the magic loader: cut after the first
     // '.' and append "kr" and "jp".
+    if (!noah::editionKorean()) {
     strcpy(fname[0], name);
     strcpy(fname[1], name);
     const char* suffix = strchr(name, '.');
@@ -122,9 +124,9 @@ int CMonsterMgr::Load(const char* name)
         // China uses "ch".
         strcat(fname[1], "ch");
 #else
-        strcat(fname[1], "jp");
-#endif
+        strcat(fname[1], noah::editionChina() ? "ch" : "jp");
     }
+#endif
 
     int which;
     for (which = 0; which < 2; which++)
@@ -158,6 +160,7 @@ int CMonsterMgr::Load(const char* name)
         {
             listOk = 0;
         }
+    }
     }
 #endif
 

@@ -1,6 +1,7 @@
 #include "platform/platform.h"
 
 #include <SDL3/SDL.h>
+#include "noah_icon_png.h"
 #include "render/gl_loader.h"
 #include <cstdio>
 #include <vector>
@@ -86,6 +87,12 @@ bool Platform::Init(const WindowConfig& config)
     m_glContext = ctx;
 
     SDL_GL_MakeCurrent(m_window, ctx);
+    if (SDL_IOStream* io = SDL_IOFromConstMem(noah_icon_png, noah_icon_png_size)) {
+        if (SDL_Surface* icon = SDL_LoadPNG_IO(io, true)) {
+            SDL_SetWindowIcon(m_window, icon);
+            SDL_DestroySurface(icon);
+        }
+    }
     if (!noah::gl::loadFunctions()) {
         std::fprintf(stderr, "NOAH: failed to load OpenGL functions\n");
         Shutdown();

@@ -6,6 +6,7 @@
 #include <strstream>
 #include "App.h"
 #include "DataFile.h"
+#include "platform/edition.h"
 // RotP builds this file with its own precompiled header ending here (see
 // the build flags line); the other releases use /Yu against the stand-in
 // header, which ignores the pragma.
@@ -108,6 +109,7 @@ bool CTextRes::Load(const char* name)
     file.Close();
     fileText[bytes] = 0;
 
+    if (!noah::editionKorean()) {
     // The phrase file names: cut after the first '.' and append "kr" and
     // "jp", so shop.txt gives shop.kr and shop.jp. A dot in a folder
     // name is found first, so such names get the wrong phrase files.
@@ -124,7 +126,7 @@ bool CTextRes::Load(const char* name)
         // China uses "ch".
         strcat(phraseFile[1], "ch");
 #else
-        strcat(phraseFile[1], "jp");
+        strcat(phraseFile[1], noah::editionChina() ? "ch" : "jp");
 #endif
     }
 
@@ -166,6 +168,10 @@ bool CTextRes::Load(const char* name)
         {
             doTranslate = 0;
         }
+    }
+
+    } else {
+        doTranslate = 0;
     }
 
     char* chr;      // walks the main file's line

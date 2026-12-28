@@ -31,8 +31,8 @@ struct Settings {
     int         fps          = 60;
     bool        soundEnabled = true;
     bool        musicEnabled = true;
-    int         sfxVolume    = 100;
-    int         musicVolume  = 100;
+    int         sfxVolume    = 70;
+    int         musicVolume  = 70;
     bool        fogEnabled   = true;
     bool        fieldCursor  = false;
     bool        scriptUppercase = true;

@@ -24,6 +24,7 @@
 // CMacroActor's vtable; the triple after its floats belongs to
 // macro_frame, as its 5.0 double follows it.
 #include "ResMgr.h"
+#include "3dContext.h"
 
 // The data-error text, in Korean (EUC-KR): "Bad action number: name %s,
 // action count %d, requested action number %d". The binary keeps four
@@ -263,6 +264,19 @@ void CMacroActor::Message(CActor* sender, int msg, intptr_t a, intptr_t b, intpt
 
     switch (msg)
     {
+    case 3:
+        // A cutscene warp without a height uses the ground under the actor,
+        // not the placement lift onto nearby model tops.
+        if (c == -1)
+        {
+            m_pos.x = (float)a;
+            m_pos.z = (float)b;
+            m_groundY = GetWorld()->GetGroundHeight(&m_pos);
+            m_pos.y = m_groundY;
+            break;
+        }
+        CArcturusActor::Message(sender, msg, a, b, c);
+        break;
     case 6:
         if (m_lookMode == 1)
         {

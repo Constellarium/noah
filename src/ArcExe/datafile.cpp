@@ -45,7 +45,8 @@ int CDataFile::Open(const char* name, int mode)
         if (strcmp(g_currentDir, g_basePath)) {
             if (*name != '\\') {
                 char* sub = strstr(g_currentDir, g_basePath);
-                strcat(path, sub + strlen(g_basePath));
+                if (sub)
+                    strcat(path, sub + strlen(g_basePath));
             }
             strcat(path, name);
         } else

@@ -13,6 +13,7 @@
 #include "Input.h"
 #include "ResMgr.h"
 #include "platform/settings.h"
+#include "platform/edition.h"
 #include "platform/bindings.h"
 #include "platform/actions.h"
 #include "platform/dialogue_history.h"
@@ -45,7 +46,10 @@ WORD* g_pixels = nullptr;
 int   g_pitch  = 640;
 
 int  g_charWidths[128] = {0};
-BYTE g_glyphs2[0x7389A8] = {0};
+BYTE g_glyphs2[0x76FA88] = {0};
+BYTE g_glyphsHanja[0x182A60] = {0};
+BYTE g_glyphsArcfont[0xB9E38] = {0};
+BYTE g_glyphsJamo[0x75B4] = {0};
 BYTE g_glyphs1[0x8700]   = {0};
 
 int   g_fogMode    = 0;
@@ -183,7 +187,27 @@ void __fastcall LoadDoubleByteFont(const char* name) {
         std::fprintf(stderr, "[NOAH] Warning: could not open double-byte font '%s'\n", name ? name : "");
         return;
     }
-    file.Read(g_glyphs2, sizeof(g_glyphs2));
+    if (noah::editionKorean()) {
+        file.Read(g_glyphsArcfont, sizeof(g_glyphsArcfont));
+        file.Close();
+        CDataFile jamo;
+        if (jamo.Open("font\\jamo.fnt", 0)) {
+            jamo.Read(g_glyphsJamo, sizeof(g_glyphsJamo));
+            jamo.Close();
+        }
+        return;
+    }
+    file.Read(g_glyphs2, noah::editionChina() ? 0x76FA88 : 0x7389A8);
+    file.Close();
+}
+
+void __fastcall LoadHanjaFont(const char* name) {
+    CDataFile file;
+    if (!file.Open(name, 0)) {
+        std::fprintf(stderr, "[NOAH] Warning: could not open hanja font '%s'\n", name ? name : "");
+        return;
+    }
+    file.Read(g_glyphsHanja, sizeof(g_glyphsHanja));
     file.Close();
 }
 
@@ -205,7 +229,7 @@ int __fastcall GetStringWidth(const char* text) {
         BYTE c = static_cast<BYTE>(*text++);
         if (c & 0x80) {
             if (*text) text++;
-            w += 15;
+            w += (noah::editionKorean() || noah::editionChina()) ? 17 : 15;
         } else if (c == '&') {
             if (*text) text++;
         } else {
@@ -804,6 +828,9 @@ void CRC::DrawAct2(int x, int y, CActRes* act, CSprRes* spr, int action, int mot
     drawActImpl(x, y, act, spr, action, motion, scale, angle, color, true);
 }
 
+static void drawGlyphFrom(const BYTE* glyphs, size_t bytes, int glyph, int width,
+                          uint32_t key, int x, int y, int r, int g, int b, int clip, int screenH);
+
 static void drawStringImpl(CRC* rc, int x, int y, const char* text, int clip,
                            int r, int g, int b, bool invert) {
     if (!text) return;
@@ -813,14 +840,40 @@ static void drawStringImpl(CRC* rc, int x, int y, const char* text, int clip,
             BYTE trail = static_cast<BYTE>(*text);
             if (!trail) break;
             text++;
-            if (c >= 0x81) {
-                int glyph = SjisGlyph(c, trail);
-                int dr = invert ? (255 - r) : r;
-                int dg = invert ? (255 - g) : g;
-                int db = invert ? (255 - b) : b;
-                rc->DrawGlyph2(x, y, glyph, dr, dg, db, clip);
+            int dr = invert ? (255 - r) : r;
+            int dg = invert ? (255 - g) : g;
+            int db = invert ? (255 - b) : b;
+            if (noah::editionKorean()) {
+                int screenH = rc->m_height;
+                if (c > 0xCA) {
+                    int glyph = (c - 0xCA) * 0x5E + trail - 0xA1;
+                    if (glyph < 0x1318)
+                        drawGlyphFrom(g_glyphsHanja, sizeof(g_glyphsHanja), glyph, 18,
+                                      0x10000000u | static_cast<uint32_t>(glyph),
+                                      x, y, dr, dg, db, clip, screenH);
+                } else if (c == 0xA4) {
+                    int glyph = trail - 0xA1;
+                    if (glyph >= 0)
+                        drawGlyphFrom(g_glyphsJamo, sizeof(g_glyphsJamo), glyph, 18,
+                                      0x20000000u | static_cast<uint32_t>(glyph),
+                                      x, y, dr, dg, db, clip, screenH);
+                } else {
+                    int glyph = (c - 0xB0) * 0x5E + trail - 0xA1;
+                    if (glyph >= 0 && glyph < 0x92E)
+                        drawGlyphFrom(g_glyphsArcfont, sizeof(g_glyphsArcfont), glyph, 18,
+                                      0x40000000u | static_cast<uint32_t>(glyph),
+                                      x, y, dr, dg, db, clip, screenH);
+                }
+                x += 17;
+            } else {
+                if (c >= 0x81) {
+                    int glyph = noah::editionChina()
+                        ? (c - 0x81) * 0xBF + trail - 0x40
+                        : SjisGlyph(c, trail);
+                    rc->DrawGlyph2(x, y, glyph, dr, dg, db, clip);
+                }
+                x += noah::editionChina() ? 17 : 15;
             }
-            x += 15;
         } else if (c == '&') {
             if (!*text) break;
             switch (*text++) {
@@ -1190,22 +1243,28 @@ static void drawBitmapCommon(int x, int y, CBitmapRes* bmp, int /*scale*/, float
                        0.0f, 0.0f, 1.0f, 1.0f, r, g, b, a, false);
 }
 
-static void drawGlyph2Common(int x, int y, int glyph, int r, int g, int b, int clip, int screenH) {
+static void drawGlyphFrom(const BYTE* glyphs, size_t bytes, int glyph, int width,
+                          uint32_t key, int x, int y, int r, int g, int b, int clip, int screenH) {
     if (glyph < 0) return;
     size_t base = static_cast<size_t>(glyph) * 0x144;
-    if (base + 16 * 18 > sizeof(g_glyphs2)) return;
-    uint32_t key = 0x80000000u | static_cast<uint32_t>(glyph);
-    uint8_t alpha[16 * 18];
+    if (base + static_cast<size_t>(width) * 18 > bytes) return;
+    uint8_t alpha[18 * 18];
     const uint8_t* src = nullptr;
     if (!noah::gl::glyphTextureCached(key)) {
         for (int yy = 0; yy < 18; ++yy) {
-            for (int cx = 0; cx < 16; ++cx) {
-                alpha[yy * 16 + cx] = g_glyphs2[base + cx * 0x12 + yy];
+            for (int cx = 0; cx < width; ++cx) {
+                alpha[yy * width + cx] = glyphs[base + cx * 0x12 + yy];
             }
         }
         src = alpha;
     }
-    noah::gl::drawGlyphBitmap(key, x, y, 16, 18, src, r, g, b, clip, screenH);
+    noah::gl::drawGlyphBitmap(key, x, y, width, 18, src, r, g, b, clip, screenH);
+}
+
+static void drawGlyph2Common(int x, int y, int glyph, int r, int g, int b, int clip, int screenH) {
+    int width = noah::editionChina() ? 18 : 16;
+    drawGlyphFrom(g_glyphs2, sizeof(g_glyphs2), glyph, width,
+                  0x80000000u | static_cast<uint32_t>(glyph), x, y, r, g, b, clip, screenH);
 }
 
 static void drawGlyph1Common(int x, int y, int ch, int r, int g, int b, int clip, int screenH) {
@@ -1335,7 +1394,22 @@ void CRC555::DrawGlyph1Inv(int x, int y, int ch, int r, int g, int b, int clip) 
     drawGlyph1Common(x, y, ch, r, g, b, clip, m_height);
 }
 
-CRC::CRC() { m_frame = 0; ResetClip(); }
+CRC::CRC()
+{
+    // Each screen creates its renderer again. The original constructor
+    // clears fog here, so fog from the previous map does not carry over.
+    m_frame = 0;
+    g_fogMode = 3;
+    g_fogColor = 0xFFFFFFFF;
+    g_fogStart = 0;
+    g_fogEnd = 1.0f;
+    g_fogDensity = 0.33f;
+    m_fogDirty = 1;
+    g_fogEnabled = 0;
+    m_fogDirty = 0;
+    m_38 = 0;
+    ResetClip();
+}
 CRC::~CRC() { FreeBuckets(); freeSavedRectTextures(); }
 
 void CRC::DrawSprQuad(int x0, int y0, int x1, int y1, int x2, int y2,

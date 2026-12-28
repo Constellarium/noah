@@ -27,11 +27,14 @@
 #include "3dContext.h"
 #include "platform/platform.h"
 #include "platform/settings.h"
+#include "platform/edition.h"
 #include "platform/crash_handler.h"
 #include "render/renderer.h"
 
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_dialog.h>
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -40,6 +43,7 @@
 #include <vector>
 
 void LoadMessages(const char* src, const char* dst);
+void __fastcall LoadHanjaFont(const char* name);
 namespace noah {
 void setDataDir(const std::string& dir);
 namespace audio {
@@ -64,7 +68,7 @@ static void PrintUsage(const char* prog) {
         "  --height <px>          Initial window height (default: 600)\n"
         "  --scale <n>            Multiply 640x480 by n (e.g. --scale 2 -> 1280x960)\n"
         "  --aspect <ratio>       Aspect ratio: 4:3 (default), 16:9\n"
-        "  --ui-scale <n>         Whole-integer UI scale: 1 (default), 2, 3, 4\n"
+        "  --ui-scale <n>         Whole-integer UI scale: 1, 2, 3 (default), 4\n"
         "  --filter <mode>        Texture filtering: nearest (default), linear\n"
         "  --vsync / --no-vsync   Enable or disable VSync (default: on)\n"
         "  --fps <n>              Target frame rate cap (default: 60)\n"
@@ -73,13 +77,13 @@ static void PrintUsage(const char* prog) {
         "  --no-sound             Disable sound effects\n"
         "  --no-music             Disable background music\n"
         "  --mute                 Disable both sound effects and music\n"
-        "  --sfx-volume <0-100>   Sound effects volume percent (default: 100)\n"
-        "  --music-volume <0-100> Music volume percent (default: 100)\n"
+        "  --sfx-volume <0-100>   Sound effects volume percent (default: 70)\n"
+        "  --music-volume <0-100> Music volume percent (default: 70)\n"
         "\n"
         "Startup & Edition:\n"
         "  --skip-intro           Skip logo and intro movie, jump to title screen\n"
         "  --skip-logo            Skip logo screen, start at intro movie\n"
-        "  --edition <name>       Runtime font/message set: jp-dvd (default), jp-cd,\n"
+        "  --edition <name>       Runtime font/message set: jp-dvd, jp-cd,\n"
         "                         rotp, kr-limited, kr-jewel, cn\n"
         "  --smoke-test           Verify build/link and exit\n"
         "  --help, -h             Show this help message\n",
@@ -145,16 +149,28 @@ static void MountGamePaks(const std::string& baseDir, const std::vector<std::str
     }
 }
 
-static void LoadEditionResources(const std::string& edition) {
-    if (edition == "rotp" || edition == "kr-limited" || edition == "kr-jewel" || edition == "kr") {
-        LoadDoubleByteFont("font\\arcfont1.dat");
-        LoadSingleByteFont("arcfonte.dat");
+static void LoadEditionResources(const std::string& edition, bool editionSet, const std::string& dataDir) {
+    noah::Edition chosen = noah::Edition::Japan;
+    if (!editionSet) {
+        chosen = noah::detectEdition(dataDir);
+    } else if (edition == "rotp") {
+        chosen = noah::Edition::RotP;
+    } else if (edition == "kr-limited" || edition == "kr-jewel" || edition == "kr") {
+        chosen = noah::Edition::Korean;
     } else if (edition == "cn" || edition == "china") {
+        chosen = noah::Edition::China;
+    }
+    noah::setEdition(chosen);
+
+    if (noah::editionKorean()) {
+        LoadDoubleByteFont("font\\arcfont1.dat");
+        LoadHanjaFont("arcfonth.dat");
+        LoadSingleByteFont("arcfonte.dat");
+    } else if (noah::editionChina()) {
         LoadMessages("message_kr.txt", "message_ch.txt");
         LoadDoubleByteFont("font\\arcchinaSM1.dat");
         LoadSingleByteFont("arcfonte.dat");
     } else {
-        // Default: Japan DVD / Japan CD
         LoadMessages("message_kr.txt", "message_jp.txt");
         LoadDoubleByteFont("font\\arcjapan1.dat");
         LoadSingleByteFont("arcfonte.dat");
@@ -196,12 +212,95 @@ static std::string findAndroidDataDir() {
 }
 #endif
 
+#if !defined(__ANDROID__)
+static bool fileReadable(const std::string& path) {
+    FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) return false;
+    std::fclose(f);
+    return true;
+}
+
+static std::string withTrailingSlash(std::string dir) {
+    if (!dir.empty() && dir.back() != '/' && dir.back() != '\\') dir.push_back('/');
+    return dir;
+}
+
+static bool dirHasDataPak(const std::string& dir) {
+    if (dir.empty()) return fileReadable("data.pak");
+    return fileReadable(withTrailingSlash(dir) + "data.pak");
+}
+
+static std::string directoryOfFile(const char* path) {
+    if (!path || !*path) return {};
+    std::string p(path);
+    const auto pos = p.find_last_of("/\\");
+    if (pos == std::string::npos) return {};
+    return p.substr(0, pos + 1);
+}
+
+struct FolderChoice {
+    std::atomic<int> state{0};
+    std::string path;
+};
+
+static void SDLCALL folderChosen(void* userdata, const char* const* filelist, int) {
+    auto* choice = static_cast<FolderChoice*>(userdata);
+    if (!filelist) {
+        choice->state.store(3, std::memory_order_release);
+    } else if (!filelist[0]) {
+        choice->state.store(2, std::memory_order_release);
+    } else {
+        choice->path = filelist[0];
+        choice->state.store(1, std::memory_order_release);
+    }
+}
+
+static bool askForGameFolder(SDL_Window* window, std::string& dataDir) {
+    for (;;) {
+        const SDL_MessageBoxButtonData buttons[] = {
+            {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Select folder"},
+            {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Quit"},
+        };
+        SDL_MessageBoxData box{};
+        box.flags = SDL_MESSAGEBOX_WARNING;
+        box.window = window;
+        box.title = "NOAH";
+        box.message = "data.pak was not found.\n\nSelect the folder that contains data.pak.";
+        box.numbuttons = 2;
+        box.buttons = buttons;
+        int hit = 0;
+        if (!SDL_ShowMessageBox(&box, &hit) || hit != 1) return false;
+
+        FolderChoice choice;
+        SDL_ShowOpenFolderDialog(folderChosen, &choice, window, nullptr, false);
+        while (choice.state.load(std::memory_order_acquire) == 0) {
+            SDL_PumpEvents();
+            SDL_Delay(10);
+        }
+        const int state = choice.state.load(std::memory_order_acquire);
+        if (state == 2) continue;
+        if (state == 3) {
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "NOAH",
+                "The folder picker could not be opened.\n\nStart NOAH with --data-dir pointing at the folder that contains data.pak.",
+                window);
+            return false;
+        }
+        std::string picked = withTrailingSlash(choice.path);
+        if (dirHasDataPak(picked)) {
+            dataDir = picked;
+            return true;
+        }
+    }
+}
+#endif
+
 int main(int argc, char** argv) {
     bool smokeTest = false;
     std::string dataDir;
     std::vector<std::string> mods;
     std::string startScene = "logo";
     std::string edition = "jp-dvd";
+    bool editionSet = false;
 
     // Pre-scan --data-dir so noah.ini is loaded from the data directory first.
     for (int i = 1; i < argc; ++i) {
@@ -297,6 +396,7 @@ int main(int argc, char** argv) {
             startScene = "movie";
         } else if (std::strcmp(arg, "--edition") == 0 && i + 1 < argc) {
             edition = argv[++i];
+            editionSet = true;
         } else {
             std::fprintf(stderr, "Unknown option: %s (use --help for usage)\n", arg);
             return 1;
@@ -334,7 +434,25 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // Look for data.pak in --data-dir, current working directory, or executable directory.
+    // Look for data.pak in --data-dir, current working directory, executable directory,
+    // or the folder containing the AppImage. Otherwise ask for the folder.
+#if !defined(__ANDROID__)
+    if (!dataDir.empty()) {
+        if (!dirHasDataPak(dataDir) && !askForGameFolder(platform.GetWindow(), dataDir)) {
+            platform.Shutdown();
+            return 1;
+        }
+    } else if (!dirHasDataPak("")) {
+        if (const char* base = SDL_GetBasePath(); base && dirHasDataPak(base)) {
+            dataDir = base;
+        } else if (const char* appimage = std::getenv("APPIMAGE"); appimage && dirHasDataPak(directoryOfFile(appimage))) {
+            dataDir = directoryOfFile(appimage);
+        } else if (!askForGameFolder(platform.GetWindow(), dataDir)) {
+            platform.Shutdown();
+            return 1;
+        }
+    }
+#else
     if (dataDir.empty()) {
         if (const char* base = SDL_GetBasePath()) {
             FILE* f = std::fopen("data.pak", "rb");
@@ -345,10 +463,11 @@ int main(int argc, char** argv) {
             }
         }
     }
+#endif
 
     noah::setDataDir(dataDir);
     MountGamePaks(dataDir, mods);
-    LoadEditionResources(edition);
+    LoadEditionResources(edition, editionSet, dataDir);
     noah::strings::load();
 
     DDSURFACEDESC2 sd{};

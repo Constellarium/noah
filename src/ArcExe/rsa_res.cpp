@@ -10,6 +10,7 @@
 #include <vector>
 #include "App.h"
 #include "DataFile.h"
+#include "platform/edition.h"
 #include "MemFile.h"
 // China builds this file with its own precompiled header ending here
 // (see the "build flags (china)" line). Only then is
@@ -231,6 +232,8 @@ bool CMacroRes::Load(const char* name)
     // RotP returns true after memf.Free, without the .kr / .jp sidecar remap.
     return true;
 #else
+    if (noah::editionKorean())
+        return true;
     // The sidecar names: cut after the first '.' and append "kr" and
     // "jp", so a.rsa gives a.kr and a.jp. A dot in a folder name is
     // found first (compare CTextRes::Load).
@@ -246,7 +249,7 @@ bool CMacroRes::Load(const char* name)
         // China uses "ch".
         strcat(jpName, "ch");
 #else
-        strcat(jpName, "jp");
+        strcat(jpName, noah::editionChina() ? "ch" : "jp");
 #endif
     }
 

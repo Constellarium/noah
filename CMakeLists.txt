@@ -29,6 +29,26 @@ if(NOT ANDROID)
     find_package(OpenGL REQUIRED)
 endif()
 
+
+set(NOAH_ICON_PNG "${CMAKE_CURRENT_SOURCE_DIR}/packaging/NOAH.png")
+set(NOAH_ICON_ICO "${CMAKE_CURRENT_SOURCE_DIR}/packaging/NOAH.ico")
+set(NOAH_ICON_HEADER "${CMAKE_CURRENT_BINARY_DIR}/noah_icon_png.h")
+set(NOAH_ICON_RC "${CMAKE_CURRENT_BINARY_DIR}/noah_icon.rc")
+add_custom_command(
+    OUTPUT "${NOAH_ICON_HEADER}"
+    COMMAND "${CMAKE_COMMAND}"
+            "-DSRC=${NOAH_ICON_PNG}"
+            "-DDST=${NOAH_ICON_HEADER}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/packaging/embed_icon.cmake"
+    DEPENDS "${NOAH_ICON_PNG}" "${CMAKE_CURRENT_SOURCE_DIR}/packaging/embed_icon.cmake"
+    VERBATIM
+)
+add_custom_target(noah_icon_header DEPENDS "${NOAH_ICON_HEADER}")
+if(WIN32 AND NOT ANDROID)
+    file(GENERATE OUTPUT "${NOAH_ICON_RC}" CONTENT "1 ICON \"${NOAH_ICON_ICO}\"\n")
+    enable_language(RC)
+endif()
+
 add_library(noah_platform STATIC
     src/platform/platform_sdl.cpp
     src/render/gl_loader.cpp
@@ -39,12 +59,15 @@ add_library(noah_platform STATIC
     src/platform/app_sdl.cpp
     src/platform/audio_sdl.cpp
     src/platform/settings.cpp
+    src/platform/edition.cpp
     src/platform/dialogue_history.cpp
     src/platform/arctools_live.cpp
     src/platform/crash_handler.cpp
 )
+add_dependencies(noah_platform noah_icon_header)
 target_include_directories(noah_platform PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_BINARY_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ArcExe
 )
 if(NOT WIN32)
@@ -214,6 +237,11 @@ else()
     add_executable(noah
         src/main.cpp
     )
+    if(WIN32)
+        target_sources(noah PRIVATE "${NOAH_ICON_RC}")
+        set_source_files_properties("${NOAH_ICON_RC}" PROPERTIES
+            OBJECT_DEPENDS "${NOAH_ICON_ICO}")
+    endif()
     set_target_properties(noah PROPERTIES OUTPUT_NAME NOAH)
 endif()
 target_link_libraries(noah PRIVATE

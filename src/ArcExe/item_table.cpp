@@ -15,6 +15,7 @@
 #include "App.h"
 #include "Tokenizer.h"
 #include "DataFile.h"
+#include "platform/edition.h"
 #include "Magic.h"
 #include "Skill.h"
 #include "Item.h"
@@ -108,6 +109,7 @@ int CItemTable::Load(const char* name)
     data[bytes] = 0;
 
 #if !defined(ARC_FAMILY_2001)
+    if (!noah::editionKorean()) {
     strcpy(fname[0], name);
     strcpy(fname[1], name);
     const char* suffix = strchr(name, '.');
@@ -119,9 +121,9 @@ int CItemTable::Load(const char* name)
         // China uses "ch".
         strcat(fname[1], "ch");
 #else
-        strcat(fname[1], "jp");
-#endif
+        strcat(fname[1], noah::editionChina() ? "ch" : "jp");
     }
+#endif
 
     int which;
     for (which = 0; which < 2; which++) {
@@ -149,6 +151,7 @@ int CItemTable::Load(const char* name)
         } else {
             listOk = 0;
         }
+    }
     }
 #endif
 

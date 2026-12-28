@@ -1,0 +1,204 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  SDL_VERSION: 3.4.22
+  SDL_SHA256: 60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+  SDL_MINGW_SHA256: ae41d22d9ce52214e9d691415caaa1205d9e3eedd0a903a87b0202dba73975c0
+  FFMPEG_SHA256: 4426a94dd2c814945456600c8adfc402bee65ec14a70e8c531ec9a2cd651da7b
+
+jobs:
+  linux-appimage:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            arch: x86_64
+          - runner: ubuntu-22.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config libgl-dev libegl-dev \
+            libwayland-dev libxkbcommon-dev libdecor-0-dev libdrm-dev libgbm-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev \
+            libibus-1.0-dev nasm curl file
+
+      - name: Build SDL3
+        run: |
+          curl -fsSL -o /tmp/sdl3.tar.gz \
+            "https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL3-${SDL_VERSION}.tar.gz"
+          echo "${SDL_SHA256}  /tmp/sdl3.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/sdl3.tar.gz -C /tmp
+          cmake -S "/tmp/SDL3-${SDL_VERSION}" -B /tmp/sdl3-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/tmp/sdl3 \
+            -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+          cmake --build /tmp/sdl3-build
+          cmake --install /tmp/sdl3-build
+
+      - name: Build FFmpeg
+        run: |
+          curl -fsSL -o /tmp/ffmpeg.tar.xz https://ffmpeg.org/releases/ffmpeg-7.0.tar.xz
+          echo "${FFMPEG_SHA256}  /tmp/ffmpeg.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/ffmpeg.tar.xz -C /tmp
+          cd /tmp/ffmpeg-7.0
+          ./configure --prefix=/tmp/ffmpeg --enable-shared --disable-static \
+            --disable-programs --disable-doc --disable-avdevice --disable-avfilter \
+            --disable-network --disable-gpl --disable-nonfree --disable-everything \
+            --enable-protocol=file --enable-demuxer=avi \
+            --enable-decoder=indeo5,msvideo1,pcm_s16le,pcm_u8,pcm_s8
+          make -j"$(nproc)"
+          make install
+
+      - name: Build NOAH
+        run: |
+          export PKG_CONFIG_PATH=/tmp/sdl3/lib/pkgconfig:/tmp/ffmpeg/lib/pkgconfig
+          export LD_LIBRARY_PATH=/tmp/sdl3/lib:/tmp/ffmpeg/lib
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH=/tmp/sdl3
+          cmake --build build
+          ./build/NOAH --smoke-test
+
+      - name: Make AppImage
+        run: |
+          curl -fsSL -o /tmp/linuxdeploy \
+            "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-${{ matrix.arch }}.AppImage"
+          curl -fsSL -o /tmp/appimagetool \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.arch }}.AppImage"
+          chmod +x /tmp/linuxdeploy /tmp/appimagetool
+          sudo mv /tmp/linuxdeploy /usr/local/bin/linuxdeploy
+          sudo mv /tmp/appimagetool /usr/local/bin/appimagetool
+          export LD_LIBRARY_PATH=/tmp/sdl3/lib:/tmp/ffmpeg/lib
+          export ARCH="${{ matrix.arch }}"
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then VERSION=0.3.5; fi
+          VERSION="$VERSION" packaging/build-appimage.sh build/NOAH dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOAH-linux-${{ matrix.arch }}
+          path: dist/*.AppImage
+
+  windows:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config nasm curl file zip \
+            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64 \
+            gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+
+      - name: Get SDL3 for MinGW
+        run: |
+          curl -fsSL -o /tmp/sdl3-mingw.tar.gz \
+            "https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL3-devel-${SDL_VERSION}-mingw.tar.gz"
+          echo "${SDL_MINGW_SHA256}  /tmp/sdl3-mingw.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/sdl3-mingw.tar.gz -C /tmp
+
+      - name: Build FFmpeg
+        run: |
+          curl -fsSL -o /tmp/ffmpeg.tar.xz https://ffmpeg.org/releases/ffmpeg-7.0.tar.xz
+          echo "${FFMPEG_SHA256}  /tmp/ffmpeg.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/ffmpeg.tar.xz -C /tmp
+          cd /tmp/ffmpeg-7.0
+          ./configure --prefix=/tmp/ffmpeg-win --enable-cross-compile \
+            --cross-prefix=x86_64-w64-mingw32- --target-os=mingw32 --arch=x86_64 \
+            --enable-shared --disable-static --disable-programs --disable-doc \
+            --disable-avdevice --disable-avfilter --disable-network \
+            --disable-gpl --disable-nonfree --disable-everything \
+            --enable-protocol=file --enable-demuxer=avi \
+            --enable-decoder=indeo5,msvideo1,pcm_s16le,pcm_u8,pcm_s8 \
+            --extra-ldflags="-static-libgcc"
+          make -j"$(nproc)"
+          make install
+
+      - name: Build NOAH
+        run: |
+          export PKG_CONFIG_LIBDIR=/tmp/ffmpeg-win/lib/pkgconfig
+          cmake -S . -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_SYSTEM_NAME=Windows \
+            -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc \
+            -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++ \
+            -DCMAKE_PREFIX_PATH="/tmp/SDL3-${SDL_VERSION}/x86_64-w64-mingw32" \
+            -DCMAKE_FIND_ROOT_PATH="/tmp/SDL3-${SDL_VERSION}/x86_64-w64-mingw32;/tmp/ffmpeg-win"
+          cmake --build build-win
+
+      - name: Make Windows zip
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then VERSION=0.3.5; fi
+          stage="dist/NOAH-${VERSION}-windows-x64"
+          mkdir -p "$stage"
+          cp build-win/NOAH.exe "$stage/"
+          cp "/tmp/SDL3-${SDL_VERSION}/x86_64-w64-mingw32/bin/SDL3.dll" "$stage/"
+          cp /tmp/ffmpeg-win/bin/*.dll "$stage/"
+          cp /tmp/ffmpeg-7.0/COPYING.LGPLv2.1 "$stage/COPYING.LGPLv2.1"
+          cat > "$stage/FFMPEG-NOTICE.txt" << 'NOTICE'
+          NOAH uses FFmpeg 7.0.0 under the GNU Lesser General Public License version 2.1 or later.
+          The FFmpeg libraries are the DLL files beside NOAH.exe, so they can be replaced without rebuilding NOAH.
+          FFmpeg was built from the unmodified ffmpeg-7.0 source with:
+          --enable-shared --disable-static --disable-programs --disable-doc --disable-avdevice --disable-avfilter --disable-network --disable-gpl --disable-nonfree --disable-everything --enable-protocol=file --enable-demuxer=avi --enable-decoder=indeo5,msvideo1,pcm_s16le,pcm_u8,pcm_s8
+          The matching source is ffmpeg-7.0.0.tar.xz on the same release page.
+          NOTICE
+          (cd dist && zip -r "NOAH-${VERSION}-windows-x64.zip" "NOAH-${VERSION}-windows-x64")
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOAH-windows-x64
+          path: dist/*.zip
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [linux-appimage, windows]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Collect release files
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Add FFmpeg source and license
+        run: |
+          curl -fsSL -o dist/ffmpeg-7.0.0.tar.xz https://ffmpeg.org/releases/ffmpeg-7.0.tar.xz
+          echo "${FFMPEG_SHA256}  dist/ffmpeg-7.0.0.tar.xz" | sha256sum -c -
+          tar -xJf dist/ffmpeg-7.0.0.tar.xz -C /tmp
+          cp /tmp/ffmpeg-7.0/COPYING.LGPLv2.1 dist/COPYING.LGPLv2.1
+          cat > dist/FFMPEG-NOTICE.txt << 'NOTICE'
+          NOAH uses FFmpeg 7.0.0 under the GNU Lesser General Public License version 2.1 or later.
+          The Linux AppImages carry FFmpeg as separate library files. The Windows zip carries the FFmpeg DLLs beside NOAH.exe.
+          FFmpeg was built from the unmodified ffmpeg-7.0 source with:
+          --enable-shared --disable-static --disable-programs --disable-doc --disable-avdevice --disable-avfilter --disable-network --disable-gpl --disable-nonfree --disable-everything --enable-protocol=file --enable-demuxer=avi --enable-decoder=indeo5,msvideo1,pcm_s16le,pcm_u8,pcm_s8
+          The matching source is ffmpeg-7.0.0.tar.xz on this release page.
+          NOTICE
+          ls -l dist
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(dist/*.AppImage dist/*.zip dist/ffmpeg-7.0.0.tar.xz dist/COPYING.LGPLv2.1 dist/FFMPEG-NOTICE.txt)
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "$GITHUB_REF_NAME" --generate-notes
+          fi

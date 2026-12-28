@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Compiled to binary XML by android/tools/axml.py (no aapt2 needed).
+  Compiled to binary XML by android/tools/Axml.java (no aapt2 needed).
   @VERSION_CODE@, @VERSION_NAME@, @PACKAGE@, @MIN_SDK@ and @TARGET_SDK@
   are filled in by android/build.sh. Only framework resources (@android:...)
-  can be referenced: the APK has no resources.arsc.
+  can be referenced, plus @drawable/noah from the generated resources.arsc.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="@PACKAGE@"
@@ -29,7 +29,7 @@
 
     <application
         android:label="NOAH"
-        android:icon="@android:drawable/sym_def_app_icon"
+        android:icon="@drawable/noah"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
         android:allowBackup="true"
         android:hardwareAccelerated="true"

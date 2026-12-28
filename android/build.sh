@@ -2,7 +2,7 @@
 # Build NOAH's Android APK without Gradle or aapt2, so it works on any host the
 # NDK supports (including linux-arm64, where Google ships no aapt2/zipalign).
 #
-# Needs: CMake, Python 3, zip, a JDK (javac, javap, java, keytool), the NDK,
+# Needs: CMake, zip, a JDK (javac, javap, java, keytool), the NDK,
 # an Android platform (android.jar) and build-tools (only d8.jar and
 # apksigner.jar are used). See the Android section of README.md.
 #
@@ -198,13 +198,19 @@ echo "==> Manifest"
 sed -e "s/@PACKAGE@/$PACKAGE/" -e "s/@VERSION_NAME@/$VERSION_NAME/" \
     -e "s/@VERSION_CODE@/$VERSION_CODE/" -e "s/@MIN_SDK@/$MIN_SDK/" \
     -e "s/@TARGET_SDK@/$TARGET_SDK/" "$HERE/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
-python3 -I "$HERE/tools/axml.py" --android-jar "$ANDROID_JAR" --javap "${JBIN}javap" \
+mkdir -p "$OUT/tools"
+"${JBIN}javac" -d "$OUT/tools" "$HERE/tools/Axml.java"
+"${JBIN}java" -cp "$OUT/tools" Axml --android-jar "$ANDROID_JAR" --javap "${JBIN}javap" \
     "$OUT/AndroidManifest.xml" "$OUT/apk/AndroidManifest.xml"
 
 # --- Package and sign -------------------------------------------------------
 echo "==> APK"
 rm -f "$OUT/unsigned.apk" "$OUT/noah.apk"
-(cd "$OUT/apk" && zip -q -X -r "$OUT/unsigned.apk" AndroidManifest.xml classes.dex lib)
+mkdir -p "$OUT/apk/res/drawable"
+cp "$ROOT/packaging/NOAH.png" "$OUT/apk/res/drawable/noah.png"
+cp "$HERE/resources.arsc" "$OUT/apk/resources.arsc"
+# resources.arsc must be stored uncompressed.
+(cd "$OUT/apk" && zip -q -X -0 "$OUT/unsigned.apk" resources.arsc && zip -q -X -r "$OUT/unsigned.apk" AndroidManifest.xml classes.dex lib res)
 
 if [[ ! -f "$KEYSTORE" ]]; then
     echo "==> Creating debug keystore $KEYSTORE"

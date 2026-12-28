@@ -421,8 +421,8 @@ void CTitleFrame::DrawMenuText()
     }
     else
     {
-        m_rc->DrawStringInv(1, m_rc->m_height - 37, "Ver 1.13", 0, 255, 255, 255);
-        m_rc->DrawString(0, m_rc->m_height - 38, "Ver 1.13", 0, 255, 255, 255);
+        m_rc->DrawStringInv(1, m_rc->m_height - 37, "NOAH Ver. 0.3.5", 0, 255, 255, 255);
+        m_rc->DrawString(0, m_rc->m_height - 38, "NOAH Ver. 0.3.5", 0, 255, 255, 255);
     }
 #else
     // "Ver 1.13 한정판" ("limited edition") when the Limited Edition
@@ -448,13 +448,19 @@ void CTitleFrame::DrawMenuText()
     }
     else
     {
-        m_rc->DrawStringInv(1, m_rc->m_height - 37, "Ver 1.13", 0, 255, 255, 255);
-        m_rc->DrawString(0, m_rc->m_height - 38, "Ver 1.13", 0, 255, 255, 255);
+        m_rc->DrawStringInv(1, m_rc->m_height - 37, "NOAH Ver. 0.3.5", 0, 255, 255, 255);
+        m_rc->DrawString(0, m_rc->m_height - 38, "NOAH Ver. 0.3.5", 0, 255, 255, 255);
     }
 #endif
 
-    m_rc->DrawStringInv(1, m_rc->m_height - 19, "NOAH Ver. 0.3.4", 0, 255, 255, 255);
-    m_rc->DrawString(0, m_rc->m_height - 20, "NOAH Ver. 0.3.4", 0, 255, 255, 255);
+    const char* url = "github.com/Constellarium/noah ";
+    m_rc->DrawStringInv(1, m_rc->m_height - 19, url, 0, 255, 255, 255);
+    m_rc->DrawString(0, m_rc->m_height - 20, url, 0, 255, 255, 255);
+
+    const char* discord = "discord.gg/ScrfkqPYZZ ";
+    const int discordW = GetStringWidth(discord);
+    m_rc->DrawStringInv(m_rc->m_width - discordW, m_rc->m_height - 19, discord, 0, 255, 255, 255);
+    m_rc->DrawString(m_rc->m_width - discordW - 1, m_rc->m_height - 20, discord, 0, 255, 255, 255);
 }
 
 // What the mouse is over. A row number (0 and up) on the

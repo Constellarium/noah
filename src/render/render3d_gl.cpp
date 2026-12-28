@@ -939,20 +939,19 @@ void CRC::DrawSky(float yaw, float pitch, CTexture* tex) {
     GLuint glTex = ptrToGL(tex->m_texture);
     if (!glTex) return;
 
-    float v1 = yaw;
-    while (v1 > 360.0f) v1 -= 360.0f;
-    while (v1 < 0.0f)   v1 += 360.0f;
-    v1 /= 360.0f;
+    // One copy of the sky covers the screen: 6 columns of 60 degrees and
+    // 6 rows of 30 degrees, each cell 1/6 of the screen and 1/6 of the texture.
+    const float spanX = 60.0f;
+    const float spanY = 30.0f;
+    const int nx = 6;
+    const int yN = 6;
 
-    int x0 = -static_cast<int>(m_width * v1);
-    int y0 = static_cast<int>(pitch * 0.011111111f * m_height - 0.1f * m_height);
-    if (y0 > 0) y0 = 0;
-
-    int tile = static_cast<int>(m_width / 4.0f);
-    if (tile <= 0) tile = 160;
-    int nx = m_width / tile;
-    int ny = m_height / tile;
-    int yN = ny + 2;
+    yaw = -yaw;
+    int xb = (int)yaw / (int)spanX;
+    float offX = (yaw - xb * spanX) * m_width / 360.0f;
+    pitch = -pitch + 90.0f - spanY;
+    int y0 = (int)pitch / (int)spanY;
+    float offY = (pitch - y0 * spanY) * m_height / 180.0f;
 
     noah::gl::State3D st;
     st.depthTest  = false;
@@ -966,17 +965,30 @@ void CRC::DrawSky(float yaw, float pitch, CTexture* tex) {
     std::vector<CScreenVertex> batch;
     batch.reserve(static_cast<size_t>((nx + 2) * yN) * 6);
 
-    for (int col = 0; col < nx + 2; ++col) {
+    for (int col = -1; col < nx + 1; ++col) {
         for (int row = 0; row < yN; ++row) {
-            float sx0 = static_cast<float>(x0 + col * tile);
-            float sy0 = static_cast<float>(y0 + row * tile);
-            float sx1 = sx0 + static_cast<float>(tile);
-            float sy1 = sy0 + static_cast<float>(tile);
             CScreenVertex vtx[4]{};
-            vtx[0].sx = sx0; vtx[0].sy = sy0; vtx[0].rhw = 1.0f; vtx[0].tu = 0.0f; vtx[0].tv = 0.0f; vtx[0].color = 0xFFFFFFFFu;
-            vtx[1].sx = sx1; vtx[1].sy = sy0; vtx[1].rhw = 1.0f; vtx[1].tu = 1.0f; vtx[1].tv = 0.0f; vtx[1].color = 0xFFFFFFFFu;
-            vtx[2].sx = sx0; vtx[2].sy = sy1; vtx[2].rhw = 1.0f; vtx[2].tu = 0.0f; vtx[2].tv = 1.0f; vtx[2].color = 0xFFFFFFFFu;
-            vtx[3].sx = sx1; vtx[3].sy = sy1; vtx[3].rhw = 1.0f; vtx[3].tu = 1.0f; vtx[3].tv = 1.0f; vtx[3].color = 0xFFFFFFFFu;
+            for (int k = 0; k < 4; ++k) {
+                float u = (float)(col + xb + (k & 1)) / (360.0f / spanX);
+                float tv = (float)(row + y0 + ((k & 2) >> 1)) / (180.0f / spanY);
+                u = u > 1.0f ? u - 1.0f : (u < 0.0f ? u + 1.0f : u);
+                tv = tv > 1.0f ? tv - 1.0f : (tv < 0.0f ? tv + 1.0f : tv);
+                if (u == 1.0f && !(k & 1))
+                    u = 0.0f;
+                else if (u == 0.0f && (k & 1))
+                    u = 1.0f;
+                if (tv == 1.0f && !(k & 2))
+                    tv = 0.0f;
+                else if (tv == 0.0f && (k & 2))
+                    tv = 1.0f;
+                vtx[k].sx = (float)(col + (k & 1)) / nx * m_width - offX;
+                vtx[k].sy = (float)(row + ((k & 2) >> 1)) / yN * m_height - offY - spanY;
+                vtx[k].sz = 1.0f;
+                vtx[k].rhw = 1.0f;
+                vtx[k].tu = u;
+                vtx[k].tv = tv;
+                vtx[k].color = 0xFFFFFFFFu;
+            }
             appendQuadAsTris(batch, vtx);
         }
     }

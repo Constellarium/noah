@@ -575,7 +575,10 @@ extern BYTE g_glyphsJamo[0x75B4];
 #elif defined(ARC_RELEASE_CHINA)
 extern BYTE g_glyphs2[0x76FA88];     // China (display.cpp)
 #else
-extern BYTE g_glyphs2[0x7389A8];
+extern BYTE g_glyphs2[0x76FA88];
+extern BYTE g_glyphsHanja[0x182A60];
+extern BYTE g_glyphsArcfont[0xB9E38];
+extern BYTE g_glyphsJamo[0x75B4];
 #endif
 extern BYTE g_glyphs1[0x8700];
 

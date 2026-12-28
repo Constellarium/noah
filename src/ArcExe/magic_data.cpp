@@ -12,6 +12,7 @@
 #include "App.h"
 #include "Tokenizer.h"
 #include "DataFile.h"
+#include "platform/edition.h"
 #include "Magic.h"
 // STAND-IN (evidenced but unowned): the DVD has one plane triple
 // between macro_frame's 5.0 double and camera_state's triple. Full links with
@@ -135,6 +136,7 @@ int CMagicTable::Load(const char* name)
     // The list file names: cut after the first '.' and append "kr" and "jp",
     // so diary/magic.txt gives diary/magic.kr and diary/magic.jp.
     char fname[2][256];
+    if (!noah::editionKorean()) {
     strcpy(fname[0], name);
     strcpy(fname[1], name);
     const char* suffix = strchr(name, '.');
@@ -147,9 +149,9 @@ int CMagicTable::Load(const char* name)
         // China uses "ch".
         strcat(fname[1], "ch");
 #else
-        strcat(fname[1], "jp");
-#endif
+        strcat(fname[1], noah::editionChina() ? "ch" : "jp");
     }
+#endif
 
     int which;
     for (which = 0; which < 2; which++)
@@ -186,6 +188,7 @@ int CMagicTable::Load(const char* name)
         {
             listOk = 0;
         }
+    }
     }
 #endif
 

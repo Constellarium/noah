@@ -299,13 +299,15 @@ void save() {
         "uppercase = %s\n"
         "word_wrap = %s\n"
         "auto_run = %s\n"
-        "arctools_live = %s\n"
         "\n"
         "[audio]\n"
         "sound = %s\n"
         "music = %s\n"
         "sfx_volume = %d\n"
-        "music_volume = %d\n",
+        "music_volume = %d\n"
+        "\n"
+        "[arctools]\n"
+        "arctools_live = %s\n",
         s_settings.fullscreen ? "true" : "false",
         s_settings.monitor,
         aspectStr,
@@ -322,11 +324,11 @@ void save() {
         s_settings.scriptUppercase ? "true" : "false",
         s_settings.wordWrapLookahead ? "true" : "false",
         s_settings.autoRun ? "true" : "false",
-        s_settings.arctoolsLive ? "true" : "false",
         s_settings.soundEnabled ? "true" : "false",
         s_settings.musicEnabled ? "true" : "false",
         s_settings.sfxVolume,
-        s_settings.musicVolume);
+        s_settings.musicVolume,
+        s_settings.arctoolsLive ? "true" : "false");
     std::fclose(f);
 }
 

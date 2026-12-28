@@ -13,6 +13,7 @@
 #include "MenuLists.h"
 #include "Session.h"
 #include "platform/bindings.h"
+#include "platform/edition.h"
 #include "Skill.h"
 #include "SkillList.h"
 #include "GameData.h"
@@ -1892,7 +1893,12 @@ bool CSession::LoadGame(const char* path)
 #elif defined(ARC_RELEASE_CHINA)
     sprintf(font2, "%sfont\\arcchinaSM%d.dat", g_basePath, g_session.m_font);
 #else
-    sprintf(font2, "%sfont\\arcjapan%d.dat", g_basePath, g_session.m_font);
+    if (noah::editionKorean())
+        sprintf(font2, "%sfont\\arcfont%d.dat", g_basePath, g_session.m_font);
+    else if (noah::editionChina())
+        sprintf(font2, "%sfont\\arcchinaSM%d.dat", g_basePath, g_session.m_font);
+    else
+        sprintf(font2, "%sfont\\arcjapan%d.dat", g_basePath, g_session.m_font);
 #endif
     LoadDoubleByteFont(font2);
     SetDefaultKeys();
